@@ -121,7 +121,8 @@ def pilot_estimate(route, logical_requests, cap_usd='3'):
             'estimate_kind':'conservative_configured_bounds_not_measured_means'}
 
 
-def run_pilot(data,selection,out,route,budget_db,*,pilot_cap='3',total_cap='40',pairs_per_stratum=1):
+def run_pilot(data,selection,out,route,budget_db,*,pilot_cap='3',total_cap='40',pairs_per_stratum=1,
+              spend_scope=None,spend_cap_usd=None):
     require(Decimal(total_cap)==Decimal('40'), 'Total evaluation cap must be USD 40')
     items,source=read_inputs(data)  # No split argument: this entry point cannot read tests.
     selected=pilot_items(items,selection,pairs_per_stratum)
@@ -132,11 +133,12 @@ def run_pilot(data,selection,out,route,budget_db,*,pilot_cap='3',total_cap='40',
     require(route.endpoint_max_attempts==1 and route.hard_output_limit and bool(route.capability_snapshot), 'Pilot needs frozen bounded single-attempt endpoint')
     artifacts=Artifacts(out,'evaluation_pilot',source,{'route':route.model_dump(mode='json'),'estimate':estimate,
         'selection_sha256':digest(selection),'selected_ids':[i.example_id for i in selected],
-        'components':['diagnosis_baseline','judge'],'total_cap_usd':total_cap},PROTOCOL)
+        'components':['diagnosis_baseline','judge'],'total_cap_usd':total_cap,
+        'spend_scope':spend_scope,'spend_cap_usd':spend_cap_usd},PROTOCOL)
     plan={'ids':[i.example_id for i in selected],'route':route.model_dump(mode='json'),'estimate':estimate,
           'prompt_hashes':{i.example_id:{c:digest(prompt(c,i)[0]) for c in ('diagnosis_baseline','judge')} for i in selected}}
     save_json(out/'attempted_panel.json',plan)
-    budget=Budget(budget_db,total_cap)
+    budget=Budget(budget_db,total_cap,spend_scope=spend_scope,spend_cap_usd=spend_cap_usd)
     available=budget.available(cohort='development_pilot',cohort_cap_usd=pilot_cap)
     print(json.dumps({'remaining_before_dispatch':available},sort_keys=True),flush=True)
     require(estimate['full_tree_micro_usd']<=min(available.values()), 'Pilot exceeds remaining shared budget; no dispatch')

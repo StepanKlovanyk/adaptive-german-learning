@@ -41,10 +41,17 @@ def prompt(component, item):
     return render('judge', data)
 
 
+class SpendCapExceeded(ValueError):
+    """A physical attempt was refused before allocation/transport dispatch."""
+
+
 class Budget:
-    """One cap, containers and disjoint children. Persistent before dispatch."""
-    def __init__(self, path: Path, cap_usd):
-        self.path = path
+    """Global tree funding plus optional cross-panel physical-spend ceiling."""
+    def __init__(self, path: Path, cap_usd, *, spend_scope=None, spend_cap_usd=None):
+        require((spend_scope is None)==(spend_cap_usd is None), 'Spend scope and cap must be supplied together')
+        require(spend_scope is None or (isinstance(spend_scope,str) and bool(spend_scope.strip())
+                and 0 < money(spend_cap_usd) <= money(cap_usd)), 'Invalid scoped spend cap')
+        self.path, self.spend_scope = path, spend_scope
         path.parent.mkdir(parents=True, exist_ok=True)
         with self.connection() as db:
             db.executescript('''
@@ -52,6 +59,8 @@ class Budget:
                 CREATE TABLE IF NOT EXISTS panels(id TEXT PRIMARY KEY, unspent INTEGER NOT NULL, plan TEXT NOT NULL, cohort TEXT);
                 CREATE TABLE IF NOT EXISTS attempts(id TEXT PRIMARY KEY, panel TEXT NOT NULL, liability INTEGER NOT NULL,
                     status TEXT NOT NULL, request TEXT NOT NULL, record TEXT);
+                CREATE TABLE IF NOT EXISTS spend_limits(id TEXT PRIMARY KEY, cap INTEGER NOT NULL);
+                CREATE TABLE IF NOT EXISTS attempt_spend_scopes(attempt_id TEXT PRIMARY KEY, scope TEXT NOT NULL);
             ''')
             if 'cohort' not in {r[1] for r in db.execute('PRAGMA table_info(panels)')}:
                 db.execute('ALTER TABLE panels ADD COLUMN cohort TEXT')
@@ -59,6 +68,22 @@ class Budget:
             row = db.execute('SELECT cap FROM budget').fetchone()
             if row: require(row[0] == money(cap_usd), 'Immutable budget cap')
             else: db.execute('INSERT INTO budget VALUES(?,0)', (money(cap_usd),))
+            if spend_scope is not None:
+                limit=money(spend_cap_usd)
+                db.execute('INSERT OR IGNORE INTO spend_limits VALUES(?,?)',(spend_scope,limit))
+                require(db.execute('SELECT cap FROM spend_limits WHERE id=?',(spend_scope,)).fetchone()[0]==limit,
+                        'Immutable scoped spend cap')
+
+    @staticmethod
+    def scoped_spend(db, scope):
+        accrued=liability=0
+        for row in db.execute('SELECT a.* FROM attempts a JOIN attempt_spend_scopes s ON a.id=s.attempt_id WHERE s.scope=?',(scope,)):
+            if row['status'] in {'active','unresolved'}:
+                liability+=row['liability']
+            elif row['record'] is not None:
+                record=json.loads(row['record'])
+                if record.get('accrued_usd') is not None: accrued+=money(record['accrued_usd'])
+        return {'accrued_micro_usd':accrued,'liability_micro_usd':liability}
 
     def connection(self):
         db = sqlite3.connect(self.path, timeout=30)
@@ -113,9 +138,16 @@ class Budget:
             require(accrued + self.liability(db) <= cap, 'Budget exceeded')
             parent = db.execute('SELECT unspent FROM panels WHERE id=?', (panel_id,)).fetchone()
             require(parent is not None and parent[0] >= maximum >= 0, 'Panel must be fully reserved before dispatch')
+            if self.spend_scope is not None:
+                limit=db.execute('SELECT cap FROM spend_limits WHERE id=?',(self.spend_scope,)).fetchone()[0]
+                used=self.scoped_spend(db,self.spend_scope)
+                if sum(used.values())+maximum>limit:
+                    raise SpendCapExceeded('Scoped spend cap cannot fund the next physical attempt')
             call_id = str(uuid4())
             db.execute('UPDATE panels SET unspent=unspent-? WHERE id=?', (maximum, panel_id))
             db.execute("INSERT INTO attempts VALUES(?,?,?,'active',?,NULL)", (call_id, panel_id, maximum, canonical(request).decode()))
+            if self.spend_scope is not None:
+                db.execute('INSERT INTO attempt_spend_scopes VALUES(?,?)',(call_id,self.spend_scope))
             return call_id
 
     def settle(self, call_id, record, actual):
@@ -156,7 +188,8 @@ class Budget:
                     'unresolved_attempts': sum(r['status']=='unresolved' for r in rows),
                     'global_unresolved_attempts': db.execute("SELECT COUNT(*) FROM attempts WHERE status='unresolved'").fetchone()[0],
                     'panel_id':panel_id, 'records': records,
-                    'cohort_budgets':[dict(r) for r in db.execute('SELECT id,cap,accrued FROM cohort_budgets ORDER BY id')]}
+                    'cohort_budgets':[dict(r) for r in db.execute('SELECT id,cap,accrued FROM cohort_budgets ORDER BY id')],
+                    'spend_limits':[dict(r)|self.scoped_spend(db,r['id']) for r in db.execute('SELECT id,cap FROM spend_limits ORDER BY id')]}
 
 
 class FixtureTransport:

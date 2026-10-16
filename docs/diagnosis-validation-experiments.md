@@ -176,7 +176,15 @@ provider ranking.
 
 The total evaluation cap is **USD 40**, including the development pilot. The
 pilot has its own **USD 3** hard pre-dispatch tree limit; estimates are printed
-before constructing the transport. The external gateway must run with its own
+before constructing the transport. An additional bounded-round ceiling can be
+shared across pilots using `--spend-scope <stable-round-name> --spend-cap-usd 0.10`.
+It is persisted in the same ledger and atomically gates each physical allocation
+against ceiling-rounded accrued spend plus active/unresolved maximum liabilities.
+Restarting or changing panels does not reset it; its cap is immutable. The ordinary
+global/pilot-cohort full-tree reservations remain required and unchanged. The round
+ceiling can refuse later attempts before dispatch; such failures stay in logical
+request denominators rather than promising an entire retry tree fits that smaller
+ceiling. Supply both arguments or neither. The external gateway must run with its own
 physical-attempt limit set to one. Provider credentials belong only in that
 process environment; the application receives only endpoint URL/local credential.
 

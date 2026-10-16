@@ -73,6 +73,8 @@ def register(sub):
     pilot.add_argument('--budget-db',type=Path,required=True)
     pilot.add_argument('--out',type=Path,required=True)
     pilot.add_argument('--pilot-cap-usd',default='3')
+    pilot.add_argument('--spend-scope',help='Shared physical-spend scope for this bounded pilot round')
+    pilot.add_argument('--spend-cap-usd',help='Atomic physical-spend ceiling, including unresolved liabilities')
     pilot.add_argument('--pairs-per-stratum',type=int,default=1)
     rescore=commands.add_parser('score-development')
     rescore.add_argument('--from-run',type=Path,required=True)
@@ -144,7 +146,8 @@ def execute(args):
             require(cfg.get('endpoint_retries_disabled') is True,'Pilot requires endpoint retries disabled')
             require(Decimal(str(cfg.get('cap_usd','40')))==Decimal('40'),'Total evaluation budget must be USD 40')
             run_pilot(args.data,load(args.selection),args.out,Route.model_validate(cfg['route']),args.budget_db,
-                      pilot_cap=args.pilot_cap_usd,total_cap='40',pairs_per_stratum=args.pairs_per_stratum)
+                      pilot_cap=args.pilot_cap_usd,total_cap='40',pairs_per_stratum=args.pairs_per_stratum,
+                      spend_scope=args.spend_scope,spend_cap_usd=args.spend_cap_usd)
         elif args.pilot_run:
             from .development import measured_projection
             require(args.config is not None,'Measured projection requires frozen route config')
