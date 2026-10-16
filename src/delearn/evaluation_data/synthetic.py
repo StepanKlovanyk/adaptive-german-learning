@@ -302,7 +302,7 @@ def build(tatoeba: Path, kaikki: Path, output: Path):
     stress_clusters = {p['cluster'] for p in proposals if p['lemma'] in heldout}
     split = {p['cluster']: ('lemma_template_stress' if p['cluster'] in stress_clusters else 'development' if int(order('synthetic_split', p['cluster'])[:8], 16) % 6 == 0 else 'test') for p in proposals}
     selected = []
-    rejected = construction_rejections
+    rejected = construction_rejections + [{'proposal_id': p['id'], 'skill': p['skill'], 'split': 'lemma_template_stress', 'reason': 'nonheldout_target_in_reserved_stress_cluster'} for p in proposals if split[p['cluster']] == 'lemma_template_stress' and p['lemma'] not in heldout]
     for skill in SKILLS:
         for s, target in [('development', 100), ('test', 500), ('lemma_template_stress', 100)]:
             pool = [p for p in proposals if p['skill'] == skill and split[p['cluster']] == s and (s != 'lemma_template_stress' or p['lemma'] in heldout)]
@@ -343,6 +343,10 @@ def build(tatoeba: Path, kaikki: Path, output: Path):
                     continue
                 selected.append((p, s)); retained += 1
                 lemma_counts[p['lemma']] += 1; template_counts[p['template']] += 1; used.add(p['cluster'])
+    accepted_ids = {p['id'] for p, _ in selected}
+    rejected_ids = [r['proposal_id'] for r in rejected if 'proposal_id' in r]
+    if len(rejected_ids) != len(set(rejected_ids)) or accepted_ids & set(rejected_ids) or accepted_ids | set(rejected_ids) != {p['id'] for p in proposals}:
+        raise ValueError('Certified proposals must partition into retained and excluded records')
     reserved = {p['cluster'] for p, _ in selected}
     jsonl(output / 'corpus_reservation.jsonl', ({'source_record_id': r['id'], 'cluster_id': clusters[r['id']], 'normalized_sentence_sha256': digest(normalized_sentence(r['text']))} for r in records if clusters[r['id']] in reserved))
     labels, certificates = [], []

@@ -134,6 +134,25 @@ def test_merlin_index_ignores_ersatzinfinitive(sources):
     assert participles['geöffnet'] == {'öffnen'}
 
 
+def test_every_certified_proposal_has_a_retention_or_exclusion(sources, tmp_path, monkeypatch):
+    import bz2
+    corpus, lex, _ = sources
+    with bz2.open(corpus, 'at', encoding='utf-8') as f:
+        f.write('999\tdeu\tDer Bus wird geöffnet.\tauthor\t\\N\t\\N\n')
+    original_order = synthetic.order
+    def fixed(namespace, value, **kwargs):
+        if namespace == 'lemma_holdout':
+            return '00000000' if value == 'Bus' else '00000001'
+        return original_order(namespace, value, **kwargs)
+    monkeypatch.setattr(synthetic, 'order', fixed)
+    out = tmp_path / 'out'
+    report = synthetic.build(corpus, lex, out)
+    exclusions = list(common.rows(out / 'exclusions.jsonl'))
+    assert any(x['reason'] == 'nonheldout_target_in_reserved_stress_cluster' and x['skill'] == 'passive_aux' for x in exclusions)
+    primary = [x for x in common.validate_dataset(out) if x.variant == 'corrupted']
+    assert len(primary) + sum('proposal_id' in x for x in exclusions) == report['source_counts']['certified_proposals']
+
+
 def test_heldout_lemmas_and_reservations(sources, tmp_path):
     import json
     corpus, lex, _ = sources
