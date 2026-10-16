@@ -1,0 +1,916 @@
+{
+  "$defs": {
+    "AnswerKey": {
+      "additionalProperties": false,
+      "properties": {
+        "accepted_answers": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Accepted Answers",
+          "type": "array"
+        },
+        "accepted_cell_ids": {
+          "items": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Accepted Cell Ids",
+          "type": "array"
+        },
+        "canonical_answer": {
+          "title": "Canonical Answer",
+          "type": "string"
+        },
+        "canonical_sentence": {
+          "title": "Canonical Sentence",
+          "type": "string"
+        },
+        "contract_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Contract Sha256",
+          "type": "string"
+        },
+        "dictionary_manifest_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Dictionary Manifest Sha256",
+          "type": "string"
+        },
+        "distractors": {
+          "items": {
+            "$ref": "#/$defs/TaggedDistractor"
+          },
+          "title": "Distractors",
+          "type": "array"
+        },
+        "exercise_id": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Exercise Id",
+          "type": "string"
+        },
+        "gap_span": {
+          "$ref": "#/$defs/Span"
+        },
+        "incidental_skills": {
+          "items": {
+            "enum": [
+              "noun_gender",
+              "prep_case",
+              "perfekt_aux",
+              "partizip_ii",
+              "praeteritum_strong",
+              "praesens_form",
+              "passive_aux"
+            ],
+            "type": "string"
+          },
+          "title": "Incidental Skills",
+          "type": "array"
+        },
+        "key_id": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Key Id",
+          "type": "string"
+        },
+        "revision": {
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "schema_version": {
+          "const": "1.0",
+          "default": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "target_units": {
+          "items": {
+            "$ref": "#/$defs/UnitRef"
+          },
+          "title": "Target Units",
+          "type": "array"
+        },
+        "tested_constraints": {
+          "items": {
+            "$ref": "#/$defs/Constraint"
+          },
+          "title": "Tested Constraints",
+          "type": "array"
+        }
+      },
+      "required": [
+        "key_id",
+        "exercise_id",
+        "revision",
+        "canonical_sentence",
+        "gap_span",
+        "canonical_answer",
+        "accepted_answers",
+        "accepted_cell_ids",
+        "target_units",
+        "tested_constraints",
+        "incidental_skills",
+        "distractors",
+        "dictionary_manifest_sha256",
+        "contract_sha256"
+      ],
+      "title": "AnswerKey",
+      "type": "object"
+    },
+    "Constraint": {
+      "additionalProperties": false,
+      "properties": {
+        "assessed_feature_names": {
+          "items": {
+            "enum": [
+              "case",
+              "gender",
+              "number",
+              "person",
+              "tense",
+              "mood",
+              "verb_form",
+              "auxiliary",
+              "separable"
+            ],
+            "type": "string"
+          },
+          "title": "Assessed Feature Names",
+          "type": "array"
+        },
+        "auxiliary_license_id": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Auxiliary License Id"
+        },
+        "constraint_id": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Constraint Id",
+          "type": "string"
+        },
+        "construction": {
+          "enum": [
+            "nominal",
+            "prepositional",
+            "present",
+            "preterite",
+            "perfect",
+            "process_passive"
+          ],
+          "title": "Construction",
+          "type": "string"
+        },
+        "evidence_sources": {
+          "items": {
+            "$ref": "#/$defs/SourceRef"
+          },
+          "title": "Evidence Sources",
+          "type": "array"
+        },
+        "expected_cells": {
+          "items": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Expected Cells",
+          "type": "array"
+        },
+        "expected_morph": {
+          "$ref": "#/$defs/Morph"
+        },
+        "fixed_context_spans": {
+          "items": {
+            "$ref": "#/$defs/Span"
+          },
+          "title": "Fixed Context Spans",
+          "type": "array"
+        },
+        "government_rule_id": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Government Rule Id"
+        },
+        "kind": {
+          "enum": [
+            "noun_gender",
+            "governed_case",
+            "paradigm_cell",
+            "perfect_auxiliary",
+            "process_passive_auxiliary"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "lookup_lemma_ids": {
+          "items": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Lookup Lemma Ids",
+          "type": "array"
+        },
+        "skill": {
+          "enum": [
+            "noun_gender",
+            "prep_case",
+            "perfekt_aux",
+            "partizip_ii",
+            "praeteritum_strong",
+            "praesens_form",
+            "passive_aux"
+          ],
+          "title": "Skill",
+          "type": "string"
+        },
+        "target_lemma_id": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Target Lemma Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "constraint_id",
+        "skill",
+        "kind",
+        "target_lemma_id",
+        "lookup_lemma_ids",
+        "assessed_feature_names",
+        "expected_cells",
+        "expected_morph",
+        "fixed_context_spans",
+        "construction",
+        "evidence_sources"
+      ],
+      "title": "Constraint",
+      "type": "object"
+    },
+    "Morph": {
+      "additionalProperties": false,
+      "properties": {
+        "auxiliary": {
+          "anyOf": [
+            {
+              "enum": [
+                "haben",
+                "sein",
+                "werden"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Auxiliary"
+        },
+        "case": {
+          "anyOf": [
+            {
+              "enum": [
+                "Nom",
+                "Acc",
+                "Dat",
+                "Gen"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Case"
+        },
+        "gender": {
+          "anyOf": [
+            {
+              "enum": [
+                "Masc",
+                "Fem",
+                "Neut"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Gender"
+        },
+        "mood": {
+          "anyOf": [
+            {
+              "enum": [
+                "Ind",
+                "Sub",
+                "Imp"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Mood"
+        },
+        "number": {
+          "anyOf": [
+            {
+              "enum": [
+                "Sing",
+                "Plur"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Number"
+        },
+        "person": {
+          "anyOf": [
+            {
+              "enum": [
+                1,
+                2,
+                3
+              ],
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Person"
+        },
+        "pos": {
+          "enum": [
+            "NOUN",
+            "VERB",
+            "AUX",
+            "DET",
+            "ADJ",
+            "OTHER"
+          ],
+          "title": "Pos",
+          "type": "string"
+        },
+        "separable": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Separable"
+        },
+        "tense": {
+          "anyOf": [
+            {
+              "enum": [
+                "Pres",
+                "Past"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tense"
+        },
+        "verb_form": {
+          "anyOf": [
+            {
+              "enum": [
+                "Fin",
+                "Inf",
+                "Part"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Verb Form"
+        }
+      },
+      "required": [
+        "pos"
+      ],
+      "title": "Morph",
+      "type": "object"
+    },
+    "SourceRef": {
+      "additionalProperties": false,
+      "properties": {
+        "artifact_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Artifact Sha256",
+          "type": "string"
+        },
+        "attribution": {
+          "title": "Attribution",
+          "type": "string"
+        },
+        "dataset": {
+          "title": "Dataset",
+          "type": "string"
+        },
+        "license_id": {
+          "title": "License Id",
+          "type": "string"
+        },
+        "record_id": {
+          "title": "Record Id",
+          "type": "string"
+        },
+        "release": {
+          "title": "Release",
+          "type": "string"
+        },
+        "uri": {
+          "title": "Uri",
+          "type": "string"
+        }
+      },
+      "required": [
+        "dataset",
+        "release",
+        "record_id",
+        "artifact_sha256",
+        "license_id",
+        "attribution",
+        "uri"
+      ],
+      "title": "SourceRef",
+      "type": "object"
+    },
+    "Span": {
+      "additionalProperties": false,
+      "properties": {
+        "end": {
+          "minimum": 0,
+          "title": "End",
+          "type": "integer"
+        },
+        "start": {
+          "minimum": 0,
+          "title": "Start",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "start",
+        "end"
+      ],
+      "title": "Span",
+      "type": "object"
+    },
+    "TaggedDistractor": {
+      "additionalProperties": false,
+      "properties": {
+        "certificate_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Certificate Sha256",
+          "type": "string"
+        },
+        "choice_id": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Choice Id",
+          "type": "string"
+        },
+        "grammar_status": {
+          "enum": [
+            "invalid",
+            "valid_other_construction",
+            "unknown"
+          ],
+          "title": "Grammar Status",
+          "type": "string"
+        },
+        "rule_id": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Rule Id",
+          "type": "string"
+        },
+        "surface": {
+          "title": "Surface",
+          "type": "string"
+        },
+        "violated_constraint_ids": {
+          "items": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Violated Constraint Ids",
+          "type": "array"
+        },
+        "violated_skills": {
+          "items": {
+            "enum": [
+              "noun_gender",
+              "prep_case",
+              "perfekt_aux",
+              "partizip_ii",
+              "praeteritum_strong",
+              "praesens_form",
+              "passive_aux"
+            ],
+            "type": "string"
+          },
+          "title": "Violated Skills",
+          "type": "array"
+        }
+      },
+      "required": [
+        "choice_id",
+        "surface",
+        "violated_skills",
+        "violated_constraint_ids",
+        "rule_id",
+        "certificate_sha256",
+        "grammar_status"
+      ],
+      "title": "TaggedDistractor",
+      "type": "object"
+    },
+    "UnitRef": {
+      "additionalProperties": false,
+      "properties": {
+        "form": {
+          "$ref": "#/$defs/Morph"
+        },
+        "form_id": {
+          "maxLength": 200,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9]*(?:\\.[a-z0-9]+)*\\.v1$",
+          "title": "Form Id",
+          "type": "string"
+        },
+        "language": {
+          "const": "de",
+          "default": "de",
+          "title": "Language",
+          "type": "string"
+        },
+        "lemma": {
+          "title": "Lemma",
+          "type": "string"
+        },
+        "lemma_id": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Lemma Id",
+          "type": "string"
+        },
+        "unit_id": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Unit Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "unit_id",
+        "lemma_id",
+        "lemma",
+        "form_id",
+        "form"
+      ],
+      "title": "UnitRef",
+      "type": "object"
+    },
+    "ValidationStage": {
+      "additionalProperties": false,
+      "properties": {
+        "contract_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Contract Sha256",
+          "type": "string"
+        },
+        "elapsed_ms": {
+          "minimum": 0,
+          "title": "Elapsed Ms",
+          "type": "integer"
+        },
+        "evidence_artifact_sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[a-f0-9]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Evidence Artifact Sha256"
+        },
+        "exercise_template_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Exercise Template Sha256",
+          "type": "string"
+        },
+        "item_revision": {
+          "minimum": 1,
+          "title": "Item Revision",
+          "type": "integer"
+        },
+        "llm_call_id": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Llm Call Id"
+        },
+        "reason_codes": {
+          "items": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Reason Codes",
+          "type": "array"
+        },
+        "resource_manifest_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Resource Manifest Sha256",
+          "type": "string"
+        },
+        "result": {
+          "enum": [
+            "pass",
+            "fail",
+            "abstain",
+            "error",
+            "not_run"
+          ],
+          "title": "Result",
+          "type": "string"
+        },
+        "revision": {
+          "title": "Revision",
+          "type": "string"
+        },
+        "stage": {
+          "enum": [
+            "contract",
+            "analyzer",
+            "languagetool",
+            "judge"
+          ],
+          "title": "Stage",
+          "type": "string"
+        }
+      },
+      "required": [
+        "item_revision",
+        "contract_sha256",
+        "resource_manifest_sha256",
+        "exercise_template_sha256",
+        "stage",
+        "revision",
+        "result",
+        "reason_codes",
+        "elapsed_ms",
+        "llm_call_id",
+        "evidence_artifact_sha256"
+      ],
+      "title": "ValidationStage",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "if": {
+    "properties": {
+      "status": {
+        "const": "ready"
+      }
+    },
+    "required": [
+      "status"
+    ]
+  },
+  "properties": {
+    "answer_key": {
+      "$ref": "#/$defs/AnswerKey"
+    },
+    "created_at_ms": {
+      "minimum": 0,
+      "title": "Created At Ms",
+      "type": "integer"
+    },
+    "exercise_template_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Exercise Template Sha256",
+      "type": "string"
+    },
+    "generator_call_id": {
+      "anyOf": [
+        {
+          "maxLength": 200,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Generator Call Id"
+    },
+    "item_id": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Item Id",
+      "type": "string"
+    },
+    "judge_model_identity": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Judge Model Identity"
+    },
+    "quarantine_reason": {
+      "anyOf": [
+        {
+          "maxLength": 200,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Quarantine Reason"
+    },
+    "revision": {
+      "minimum": 1,
+      "title": "Revision",
+      "type": "integer"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "source_kind": {
+      "enum": [
+        "tatoeba",
+        "llm",
+        "curated_fixture"
+      ],
+      "title": "Source Kind",
+      "type": "string"
+    },
+    "source_sentence_cluster_id": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Source Sentence Cluster Id",
+      "type": "string"
+    },
+    "sources": {
+      "items": {
+        "$ref": "#/$defs/SourceRef"
+      },
+      "title": "Sources",
+      "type": "array"
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "validating",
+        "ready",
+        "pending",
+        "quarantined",
+        "retired"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "target_skill": {
+      "enum": [
+        "noun_gender",
+        "prep_case",
+        "perfekt_aux",
+        "partizip_ii",
+        "praeteritum_strong",
+        "praesens_form",
+        "passive_aux"
+      ],
+      "title": "Target Skill",
+      "type": "string"
+    },
+    "topics": {
+      "items": {
+        "enum": [
+          "general",
+          "appointments",
+          "work",
+          "housing",
+          "shopping",
+          "travel"
+        ],
+        "type": "string"
+      },
+      "title": "Topics",
+      "type": "array"
+    },
+    "updated_at_ms": {
+      "minimum": 0,
+      "title": "Updated At Ms",
+      "type": "integer"
+    },
+    "validation": {
+      "items": {
+        "$ref": "#/$defs/ValidationStage"
+      },
+      "title": "Validation",
+      "type": "array"
+    }
+  },
+  "required": [
+    "item_id",
+    "revision",
+    "exercise_template_sha256",
+    "answer_key",
+    "source_kind",
+    "sources",
+    "status",
+    "validation",
+    "target_skill",
+    "topics",
+    "source_sentence_cluster_id",
+    "generator_call_id",
+    "judge_model_identity",
+    "created_at_ms",
+    "updated_at_ms",
+    "quarantine_reason"
+  ],
+  "then": {
+    "properties": {
+      "answer_key": {
+        "properties": {
+          "target_units": {
+            "maxItems": 1,
+            "minItems": 1
+          }
+        }
+      }
+    }
+  },
+  "title": "TaskBankItem",
+  "type": "object"
+}

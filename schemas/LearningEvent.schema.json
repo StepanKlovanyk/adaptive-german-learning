@@ -1,0 +1,266 @@
+{
+  "$defs": {
+    "EvidenceAtom": {
+      "additionalProperties": false,
+      "properties": {
+        "assessed_feature_names": {
+          "items": {
+            "enum": [
+              "case",
+              "gender",
+              "number",
+              "person",
+              "tense",
+              "mood",
+              "verb_form",
+              "auxiliary",
+              "separable"
+            ],
+            "type": "string"
+          },
+          "title": "Assessed Feature Names",
+          "type": "array"
+        },
+        "atom_id": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Atom Id",
+          "type": "string"
+        },
+        "constraint_ids": {
+          "items": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Constraint Ids",
+          "type": "array"
+        },
+        "outcome": {
+          "enum": [
+            "success",
+            "failure",
+            "neutral"
+          ],
+          "title": "Outcome",
+          "type": "string"
+        },
+        "reason_code": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Reason Code",
+          "type": "string"
+        },
+        "skill": {
+          "anyOf": [
+            {
+              "enum": [
+                "noun_gender",
+                "prep_case",
+                "perfekt_aux",
+                "partizip_ii",
+                "praeteritum_strong",
+                "praesens_form",
+                "passive_aux"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Skill"
+        },
+        "unit_id": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Unit Id",
+          "type": "string"
+        },
+        "weight": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Weight",
+          "type": "number"
+        }
+      },
+      "required": [
+        "atom_id",
+        "unit_id",
+        "skill",
+        "outcome",
+        "weight",
+        "constraint_ids",
+        "reason_code"
+      ],
+      "title": "EvidenceAtom",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "answer_id": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Answer Id",
+      "type": "string"
+    },
+    "atoms": {
+      "items": {
+        "$ref": "#/$defs/EvidenceAtom"
+      },
+      "title": "Atoms",
+      "type": "array"
+    },
+    "credit_policy": {
+      "const": "credit_policy_v1",
+      "default": "credit_policy_v1",
+      "title": "Credit Policy",
+      "type": "string"
+    },
+    "diagnosis_id": {
+      "anyOf": [
+        {
+          "maxLength": 200,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Diagnosis Id"
+    },
+    "event_id": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Event Id",
+      "type": "string"
+    },
+    "event_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Event Sha256",
+      "type": "string"
+    },
+    "exposure_unit_ids": {
+      "items": {
+        "maxLength": 200,
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Exposure Unit Ids",
+      "type": "array"
+    },
+    "format": {
+      "enum": [
+        "multiple_choice",
+        "type_form"
+      ],
+      "title": "Format",
+      "type": "string"
+    },
+    "history_policy": {
+      "const": "app_assessed_v1",
+      "default": "app_assessed_v1",
+      "title": "History Policy",
+      "type": "string"
+    },
+    "item_id": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Item Id",
+      "type": "string"
+    },
+    "item_revision": {
+      "minimum": 1,
+      "title": "Item Revision",
+      "type": "integer"
+    },
+    "kind": {
+      "enum": [
+        "answer_scored",
+        "feedback_received",
+        "evidence_voided"
+      ],
+      "title": "Kind",
+      "type": "string"
+    },
+    "learner_id": {
+      "const": "local_user",
+      "default": "local_user",
+      "title": "Learner Id",
+      "type": "string"
+    },
+    "model_policy_version": {
+      "title": "Model Policy Version",
+      "type": "string"
+    },
+    "occurred_at_ms": {
+      "minimum": 0,
+      "title": "Occurred At Ms",
+      "type": "integer"
+    },
+    "previous_event_sha256": {
+      "anyOf": [
+        {
+          "pattern": "^[a-f0-9]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Previous Event Sha256"
+    },
+    "recorded_at_ms": {
+      "minimum": 0,
+      "title": "Recorded At Ms",
+      "type": "integer"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "sequence": {
+      "minimum": 1,
+      "title": "Sequence",
+      "type": "integer"
+    },
+    "supersedes_event_id": {
+      "anyOf": [
+        {
+          "maxLength": 200,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Supersedes Event Id"
+    }
+  },
+  "required": [
+    "event_id",
+    "sequence",
+    "occurred_at_ms",
+    "recorded_at_ms",
+    "kind",
+    "answer_id",
+    "diagnosis_id",
+    "item_id",
+    "item_revision",
+    "format",
+    "atoms",
+    "exposure_unit_ids",
+    "supersedes_event_id",
+    "model_policy_version",
+    "previous_event_sha256",
+    "event_sha256"
+  ],
+  "title": "LearningEvent",
+  "type": "object"
+}

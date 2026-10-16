@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "answer_id": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Answer Id",
+      "type": "string"
+    },
+    "choice_id": {
+      "anyOf": [
+        {
+          "maxLength": 200,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Choice Id"
+    },
+    "elapsed_ms": {
+      "minimum": 0,
+      "title": "Elapsed Ms",
+      "type": "integer"
+    },
+    "exercise_id": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Exercise Id",
+      "type": "string"
+    },
+    "exercise_revision": {
+      "minimum": 1,
+      "title": "Exercise Revision",
+      "type": "integer"
+    },
+    "idempotency_key": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Idempotency Key",
+      "type": "string"
+    },
+    "kind": {
+      "enum": [
+        "text",
+        "choice",
+        "dont_know"
+      ],
+      "title": "Kind",
+      "type": "string"
+    },
+    "payload_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Payload Sha256",
+      "type": "string"
+    },
+    "presentation_id": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Presentation Id",
+      "type": "string"
+    },
+    "raw_text": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Raw Text"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "submitted_at_ms": {
+      "minimum": 0,
+      "title": "Submitted At Ms",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "answer_id",
+    "presentation_id",
+    "exercise_id",
+    "exercise_revision",
+    "submitted_at_ms",
+    "kind",
+    "raw_text",
+    "choice_id",
+    "elapsed_ms",
+    "idempotency_key",
+    "payload_sha256"
+  ],
+  "title": "LearnerAnswer",
+  "type": "object"
+}

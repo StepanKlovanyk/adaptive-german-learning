@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "accrued_usd": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Accrued Usd"
+    },
+    "created_at_ms": {
+      "minimum": 0,
+      "title": "Created At Ms",
+      "type": "integer"
+    },
+    "logical_request_id": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Logical Request Id",
+      "type": "string"
+    },
+    "maximum_usd": {
+      "minimum": 0,
+      "title": "Maximum Usd",
+      "type": "number"
+    },
+    "reservation_id": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Reservation Id",
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "reserved",
+        "settled",
+        "released"
+      ],
+      "title": "Status",
+      "type": "string"
+    }
+  },
+  "required": [
+    "reservation_id",
+    "logical_request_id",
+    "maximum_usd",
+    "created_at_ms",
+    "status",
+    "accrued_usd"
+  ],
+  "title": "BudgetReservation",
+  "type": "object"
+}

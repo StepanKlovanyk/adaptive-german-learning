@@ -18,7 +18,7 @@ def parser() -> argparse.ArgumentParser:
     doctor.add_argument("--offline", action="store_true", required=True)
     doctor.add_argument("--run", default="doctor")
     verify = sub.add_parser("verify")
-    verify.add_argument("kind", choices=["bootstrap", "e1-audit", "e1-reference", "e1-audit-resolution", "e1-fit"])
+    verify.add_argument("kind", choices=["bootstrap", "e1-audit", "e1-reference", "e1-audit-resolution", "e1-fit", "storage"])
     verify.add_argument("--run", required=True)
     resources = sub.add_parser("resources").add_subparsers(dest="operation", required=True)
     freeze = resources.add_parser("freeze")
@@ -49,6 +49,12 @@ def parser() -> argparse.ArgumentParser:
     fit.add_argument("--data-run", default="e1-german-data")
     fit.add_argument("--config", choices=["configs/e1.yaml"], default="configs/e1.yaml")
     fit.add_argument("--run", required=True)
+    schemas = sub.add_parser("schemas").add_subparsers(dest="operation", required=True)
+    export = schemas.add_parser("export")
+    export.add_argument("--out", type=Path, required=True)
+    database = sub.add_parser("db").add_subparsers(dest="operation", required=True)
+    migration = database.add_parser("migrate")
+    migration.add_argument("--db", type=Path, required=True)
     return cli
 
 
@@ -89,6 +95,15 @@ def main() -> None:
     if (args.command == "e1" and args.operation in {"prepare", "fit"}) or (args.command == "verify" and args.kind == "e1-fit"):
         from delearn.experiments.runtime import configure_threads
         configure_threads()
+    if args.command == "schemas":
+        from delearn.domain.schemas import export
+        names = export(args.out)
+        print(f"Exported {len(names)} strict schemas: {', '.join(names)}")
+        return
+    if args.command == "db":
+        from delearn.storage.verification import migrate_run
+        migrate_run(args.db)
+        return
     if args.command == "verify":
         from delearn.verify import bootstrap, verify_audit
         if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.-]{0,59}", args.run):
@@ -104,6 +119,9 @@ def main() -> None:
                 if manifest.experiment != "bootstrap":
                     raise ValueError("Not a bootstrap run")
                 result = {"artifact_kind": "bootstrap", "verified": args.run, "checks": ["artifact inventory", "source", "environment", "configuration", "seeds", "preregistration"]}
+            elif args.kind == "storage":
+                from delearn.storage.verification import verify_storage
+                result = verify_storage(path, run)
             elif args.kind == "e1-audit":
                 result = verify_audit(path)
             elif args.kind == "e1-reference":

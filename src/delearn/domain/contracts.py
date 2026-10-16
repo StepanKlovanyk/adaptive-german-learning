@@ -1,0 +1,531 @@
+"""Versioned domain contracts; linguistic licensing remains a resource-bound check."""
+from __future__ import annotations
+from typing import Annotated, Literal, get_args
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+import unicodedata
+
+from delearn.repro import ResourceManifest, RunManifest
+
+NonNeg = Annotated[float, Field(ge=0, allow_inf_nan=False)]
+Prob = Annotated[float, Field(ge=0, le=1, allow_inf_nan=False)]
+Finite = Annotated[float, Field(allow_inf_nan=False)]
+Millis = Annotated[int, Field(ge=0)]
+Count = Annotated[int, Field(ge=0)]
+Digest = Annotated[str, Field(pattern=r"^[a-f0-9]{64}$")]
+ID = Annotated[str, Field(min_length=1, max_length=200)]
+FormID = Annotated[str, Field(min_length=1, max_length=200, pattern=r'^[a-z][a-z0-9]*(?:\.[a-z0-9]+)*\.v1$')]
+Skill = Literal[
+    "noun_gender", "prep_case", "perfekt_aux", "partizip_ii",
+    "praeteritum_strong", "praesens_form", "passive_aux"
+]
+Format = Literal["multiple_choice", "type_form"]
+Topic = Literal["general", "appointments", "work", "housing", "shopping", "travel"]
+
+SKILLS = get_args(Skill)
+Feature = Literal['case', 'gender', 'number', 'person', 'tense', 'mood', 'verb_form', 'auxiliary', 'separable']
+
+
+def require(condition: bool, message: str) -> None:
+    if not condition:
+        raise ValueError(message)
+
+
+def normalized(text: str) -> str:
+    return unicodedata.normalize('NFC', text).strip()
+
+
+def unique(values: list, label: str) -> None:
+    require(len(values) == len(set(values)), f'Duplicate {label}')
+
+
+class Strict(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    @model_validator(mode='after')
+    def canonical_sets(self):
+        # Ordered lists (choices, atoms, stages, spans) deliberately retain order.
+        for name in type(self).model_fields:
+            value = getattr(self, name)
+            if isinstance(value, list) and value and all(isinstance(v, str) for v in value) and name not in {'attribution', 'command', 'urls', 'sha256s'}:
+                object.__setattr__(self, name, sorted(set(value)))
+        return self
+
+class SourceRef(Strict):
+    dataset: str
+    release: str
+    record_id: str
+    artifact_sha256: Digest
+    license_id: str
+    attribution: str
+    uri: str
+
+class Morph(Strict):
+    pos: Literal["NOUN", "VERB", "AUX", "DET", "ADJ", "OTHER"]
+    case: Literal["Nom", "Acc", "Dat", "Gen"] | None = None
+    gender: Literal["Masc", "Fem", "Neut"] | None = None
+    number: Literal["Sing", "Plur"] | None = None
+    person: Literal[1, 2, 3] | None = None
+    tense: Literal["Pres", "Past"] | None = None
+    mood: Literal["Ind", "Sub", "Imp"] | None = None
+    verb_form: Literal["Fin", "Inf", "Part"] | None = None
+    auxiliary: Literal["haben", "sein", "werden"] | None = None
+    separable: bool | None = None
+
+class UnitRef(Strict):
+    unit_id: ID
+    language: Literal["de"] = "de"
+    lemma_id: ID                 # language + POS + normalized lemma identity
+    lemma: str
+    form_id: FormID              # ordered morphological slot code, explicitly versioned
+    form: Morph
+
+    @model_validator(mode='after')
+    def identity(self):
+        require(self.unit_id == self.lemma_id + '|' + self.form_id, 'Unit ID must be lemma_id|form_id')
+        require(self.lemma_id == 'de:' + self.form.pos + ':' + self.lemma, 'Lemma ID must be de:POS:NFC-lemma')
+        require(self.lemma == normalized(self.lemma) and bool(self.lemma), 'Lemma must be nonempty NFC')
+        require('|' not in self.form_id and '|' not in self.lemma_id, 'Reserved unit separator')
+        return self
+
+
+class FormCell(Strict):
+    cell_id: ID
+    lemma_id: ID
+    surface: str
+    morph: Morph
+    sources: list[SourceRef]
+    coverage: Literal["enumerated", "partial", "unknown"]
+
+class Span(Strict):
+    start: Count                # Unicode code points, inclusive
+    end: Count                  # Unicode code points, exclusive
+
+    @model_validator(mode='after')
+    def ordered(self):
+        require(self.end > self.start, 'Span must be nonempty and ordered')
+        return self
+
+
+class Constraint(Strict):
+    constraint_id: ID
+    skill: Skill
+    kind: Literal[
+        "noun_gender", "governed_case", "paradigm_cell",
+        "perfect_auxiliary", "process_passive_auxiliary"
+    ]
+    target_lemma_id: ID          # lexical host whose knowledge is assessed
+    lookup_lemma_ids: list[ID]   # lemmas of forms that can occupy this slot
+    assessed_feature_names: list[Literal[
+        "case", "gender", "number", "person", "tense", "mood",
+        "verb_form", "auxiliary", "separable"
+    ]]
+    expected_cells: list[ID]
+    expected_morph: Morph
+    fixed_context_spans: list[Span]
+    construction: Literal[
+        "nominal", "prepositional", "present", "preterite",
+        "perfect", "process_passive"
+    ]
+    government_rule_id: ID | None = None
+    auxiliary_license_id: ID | None = None
+    evidence_sources: list[SourceRef]
+
+    @model_validator(mode='after')
+    def licensed_structure(self):
+        kinds = {'noun_gender': 'noun_gender', 'prep_case': 'governed_case', 'perfekt_aux': 'perfect_auxiliary',
+                 'passive_aux': 'process_passive_auxiliary', 'partizip_ii': 'paradigm_cell',
+                 'praeteritum_strong': 'paradigm_cell', 'praesens_form': 'paradigm_cell'}
+        require(self.kind == kinds[self.skill], 'Constraint kind differs from assessed skill')
+        require(bool(self.expected_cells) and bool(self.lookup_lemma_ids), 'Expected cells and lookup lemmas required')
+        require(bool(self.assessed_feature_names), 'Explicit assessed features required')
+        require(all(getattr(self.expected_morph, f) is not None for f in self.assessed_feature_names), 'Assessed expected values must be known')
+        if self.kind == 'governed_case':
+            require(self.government_rule_id is not None, 'Government license required')
+        if self.kind in {'perfect_auxiliary', 'process_passive_auxiliary'}:
+            require(self.auxiliary_license_id is not None, 'Contextual auxiliary license required')
+        return self
+
+
+class Choice(Strict):
+    choice_id: ID
+    text: str
+
+class Exercise(Strict):
+    schema_version: Literal["1.0"] = "1.0"
+    exercise_id: ID
+    revision: Annotated[int, Field(ge=1)]
+    presentation_id: ID
+    format: Format
+    sentence_with_marker: str   # exactly one literal {gap}
+    instruction_code: Literal[
+        "fill_gender", "fill_case", "fill_perfekt_aux", "fill_participle",
+        "fill_preterite", "fill_present", "fill_process_passive_aux"
+    ]
+    target_lemma: str
+    choices: list[Choice]       # empty for type_form; 2..4 for MC
+    topics: list[Topic]
+    attribution: list[str]
+    estimated_seconds: NonNeg
+    expires_at_ms: Millis | None
+
+    @model_validator(mode='after')
+    def public_contract(self):
+        require(self.sentence_with_marker.count('{gap}') == 1, 'Exactly one gap required')
+        if self.format == 'multiple_choice':
+            require(2 <= len(self.choices) <= 4, 'Multiple choice requires 2..4 choices')
+            unique([c.choice_id for c in self.choices], 'choice IDs')
+            unique([normalized(c.text) for c in self.choices], 'choice surfaces')
+            require(all(c.text == normalized(c.text) and c.text for c in self.choices), 'Choice text must be nonempty NFC')
+        else:
+            require(not self.choices, 'Typing must not carry choices')
+        return self
+
+
+class TaggedDistractor(Strict):
+    choice_id: ID
+    surface: str
+    violated_skills: list[Skill]
+    violated_constraint_ids: list[ID]
+    rule_id: ID
+    certificate_sha256: Digest
+    grammar_status: Literal["invalid", "valid_other_construction", "unknown"]
+
+class AnswerKey(Strict):
+    schema_version: Literal["1.0"] = "1.0"
+    key_id: ID
+    exercise_id: ID
+    revision: Annotated[int, Field(ge=1)]
+    canonical_sentence: str
+    gap_span: Span
+    canonical_answer: str
+    accepted_answers: list[str]
+    accepted_cell_ids: list[ID]
+    target_units: list[UnitRef]
+    tested_constraints: list[Constraint]
+    incidental_skills: list[Skill]
+    distractors: list[TaggedDistractor]
+    dictionary_manifest_sha256: Digest
+    contract_sha256: Digest
+
+    @model_validator(mode='after')
+    def key_contract(self):
+        require(self.gap_span.end <= len(self.canonical_sentence), 'Gap outside sentence')
+        require(self.canonical_sentence[self.gap_span.start:self.gap_span.end] == self.canonical_answer, 'Gap differs from canonical answer')
+        require(unicodedata.normalize('NFC', self.canonical_sentence) == self.canonical_sentence, 'Canonical sentence must be NFC')
+        require(self.canonical_answer in self.accepted_answers, 'Canonical answer must be accepted')
+        require(all(a == normalized(a) and a for a in self.accepted_answers), 'Answers must be nonempty NFC')
+        require(bool(self.target_units) and bool(self.tested_constraints) and bool(self.accepted_cell_ids), 'Targets, accepted cells and constraints required')
+        for constraint in self.tested_constraints:
+            for span in constraint.fixed_context_spans:
+                require(span.end <= len(self.canonical_sentence) and (span.end <= self.gap_span.start or span.start >= self.gap_span.end), 'Fixed context must be inside sentence and outside editable gap')
+        unique([u.unit_id for u in self.target_units], 'target units')
+        unique([c.constraint_id for c in self.tested_constraints], 'constraint IDs')
+        require(not set(self.incidental_skills) & {c.skill for c in self.tested_constraints}, 'Tested skills cannot be incidental')
+        require(all(c.target_lemma_id in {u.lemma_id for u in self.target_units} for c in self.tested_constraints), 'Constraint host must be a target')
+        require(all(len(a) <= 256 for a in self.accepted_answers), 'Answer length exceeds submission limit')
+        return self
+
+    def masked_sentence(self) -> str:
+        return self.canonical_sentence[:self.gap_span.start] + '{gap}' + self.canonical_sentence[self.gap_span.end:]
+
+
+class LearnerAnswer(Strict):
+    schema_version: Literal["1.0"] = "1.0"
+    answer_id: ID
+    presentation_id: ID
+    exercise_id: ID
+    exercise_revision: Annotated[int, Field(ge=1)]
+    submitted_at_ms: Millis
+    kind: Literal["text", "choice", "dont_know"]
+    raw_text: str | None
+    choice_id: ID | None
+    elapsed_ms: Millis
+    idempotency_key: ID
+    payload_sha256: Digest
+
+    @model_validator(mode='after')
+    def payload_kind(self):
+        require((self.raw_text is not None) == (self.kind == 'text'), 'Text is required only for text answers')
+        require((self.choice_id is not None) == (self.kind == 'choice'), 'Choice is required only for choice answers')
+        require(self.raw_text is None or len(self.raw_text) <= 256, 'Answer exceeds 256 code points')
+        return self
+
+
+class Violation(Strict):
+    constraint_id: ID
+    skill: Skill
+    expected_cell_ids: list[ID]
+    candidate_cell_ids: list[ID]
+    expected: Morph
+    observed_candidates: list[Morph]
+    rule_id: ID | None
+    certainty: Literal["unique", "ambiguous", "unknown"]
+    explanation_fact_codes: list[ID]
+    assessed_feature_names: list[Feature] = Field(default_factory=list)
+
+class Diagnosis(Strict):
+    schema_version: Literal["1.0"] = "1.0"
+    diagnosis_id: ID
+    answer_id: ID
+    method_version: str
+    resource_manifest_sha256: Digest
+    normalized_answer: str
+    outcome: Literal["correct", "incorrect", "ambiguous", "unknown", "invalid_item"]
+    task_compatibility: Literal["compatible", "incompatible", "undetermined"]
+    grammaticality: Literal["valid", "invalid", "undetermined"]
+    candidate_cell_ids: list[ID]
+    violations: list[Violation]
+    evidence_kind: Literal[
+        "exact_key", "licensed_variant", "dictionary", "error_rule",
+        "distractor_tag", "abstention"
+    ]
+    advisory_llm_call_id: ID | None
+    scoreable: bool
+    reason_code: ID
+
+    @model_validator(mode='after')
+    def safe_scoring(self):
+        require(self.normalized_answer == normalized(self.normalized_answer), 'Diagnosis answer must be trimmed NFC')
+        if self.scoreable:
+            correct = self.outcome == 'correct' and self.evidence_kind in {'exact_key', 'licensed_variant'} and self.task_compatibility == 'compatible'
+            wrong = self.outcome == 'incorrect' and bool(self.violations) and all(v.certainty == 'unique' for v in self.violations) and self.evidence_kind in {'dictionary', 'error_rule', 'distractor_tag'}
+            require(correct or wrong, 'Scoreable diagnosis requires licensed correctness or unique violations')
+        if self.outcome in {'ambiguous', 'unknown', 'invalid_item'}:
+            require(not self.scoreable, 'Unresolved outcome cannot be scored')
+        return self
+
+
+class EvidenceAtom(Strict):
+    atom_id: ID
+    unit_id: ID
+    skill: Skill | None
+    outcome: Literal["success", "failure", "neutral"]
+    weight: Prob
+    constraint_ids: list[ID]
+    reason_code: ID
+    assessed_feature_names: list[Feature] = Field(default_factory=list)
+
+    @model_validator(mode='after')
+    def neutral_weight(self):
+        require((self.outcome == 'neutral') == (self.weight == 0), 'Neutral evidence has zero weight; credited evidence has positive weight')
+        require(self.skill is None or bool(self.constraint_ids), 'Skill evidence requires constraints')
+        require(self.skill is None or bool(self.assessed_feature_names), 'Skill evidence requires explicit assessed features')
+        require(self.skill is not None or not self.assessed_feature_names, 'Unit projections cannot duplicate feature evidence')
+        return self
+
+
+class LearningEvent(Strict):
+    schema_version: Literal["1.0"] = "1.0"
+    event_id: ID
+    sequence: Annotated[int, Field(ge=1)]
+    occurred_at_ms: Millis
+    recorded_at_ms: Millis
+    kind: Literal["answer_scored", "feedback_received", "evidence_voided"]
+    learner_id: Literal["local_user"] = "local_user"
+    answer_id: ID
+    diagnosis_id: ID | None
+    item_id: ID
+    item_revision: Annotated[int, Field(ge=1)]
+    format: Format
+    atoms: list[EvidenceAtom]
+    exposure_unit_ids: list[ID]
+    supersedes_event_id: ID | None
+    model_policy_version: str
+    previous_event_sha256: Digest | None
+    event_sha256: Digest
+
+    credit_policy: Literal['credit_policy_v1'] = 'credit_policy_v1'
+    history_policy: Literal['app_assessed_v1'] = 'app_assessed_v1'
+
+    @model_validator(mode='after')
+    def event_semantics(self):
+        unique([a.atom_id for a in self.atoms], 'atom identities')
+        unique([(a.unit_id, a.skill, feature) for a in self.atoms for feature in (a.assessed_feature_names or [None])], 'assessed projections')
+        require(self.recorded_at_ms >= self.occurred_at_ms, 'Event recorded before occurrence')
+        if self.kind != 'answer_scored':
+            require(not self.atoms, 'Feedback and voiding cannot add outcome atoms')
+        require((self.kind == 'evidence_voided') == (self.supersedes_event_id is not None), 'Only voiding references a superseded event')
+        if self.kind == 'evidence_voided':
+            require(not self.exposure_unit_ids, 'Voiding cannot add exposure')
+        return self
+
+
+class UnitState(Strict):
+    unit_id: ID
+    weighted_successes: NonNeg
+    weighted_failures: NonNeg
+    last_exposure_at_ms: Millis | None
+    introduced: bool
+    half_life_days: Annotated[float, Field(gt=0, allow_inf_nan=False)]
+    feature_vector_sha256: Digest
+
+class SkillState(Strict):
+    skill: Skill
+    success_mass: NonNeg
+    failure_mass: NonNeg
+    mass_as_of_ms: Millis
+    beta: Finite
+    gamma: NonNeg
+    rho: Annotated[float, Field(le=0, allow_inf_nan=False)]
+    lambda_per_day: NonNeg
+    parameter_status: Literal["prior", "fitted"]
+
+class HistoryEntry(Strict):
+    namespace: Literal["lemma", "morph"]
+    key: str
+    successes: NonNeg
+    failures: NonNeg
+
+class ModelState(Strict):
+    schema_version: Literal["1.0"] = "1.0"
+    learner_id: Literal["local_user"] = "local_user"
+    state_revision: Count
+    last_event_sequence: Count
+    model_artifact_sha256: Digest
+    feature_schema_sha256: Digest
+    event_prefix_sha256: Digest
+    units: list[UnitState]
+    skills: list[SkillState]
+    aggregate_history: list[HistoryEntry]
+    pending_feedback_answer_ids: list[ID]
+
+    @model_validator(mode='after')
+    def complete(self):
+        require(sorted(s.skill for s in self.skills) == sorted(SKILLS), 'Exactly all seven skill states required')
+        unique([u.unit_id for u in self.units], 'unit states')
+        unique([(h.namespace, h.key) for h in self.aggregate_history], 'history entries')
+        object.__setattr__(self, 'units', sorted(self.units, key=lambda u: u.unit_id))
+        object.__setattr__(self, 'skills', sorted(self.skills, key=lambda s: s.skill))
+        object.__setattr__(self, 'aggregate_history', sorted(self.aggregate_history, key=lambda h: (h.namespace, h.key)))
+        return self
+
+
+class ValidationStage(Strict):
+    item_revision: Annotated[int, Field(ge=1)]
+    contract_sha256: Digest
+    resource_manifest_sha256: Digest
+    exercise_template_sha256: Digest
+    stage: Literal["contract", "analyzer", "languagetool", "judge"]
+    revision: str
+    result: Literal["pass", "fail", "abstain", "error", "not_run"]
+    reason_codes: list[ID]
+    elapsed_ms: Millis
+    llm_call_id: ID | None
+    evidence_artifact_sha256: Digest | None
+
+class TaskBankItem(Strict):
+    model_config = ConfigDict(json_schema_extra={
+        'if': {'properties': {'status': {'const': 'ready'}}, 'required': ['status']},
+        'then': {'properties': {'answer_key': {'properties': {'target_units': {'minItems': 1, 'maxItems': 1}}}}},
+    })
+    schema_version: Literal["1.0"] = "1.0"
+    item_id: ID
+    revision: Annotated[int, Field(ge=1)]
+    exercise_template_sha256: Digest
+    answer_key: AnswerKey
+    source_kind: Literal["tatoeba", "llm", "curated_fixture"]
+    sources: list[SourceRef]
+    status: Literal["draft", "validating", "ready", "pending", "quarantined", "retired"]
+    validation: list[ValidationStage]
+    target_skill: Skill
+    topics: list[Topic]
+    source_sentence_cluster_id: ID
+    generator_call_id: ID | None
+    judge_model_identity: str | None
+    created_at_ms: Millis
+    updated_at_ms: Millis
+    quarantine_reason: ID | None
+
+    @model_validator(mode='after')
+    def bank_status(self):
+        require(self.item_id == self.answer_key.exercise_id and self.revision == self.answer_key.revision, 'Item and key revisions differ')
+        require(self.updated_at_ms >= self.created_at_ms, 'Item update predates creation')
+        unique([v.stage for v in self.validation], 'validation stages')
+        if self.status == 'ready':
+            require(len(self.answer_key.target_units) == 1, 'Ready requires exactly one target unit')
+            require([v.stage for v in self.validation] == ['contract', 'analyzer', 'languagetool', 'judge'] and all(v.result == 'pass' for v in self.validation), 'Ready requires four ordered passing checks')
+            require(self.quarantine_reason is None, 'Quarantined item cannot be ready')
+            require(all(v.item_revision == self.revision and v.contract_sha256 == self.answer_key.contract_sha256
+                        and v.resource_manifest_sha256 == self.answer_key.dictionary_manifest_sha256
+                        and v.exercise_template_sha256 == self.exercise_template_sha256 for v in self.validation), 'Ready validation must pin the current item/key/resource/template revision')
+        if self.status == 'quarantined':
+            require(self.quarantine_reason is not None, 'Quarantine reason required')
+        require(self.target_skill in {c.skill for c in self.answer_key.tested_constraints}, 'Target skill is not tested')
+        return self
+
+
+class TokenUsage(Strict):
+    input_total: Count | None
+    input_cached: Count | None
+    input_uncached: Count | None
+    output_total: Count | None
+    output_reasoning: Count | None
+    source: Literal["provider", "tokenizer_estimate", "unknown"]
+
+    @model_validator(mode='after')
+    def subsets(self):
+        if self.input_cached is not None:
+            require(self.input_total is not None and self.input_cached <= self.input_total, 'Cached input exceeds total or total unknown')
+        if self.input_uncached is not None:
+            require(self.input_total is not None and self.input_uncached <= self.input_total, 'Uncached input exceeds total or total unknown')
+        if None not in (self.input_cached, self.input_uncached, self.input_total):
+            require(self.input_cached + self.input_uncached == self.input_total, 'Input token partition differs from total')
+        if self.output_reasoning is not None:
+            require(self.output_total is not None and self.output_reasoning <= self.output_total, 'Reasoning exceeds total or total unknown')
+        if self.source == 'unknown':
+            require(all(v is None for v in (self.input_total, self.input_cached, self.input_uncached, self.output_total, self.output_reasoning)), 'Unknown usage must remain null')
+        return self
+
+
+class CostRecord(Strict):
+    currency: Literal["USD"] = "USD"
+    billing_kind: Literal["metered_api", "included_plan", "local", "replay"]
+    price_snapshot_id: ID | None
+    accrued_usd: NonNeg | None
+    estimated_upper_usd: NonNeg | None
+    api_equivalent_usd: NonNeg | None
+    estimate_method: str | None
+
+class LLMCallRecord(Strict):
+    schema_version: Literal["1.0"] = "1.0"
+    call_id: ID
+    logical_request_id: ID
+    attempt_number: Annotated[int, Field(ge=1)]
+    component: Literal["context", "judge", "diagnosis_baseline", "explanation", "tags", "probe"]
+    run_id: ID | None
+    item_id: ID | None
+    route_alias: str
+    provider: str
+    requested_model: str
+    returned_model: str | None
+    model_fingerprint: str | None
+    prompt_version: str
+    input_sha256: Digest
+    response_sha256: Digest | None
+    capability_sha256: Digest
+    effective_parameters_sha256: Digest
+    started_at_ms: Millis
+    first_byte_ms: Millis | None
+    first_text_ms: Millis | None
+    total_ms: Millis
+    outcome: Literal["completed", "refused", "invalid_json", "incomplete", "cancelled", "error", "replayed"]
+    usage: TokenUsage
+    cost: CostRecord
+    http_status: int | None
+    provider_request_id: str | None
+    error_code: str | None
+    retry_of_call_id: ID | None
+    replay_of_call_id: ID | None
+
+    @model_validator(mode='after')
+    def call_timing(self):
+        require(self.http_status is None or 100 <= self.http_status <= 599, 'Invalid HTTP status')
+        for elapsed in (self.first_byte_ms, self.first_text_ms):
+            require(elapsed is None or elapsed <= self.total_ms, 'First response after completion')
+        if self.first_byte_ms is not None and self.first_text_ms is not None:
+            require(self.first_byte_ms <= self.first_text_ms, 'Text before first byte')
+        require((self.outcome == 'replayed') == (self.replay_of_call_id is not None), 'Replay must reference original call')
+        require(self.attempt_number == 1 or self.retry_of_call_id is not None, 'Retry must reference previous attempt')
+        if self.outcome in {'completed', 'replayed'}:
+            require(self.response_sha256 is not None, 'Completed call requires a response hash')
+        return self

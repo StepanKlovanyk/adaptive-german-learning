@@ -1,0 +1,143 @@
+{
+  "$defs": {
+    "Choice": {
+      "additionalProperties": false,
+      "properties": {
+        "choice_id": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Choice Id",
+          "type": "string"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "choice_id",
+        "text"
+      ],
+      "title": "Choice",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "attribution": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Attribution",
+      "type": "array"
+    },
+    "choices": {
+      "items": {
+        "$ref": "#/$defs/Choice"
+      },
+      "title": "Choices",
+      "type": "array"
+    },
+    "estimated_seconds": {
+      "minimum": 0,
+      "title": "Estimated Seconds",
+      "type": "number"
+    },
+    "exercise_id": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Exercise Id",
+      "type": "string"
+    },
+    "expires_at_ms": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Expires At Ms"
+    },
+    "format": {
+      "enum": [
+        "multiple_choice",
+        "type_form"
+      ],
+      "title": "Format",
+      "type": "string"
+    },
+    "instruction_code": {
+      "enum": [
+        "fill_gender",
+        "fill_case",
+        "fill_perfekt_aux",
+        "fill_participle",
+        "fill_preterite",
+        "fill_present",
+        "fill_process_passive_aux"
+      ],
+      "title": "Instruction Code",
+      "type": "string"
+    },
+    "presentation_id": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Presentation Id",
+      "type": "string"
+    },
+    "revision": {
+      "minimum": 1,
+      "title": "Revision",
+      "type": "integer"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "sentence_with_marker": {
+      "title": "Sentence With Marker",
+      "type": "string"
+    },
+    "target_lemma": {
+      "title": "Target Lemma",
+      "type": "string"
+    },
+    "topics": {
+      "items": {
+        "enum": [
+          "general",
+          "appointments",
+          "work",
+          "housing",
+          "shopping",
+          "travel"
+        ],
+        "type": "string"
+      },
+      "title": "Topics",
+      "type": "array"
+    }
+  },
+  "required": [
+    "exercise_id",
+    "revision",
+    "presentation_id",
+    "format",
+    "sentence_with_marker",
+    "instruction_code",
+    "target_lemma",
+    "choices",
+    "topics",
+    "attribution",
+    "estimated_seconds",
+    "expires_at_ms"
+  ],
+  "title": "Exercise",
+  "type": "object"
+}
