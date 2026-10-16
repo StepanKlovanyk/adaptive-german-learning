@@ -152,6 +152,96 @@ effect of grammatical learning. Original-runtime reference parity remains
 explicitly unverified when that runtime was unavailable. Test outcomes never
 authorize retuning the frozen fit or reopening the same holdout for selection.
 
+## Post hoc calibration analysis (exploratory)
+
+The [registered protocol](experiments/e1/calibration_protocol.json) defines an
+**exploratory post hoc calibration analysis** of saved, frozen E1 predictions.
+The test split has already been seen. This analysis cannot change frozen E1
+classification **D**, retroactively satisfy its guardrail, or authorize deployment.
+No HLR coefficients, features, hyperparameters or original runs are modified.
+The protocol was committed before any calibrated metric; the runner checks its
+pinned SHA-256 before opening inputs or fitting any calibrator. A defect-driven
+change requires a numbered, reasoned protocol amendment before recomputation.
+
+Temperature scaling `sigmoid(b * logit(p))`, with positive inverse temperature
+`b = 1/T` and no intercept, is the registered primary calibrator. The fixed
+one-parameter alternative is half-life power scaling `p^a`, `a > 0`, equivalent
+to scaling half-life by `1/a` before clipping. Both minimize equal-user soft-label
+log-loss, use float64 and the original probability clip, and have the same
+registered scalar optimization budget and fixed bounds. Neither candidate is
+selected using its results. All eight models are retained, including calibrated
+constant and Leitner; comparison denominators always use the **original frozen
+constant**, not its calibrated version.
+
+The primary exploratory estimate uses ten-fold, user-grouped CV within the
+1,438 validation users. Users are sorted by SHA-256 of the registered namespace
+plus user ID and assigned rank modulo ten. Fit on nine folds and predict only
+the tenth. The secondary, explicitly post hoc test estimate freezes maps fitted
+on all validation users before applying them once to saved test predictions.
+Validation predictions are out-of-sample for HLR coefficient fitting, but this
+panel was previously used for HLR hyperparameter selection: CV does not undo
+that selection or the post hoc design.
+
+Report equal-user log-loss and MAE with 5,000 paired-user percentile bootstrap
+CIs, PCG64 seed 860281, and linear 2.5/97.5 percentiles. Bootstrap fixed predictions,
+not refitted calibrators. Ten-bin equal-user ECE is descriptive, without CIs.
+All model-versus-constant and model-versus-uncalibrated contrasts, plus calibrated
+history-versus-lexical contrasts, are exploratory. Intervals are conditional on
+the frozen fit, selected panel, fixed folds and empirical support; they exclude
+HLR selection and full calibrator fitting uncertainty and need not cover rare
+tails. A separate scalar-logarithm/`fsum` implementation reads saved predictions
+and checks per-user log-loss and MAE, differences, bootstrap draws, estimates and
+independently interpolated CI endpoints to absolute tolerance `1e-12`.
+
+From a clean, committed checkout, set `E1_FIT_DIR` and `E1_TEST_DIR` to the
+historical fit and test run directories. Set `E1_CALIBRATION_PACKAGE` to a **new
+external directory**, and `E1_CALIBRATION_SALT_FILE` to a secret salt file outside
+both the repository and package. Generate the salt once and retain it privately
+for exact export reproduction; never publish it:
+
+```powershell
+uv run python -c "import os,secrets; from pathlib import Path; p=Path(os.environ['E1_CALIBRATION_SALT_FILE']); p.parent.mkdir(parents=True,exist_ok=True); f=p.open('x',encoding='utf-8'); f.write(secrets.token_hex(32)); f.close()"
+uv run dlab e1 calibrate --fit-dir $env:E1_FIT_DIR --test-dir $env:E1_TEST_DIR --package-dir $env:E1_CALIBRATION_PACKAGE --salt-file $env:E1_CALIBRATION_SALT_FILE --run e1-calibration-final
+uv run pytest tests/research/test_e1_calibration.py -q
+uv run pytest -q
+```
+
+Both existing run directories and existing package directories are refused.
+Registered prediction and freeze hashes, complete historical inventories,
+partition isolation, row identities and targets are checked before scoring;
+input authentication is repeated after execution. Raw data and HLR inference
+are unnecessary because the authenticated frozen predictions already exist.
+
+New evidence remains untracked under `runs/<run-id>/`:
+
+- `preregistration.json`, `provenance.json`, `manifest.json`: exact calibration
+  protocol bytes, registered input hashes, source commit/inventory and immutable
+  output hashes. The command record uses placeholders, not local paths.
+- `folds.parquet`, `fold_calibrators.json`, `validation_oof_predictions.parquet`,
+  `validation_cv.json`, `validation_bootstrap.npz`: fold membership, all 160
+  fold-specific calibrators, out-of-fold predictions, every model's log-loss,
+  MAE and descriptive reliability bins, all registered contrasts and shared
+  user-bootstrap arrays.
+- `all_validation_calibrators.json`, `posthoc_test_predictions.parquet`,
+  `posthoc_test.json`, `test_bootstrap.npz`: all 16 frozen all-validation maps
+  and secondary post hoc test evidence, never used for further selection.
+- `validation_independent_check.json`, `test_independent_check.json`,
+  `result.json`: independent discrepancies, unchanged frozen classification,
+  checks, artifact references and limitations.
+- `package_check.json`: package file hashes, size and a real fresh-process pandas
+  load, float64 round-trip check and peak resident memory below 2 GB.
+
+The external package contains only `README.md` and **uncalibrated** eight-model
+predictions, with source-row identity, salted anonymous user hash, split, lag,
+soft target and session count. It includes validation-fold membership and an
+anonymous original-user ordering for exact outside CV/bootstrap reproduction;
+original user IDs and salt are withheld. The README reproduces the protocol,
+loss/bootstrap definitions and original uncalibrated test context, not calibrated
+results. The package must stay below 100 MB. Export uses Parquet when a pandas
+Parquet engine is available; otherwise `predictions.csv.gz` with round-trip
+float64 parsing. The runner invokes `uv run --with pandas` solely for the isolated
+load check; pandas is not a model dependency and the project lock is unchanged.
+
 ## Sources and licenses
 
 **Duolingo learning traces:** Burr Settles, *Replication Data for: A Trainable Spaced Repetition Model for Language Learning*, Harvard Dataverse, version 1.0, [DOI 10.7910/DVN/N8XJME](https://doi.org/10.7910/DVN/N8XJME). Dataset terms: **[CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)**. Noncommercial research use; the dataset is not redistributed here. The metadata's terms of use govern the data, separately from the software license.
