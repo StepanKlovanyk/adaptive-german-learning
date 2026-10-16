@@ -14,6 +14,18 @@ from delearn.repro import ROOT, Run, save_json, verify_run
 
 def add_parsers(sub):
     app = sub.add_parser("app").add_subparsers(dest="operation", required=True)
+    from delearn.app_setup.bank import add_bank_parser
+
+    add_bank_parser(app)
+    model = app.add_parser(
+        "setup-model",
+        help="Install frozen history model and validation temperature map",
+    )
+    model.add_argument("--model-dir", type=Path, required=True)
+    model.add_argument("--calibrators", type=Path, required=True)
+    model.add_argument("--bank", type=Path, required=True)
+    model.add_argument("--output", type=Path, default=Path("data/models/app"))
+    model.add_argument("--encodings", type=Path)
     init = app.add_parser("init")
     init.add_argument("--db", type=Path, required=True)
     serve = app.add_parser("serve")
@@ -47,7 +59,22 @@ def execute(args):
             raise ValueError("Application self-test failed")
         print(json.dumps(checks, sort_keys=True))
         return
-    if args.operation == "init":
+    if args.operation == "build-bank":
+        from delearn.app_setup.bank import build_from_args
+
+        build_from_args(args)
+    elif args.operation == "setup-model":
+        from delearn.app_setup.model import setup_model
+
+        result = setup_model(
+            args.model_dir,
+            args.calibrators,
+            args.bank,
+            args.output,
+            encodings_file=args.encodings,
+        )
+        print(json.dumps(result, ensure_ascii=False, sort_keys=True))
+    elif args.operation == "init":
         from delearn.storage.database import migrate
 
         migrate(args.db)

@@ -6,8 +6,9 @@ import urllib.parse
 import urllib.request
 from dataclasses import dataclass
 
+from delearn.diagnosis.articles import ARTICLE_LEMMA_ID
 from delearn.domain.contracts import AnswerKey, require
-from delearn.generation.models import Target, CheckResult
+from delearn.generation.models import CheckResult, Target
 from delearn.repro import digest
 
 FEATURES = {'case': 'Case', 'gender': 'Gender', 'number': 'Number', 'person': 'Person',
@@ -15,7 +16,7 @@ FEATURES = {'case': 'Case', 'gender': 'Gender', 'number': 'Number', 'person': 'P
 
 
 class SpacyAnalyzer:
-    revision = 'spacy-de-core-news-md-3.8.0-local-v1'
+    revision = 'spacy-de-core-news-md-3.8.0-local-v2'
 
     def __init__(self, nlp=None):
         if nlp is None:
@@ -43,7 +44,12 @@ class SpacyAnalyzer:
                 return CheckResult(result='abstain', reason_codes=['unsupported_target_span'], evidence={'variants': evidence})
             token = span[0]
             constraint = target.constraint
-            lemmas = {cell.lemma_id.split(':', 2)[2] for cell in target.cells}
+            # The closed article paradigm has a canonical virtual identity;
+            # spaCy names that same definite-article paradigm by its citation
+            # form "der". This is an explicit resource mapping, not casefolding
+            # or an inferred lemma for an arbitrary target.
+            lemmas = {'der' if cell.lemma_id == ARTICLE_LEMMA_ID
+                      else cell.lemma_id.split(':', 2)[2] for cell in target.cells}
             lemma = token.lemma_
             # Explicit particle annotation is required; never guess a missing prefix.
             particle = target.fixed_argument_facts.get('separable_particle')

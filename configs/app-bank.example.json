@@ -1,0 +1,26 @@
+{
+  "schema_version": "1.0",
+  "cohort": "application-bank",
+  "database": "runs/app.sqlite",
+  "bundle": "data/processed/app-bank.json",
+  "dictionary": {
+    "database": "${APP_BANK_DICTIONARY_DB}",
+    "database_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "manifest": "${APP_BANK_DICTIONARY_MANIFEST}",
+    "manifest_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "corpus": {
+    "index": "runs/application/tatoeba.sqlite",
+    "detailed": "${TATOEBA_DETAILED}",
+    "detailed_sha256": "8f0dbeff78db97bbcd97eb1fd9e127431972a278cf3fb0335e8bdcc1335e8d19",
+    "cc0": "${TATOEBA_CC0}",
+    "cc0_sha256": "df8c16713e5715a0e1343bc1195004463e7facee08863d3cd709cbf123a74587",
+    "release": "replace-with-upstream-release-from-resource-manifest",
+    "manifest": "${TATOEBA_RESOURCE_MANIFEST}",
+    "manifest_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "reservation": "${APP_BANK_RESERVATION}"
+  },
+  "runtime_config": "runs/application/runtime.json",
+  "curriculum": null,
+  "minimum_contexts_per_skill": 5
+}
