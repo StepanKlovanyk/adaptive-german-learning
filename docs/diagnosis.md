@@ -141,8 +141,10 @@ another learner-state reducer.
 
 `build_choices(key, lexicon, rules=None, max_choices=4)` enumerates sibling
 surfaces and approved transformations. It rejects normalized accepted/duplicate
-surfaces, licensed competing readings, incomplete lookup enumeration and
-nonunique minimal explanations. It returns 2–4 choices if at least one distractor
+surfaces, licensed competing readings, incomplete lookup enumeration,
+nonunique minimal explanations and foils requiring an additional unassessed
+context error. For example, an auxiliary foil must preserve the subject's person
+and number, not merely have the wrong auxiliary identity. It returns 2–4 choices if at least one distractor
 is certified; otherwise it returns a typing fallback. `attach_choices` installs
 the private tags and recomputes the complete key hash.
 

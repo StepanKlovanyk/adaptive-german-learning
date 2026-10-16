@@ -103,6 +103,16 @@ def test_selected_choice_missing_or_stale_certificate_abstains():
         diagnose(key, answer.model_copy(update={'choice_id': 'missing'}), lexicon, exercise=exercise)
 
 
+def test_distractor_cannot_require_a_second_unassessed_agreement_error():
+    key, lexicon, *_ = TASKS['passive_aux'][0]  # Ich werde bereits geimpft.
+    assert diagnose_text(key, 'bist', lexicon).outcome == 'incorrect'
+    with pytest.raises(ValueError, match='additional unassessed'):
+        certify(key, 'bist', 'wrong-person-and-auxiliary', lexicon)
+    tag, certificate = certify(key, 'bin', 'wrong-construction-only', lexicon)
+    assert certificate.grammar_status == 'valid_other_construction'
+    verify_certificate(key, tag, certificate, lexicon)
+
+
 def test_rule_distractor_binds_exact_transformation_and_policy():
     key, lexicon, rule = malformed_rule()
     rules = RuleBook(rules=[rule])

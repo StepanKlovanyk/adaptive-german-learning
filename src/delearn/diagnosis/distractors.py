@@ -9,7 +9,7 @@ from delearn.domain.boundaries import contract_hash
 from delearn.domain.contracts import (AnswerKey, Choice, Digest, FormCell, ID, Skill,
                                       Strict, TaggedDistractor, require)
 from delearn.domain.normalization import check_collisions, normalize_answer
-from delearn.diagnosis.engine import POLICY_SHA256, diagnose_text, validate_key
+from delearn.diagnosis.engine import POLICY_SHA256, diagnose_text, hard_status, validate_key
 from delearn.diagnosis.resources import FrozenLexicon
 from delearn.diagnosis.rules import RuleBook, approved_rules
 from delearn.repro import digest
@@ -63,6 +63,16 @@ def certify(key: AnswerKey, surface: str, choice_id: str, lexicon: FrozenLexicon
     scope = sorted({lemma for c in key.tested_constraints for lemma in c.lookup_lemma_ids})
     lookup = lexicon.lookup(surface, scope, key.tested_constraints[0].construction, key.normalization_policy)
     require(lookup.enumeration_status == 'enumerated', 'Distractor requires exhaustive competitor enumeration')
+    if lookup.cells:
+        # A wrong auxiliary with a wrong person is not a clean auxiliary foil.
+        # One viable reading must preserve every known, unassessed context fact;
+        # other syncretic readings remain recorded in the certificate.
+        clean = any(cell.cell_id in result.candidate_cell_ids and all(
+            hard_status(cell, c) == 'satisfied' and all(
+                getattr(cell.morph, name) == expected for name, expected in c.expected_morph.model_dump().items()
+                if name not in c.assessed_feature_names and expected is not None)
+            for c in key.tested_constraints) for cell in lookup.cells)
+        require(clean, 'Distractor requires an additional unassessed mismatch')
     source_ids = set(result.candidate_cell_ids)
     for violation in result.violations:
         source_ids.update(violation.source_cells)
