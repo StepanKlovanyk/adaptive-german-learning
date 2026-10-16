@@ -17,6 +17,8 @@ from zipfile import ZipFile
 from delearn.domain.contracts import Morph, Span
 from .common import TOKEN, cluster_sentences, digest, file_hash, jsonl, new_output, nfc_offsets, order, save, write_dataset
 from .records import Certificate, Fact, Label
+from .policy import RULE_VERSION, alternate_verb_reading, repair_clusters, review_quarantine
+from .audit import export_audit
 from .synthetic import ARTICLES, AUX_FORMS, PREPS, SUBJECTS, load_lexicon
 
 FIELDS = {'TH1', 'TH1Diff', 'TH1Spec', 'sentence', 'EA_category', 'G_Morphol_Wrong_type', 'G_Inflect_Inexist_type', 'G_Art_type', 'G_Verb_compl_type', 'G_Verb_type', 'tok_pos_bohnet', 'tok_lemma_bohnet', 'tok_morph_bohnet'}
@@ -143,6 +145,12 @@ def map_edit(event, original: str, key: str, sentence: str, verbs, nouns, key_st
     cells_by_surface, participles_by_surface = index
     ann = event['ann']; cat = ann.get('EA_category', '')
     a, b = original.lower(), key.lower()
+    if a == b or register_variant(original, key, verbs, sentence, key_start, index):
+        return None
+    local_start = max([m.end() for m in re.finditer(r'[,.;:!?]', sentence[:key_start])] or [0])
+    closing = re.search(r'[,.;:!?]', sentence[key_start:])
+    local_end = key_start + closing.start() if closing else len(sentence)
+    local_words = TOKEN.findall(sentence[local_start:local_end])
     article_annotation = (cat == 'G_Morphol_Wrong' and ann.get('G_Morphol_Wrong_type') in {'gend', 'case'}) or (cat == 'G_Art' and ann.get('G_Art_type') == 'ch') or (cat == 'G_Agr' and a in DEFINITE and b in DEFINITE)
     if article_annotation:
         if (a in DEFINITE and b in DEFINITE) or (a in INDEFINITE and b in INDEFINITE):
@@ -168,6 +176,8 @@ def map_edit(event, original: str, key: str, sentence: str, verbs, nouns, key_st
             possibilities = set(possibilities)
             if len(possibilities) == 1:
                 gender, case = next(iter(possibilities))
+                if nouns.licenses(noun, a, case):
+                    return None
                 return 'article_case', 'article_form_annotation', Morph(pos='DET', gender=gender, case=case, number='Sing'), noun
         return None
     if cat == 'G_Verb_compl' and ann.get('G_Verb_compl_type') == 'ch':
@@ -177,10 +187,13 @@ def map_edit(event, original: str, key: str, sentence: str, verbs, nouns, key_st
                 dst = 'sein' if src == 'haben' else 'haben'
                 if a == AUX_FORMS[src][pronoun] and b == AUX_FORMS[dst][pronoun]:
                     pairs.append((pronoun, dst))
-        words = TOKEN.findall(sentence)
+        words = local_words
         hosts = {lemma for word in words for lemma in participles_by_surface.get(word, ())}
+        hosts = {lemma for lemma in hosts if len(verbs[lemma]['aux']) == 1}
         if pairs and len(hosts) == 1:
             pronoun, auxiliary = pairs[0]
+            if verbs[next(iter(hosts))]['aux'] != {auxiliary}:
+                return None
             _, person, number = next(v for v in SUBJECTS.values() if v[0] == pronoun)
             return 'auxiliary', 'annotated_perfect_auxiliary_swap', Morph(pos='AUX', verb_form='Fin', tense='Pres', person=person, number=number, auxiliary=auxiliary), next(iter(hosts))
     if cat not in {'G_Agr', 'G_Inflect_Inexist', 'G_Verb_compl'}:
@@ -193,6 +206,11 @@ def map_edit(event, original: str, key: str, sentence: str, verbs, nouns, key_st
     for lemma, c in cells_by_surface.get(key, ()):
         tags = set(c['tags'])
         if 'participle-2' in tags and key not in {lemma, 'worden'}:
+            # A participle homograph does not by itself establish a perfect.
+            auxiliaries = {aux for aux, forms in AUX_FORMS.items() if any(w.lower() in set(forms.values()) for w in local_words)}
+            supported_aux = auxiliaries & verbs[lemma]['aux']
+            if not supported_aux or (supported_aux == {'sein'} and key in verbs[lemma].get('adjective_surfaces', set())):
+                continue
             matches.append((lemma, 'Part', None))
         elif c['pronouns'] and 'present' in tags:
             matches.append((lemma, 'Fin', 'Pres'))
@@ -227,12 +245,53 @@ def map_edit(event, original: str, key: str, sentence: str, verbs, nouns, key_st
                 person, number = None, None
             if cat == 'G_Verb_compl' and form != 'Part':
                 return None
-            return 'verb_form', 'annotation_and_target_paradigm_cell', Morph(pos='VERB', verb_form=form, tense=tense, person=person, number=number), matches[0][0]
+            host = matches[0][0]
+            if form == 'Fin' and alternate_verb_reading(verbs[host], original, next(pr for pr, p, n in SUBJECTS.values() if (p, n) == (person, number)), main_clause=True, observed=nouns.verb_readings.get(original)):
+                return None
+            pos, auxiliary = 'VERB', None
+            if form == 'Fin' and host in AUX_FORMS:
+                linked = {lemma for word in local_words for lemma in participles_by_surface.get(word, ()) if host in verbs[lemma]['aux']}
+                if linked:
+                    pos, auxiliary = 'AUX', host
+            return 'verb_form', 'annotation_and_target_paradigm_cell', Morph(pos=pos, auxiliary=auxiliary, verb_form=form, tense=tense, person=person, number=number), host
     return None
 
 
-def build(relannis: Path, metadata: Path, text_archive: Path, kaikki: Path, output: Path):
+def register_variant(original, key, verbs, sentence, key_start, index=None):
+    # Only an attested first-person present can license verbal final-e apocope.
+    # A possessive/adjective ending is not a register correction.
+    if key.lower() != original.lower() + 'e':
+        return False
+    cells = (index or target_index(verbs))[0].get(key, ())
+    if not any('present' in c['tags'] and 'ich' in c['pronouns'] and
+               not {'subjunctive-i', 'subjunctive-ii', 'imperative'} & set(c['tags']) for _, c in cells):
+        return False
+    left = max([m.end() for m in re.finditer(r'[,.;:!?]', sentence[:key_start])] or [0])
+    closing = re.search(r'[,.;:!?]', sentence[key_start:])
+    right = key_start + closing.start() if closing else len(sentence)
+    subjects = set(w.lower() for w in TOKEN.findall(sentence[left:right])) & {'ich', 'du', 'er', 'sie', 'es', 'wir', 'ihr', 'man', 'jemand', 'niemand'}
+    return not subjects or subjects == {'ich'}
+
+
+def mapping_scope_reason(events, key, index):
+    if not events:
+        return 'no_source_error_annotation'
+    categories = {e['ann'].get('EA_category') for e in events}
+    if categories.isdisjoint({'G_Morphol_Wrong', 'G_Art', 'G_Agr', 'G_Inflect_Inexist', 'G_Verb_compl'}):
+        return 'source_category_outside_grammar_subset'
+    cells = index[0].get(key, ())
+    if not cells and key.lower() not in DEFINITE:
+        return 'target_outside_definite_article_or_verb_inventory'
+    if any(c['pronouns'] for _, c in cells):
+        return 'finite_subject_mood_or_annotation_scope_unresolved'
+    if any('participle-2' in c['tags'] for _, c in cells):
+        return 'participle_construction_or_annotation_scope_unresolved'
+    return 'nominal_licensing_or_annotation_scope_unresolved'
+
+
+def build(relannis: Path, metadata: Path, text_archive: Path, kaikki: Path, output: Path, review_verdicts: Path | None = None):
     new_output(output)
+    quarantine, review_hash = review_quarantine(review_verdicts, output, 'merlin')
     texts, docs, schema = load_archive(relannis)
     meta = load_metadata(metadata)
     official_th1 = load_official_th1(text_archive)
@@ -241,6 +300,7 @@ def build(relannis: Path, metadata: Path, text_archive: Path, kaikki: Path, outp
     nouns, verbs, _ = load_lexicon(kaikki, all_verbs=True)
     index = target_index(verbs)
     sources = {'release': '1.2', 'relannis_sha256': file_hash(relannis), 'metadata_sha256': file_hash(metadata), 'text_archive_sha256': file_hash(text_archive), 'kaikki_sha256': file_hash(kaikki), 'license': 'CC BY-SA 4.0', 'split_seed': 1729, 'sampling_seed': 161803}
+    sources.update(rule_version=RULE_VERSION, review_verdicts_sha256=review_hash)
     schema['official_th1_texts'] = len(official_th1)
     schema['th1_crosscheck'] = 'Every retained corrected sentence must uniquely match a contiguous token subsequence in the official text export TH1 section.'
     schema['metadata_fields'] = sorted(next(iter(meta.values())))
@@ -249,8 +309,20 @@ def build(relannis: Path, metadata: Path, text_archive: Path, kaikki: Path, outp
     save(output / 'merlin_schema_map.json', schema)
     counts = Counter({'german_texts': len(texts)})
     candidates, exclusions, complete = [], [], []
+    all_units, doc_units = [], {}
     for doc in sorted(docs):
         raw = texts[doc]; nodes = docs[doc]
+        units, by_anchor = repair_clusters(raw, nodes, nouns.finite_surfaces, set(index[1]))
+        for unit in units:
+            left, right = unit['source_span']['start'], unit['source_span']['end']
+            unit.update(text_id=doc, original=raw[left:right])
+            try:
+                unit['target'], _ = reconstruct(raw, left, right, nodes)
+            except ValueError:
+                unit['target'] = None
+            unit['evaluation_scope'] = 'singleton_candidate' if len(unit['anchor_ids']) == 1 else 'excluded_multi_anchor_unit'
+        all_units.extend(units)
+        doc_units[doc] = by_anchor
         if len(complete) < 10:
             try:
                 th1, _ = reconstruct(raw, 0, len(raw), nodes)
@@ -298,6 +370,13 @@ def build(relannis: Path, metadata: Path, text_archive: Path, kaikki: Path, outp
             if matches != 1:
                 exclusions.append({'text_id': doc, 'diff_id': diff['id'], 'reason': 'corrected_context_not_unique_in_official_th1'}); continue
             counts['official_th1_context_verified'] += 1
+            if register_variant(original, key, verbs, corrected, a, index):
+                exclusions.append({'text_id': doc, 'diff_id': diff['id'], 'reason': 'register_only_final_e_normalization'}); continue
+            unit = by_anchor.get(exact_target[0]['id'])
+            if unit and len(unit['anchor_ids']) > 1:
+                exclusions.append({'text_id': doc, 'diff_id': diff['id'], 'reason': 'dependent_repair_cluster_outside_single_slot_scope', 'repair_unit_id': unit['repair_unit_id']}); continue
+            if doc + ':' + diff['id'] in quarantine:
+                exclusions.append({'text_id': doc, 'diff_id': diff['id'], 'reason': 'independent_review_quarantine'}); continue
             events = [n for n in nodes if 'EA_category' in n['ann'] and overlaps(n, diff)]
             mapped = [(e, map_edit(e, original, key, corrected, verbs, nouns, a, index)) for e in events]
             supported = [(e, m) for e, m in mapped if m]
@@ -305,11 +384,19 @@ def build(relannis: Path, metadata: Path, text_archive: Path, kaikki: Path, outp
             # Annotation spans must identify this edit, not a larger multi-cause
             # island. Other TH1 differences in the sentence remain reconstructed.
             if len(groups) != 1 or not supported or any(e['left'] != diff['left'] or e['right'] != diff['right'] for e, _ in supported):
-                exclusions.append({'text_id': doc, 'diff_id': diff['id'], 'reason': 'unsupported_or_nonunique_group_or_span'}); continue
-            if any(e['ann'].get('EA_category') not in {'G_Morphol_Wrong', 'G_Art', 'G_Agr', 'G_Inflect_Inexist', 'G_Verb_compl', 'O_Graph', 'O_Cap', 'O_Punct'} for e in events):
+                exclusions.append({'text_id': doc, 'diff_id': diff['id'], 'reason': 'nonunique_group_or_annotation_span' if supported else mapping_scope_reason(events, key, index)}); continue
+            if any(e['left'] == diff['left'] and e['right'] == diff['right'] and e['ann'].get('EA_category') not in {'G_Morphol_Wrong', 'G_Art', 'G_Agr', 'G_Inflect_Inexist', 'G_Verb_compl', 'O_Graph', 'O_Cap', 'O_Capit', 'O_Punct'} for e in events):
                 exclusions.append({'text_id': doc, 'diff_id': diff['id'], 'reason': 'additional_out_of_scope_cause'}); continue
-            counts['unique_group_supported'] += 1
             event, (group, rule, morph, lemma) = sorted(supported, key=lambda x: x[0]['id'])[0]
+            # The same local decision must hold in the learner's licensing
+            # context, with only this target repaired. TH1 is not that context.
+            original_context = raw[s['left']:s['right']]
+            oa, ob = diff['left'] - s['left'], diff['right'] - s['left']
+            isolated = original_context[:oa] + key + original_context[ob:]
+            original_mapping = map_edit(event, original, key, isolated, verbs, nouns, oa, index)
+            if original_mapping is None or original_mapping[0] != group or original_mapping[2:] != (morph, lemma):
+                exclusions.append({'text_id': doc, 'diff_id': diff['id'], 'reason': 'licensing_context_not_invariant'}); continue
+            counts['unique_group_supported'] += 1
             # NFC boundary map is computed from raw corrected background.
             start = len(unicodedata.normalize('NFC', corrected[:a]))
             end = len(unicodedata.normalize('NFC', corrected[:b]))
@@ -317,8 +404,7 @@ def build(relannis: Path, metadata: Path, text_archive: Path, kaikki: Path, outp
             candidate = unicodedata.normalize('NFC', original)
             pair = digest([doc, diff['id'], group])
             source_cells = [c for g, c in nouns.get((lemma, morph.case), ())] if group == 'article_case' else [c for host, c in index[0].get(key, ()) if host == (morph.auxiliary if group == 'auxiliary' else lemma)]
-            candidates.append({'id': pair, 'doc': doc, 'group': group, 'rule': rule, 'event': event, 'clean': clean, 'original': raw[s['left']:s['right']], 'surface': candidate, 'key': unicodedata.normalize('NFC', key), 'start': start, 'end': end, 'source_start': diff['left'] - s['left'], 'source_end': diff['right'] - s['left'], 'morph': morph, 'lemma': lemma, 'source_cells': source_cells, 'diff_id': diff['id'], 'cefr': meta[doc].get('_rating_fair_cefr', ''), 'l1': meta[doc].get('_author_L1', ''), 'other_edit_count': sum(overlaps(d, s) and d['id'] != diff['id'] for d in diffs)})
-    jsonl(output / 'schema_review_ten_texts.jsonl', complete)
+            candidates.append({'id': pair, 'doc': doc, 'group': group, 'rule': rule, 'event': event, 'clean': clean, 'original': raw[s['left']:s['right']], 'surface': candidate, 'key': unicodedata.normalize('NFC', key), 'start': start, 'end': end, 'source_start': diff['left'] - s['left'], 'source_end': diff['right'] - s['left'], 'morph': morph, 'lemma': lemma, 'source_cells': source_cells, 'annotation_ids': sorted(e['id'] for e, _ in supported), 'repair_unit_id': unit['repair_unit_id'] if unit else digest([doc, diff['id']]), 'diff_id': diff['id'], 'cefr': meta[doc].get('_rating_fair_cefr', ''), 'l1': meta[doc].get('_author_L1', ''), 'other_edit_count': sum(overlaps(d, s) and d['id'] != diff['id'] for d in diffs)})
     # Stable CEFR/L1 round-robin before text caps. No artificial balancing of
     # rare groups and no duplicate filling. Save every supported excluded pair.
     retained, seen, text_count = [], set(), Counter()
@@ -341,6 +427,7 @@ def build(relannis: Path, metadata: Path, text_archive: Path, kaikki: Path, outp
             if reason:
                 exclusions.append({'text_id': p['doc'], 'diff_id': p['diff_id'], 'reason': reason}); continue
             retained.append(p); seen.add(identity); text_count[p['doc']] += 1; used += 1
+    export_audit(output, complete, docs, texts, doc_units, all_units, exclusions, retained, index)
     counts['after_deduplication_and_caps'] = len(retained)
     # Exact text-group allocation near 20%, independent of labels/outputs.
     doc_clusters = cluster_sentences([(p['doc'], p['clean']) for p in retained] + [(p['doc'], p['original']) for p in retained])
@@ -353,15 +440,16 @@ def build(relannis: Path, metadata: Path, text_archive: Path, kaikki: Path, outp
         s = 'development' if p['doc'] in dev_docs else 'test'
         start, end = p['start'], p['end']; clean = p['clean']; pair = p['id']
         annotation = p['event']['ann']
-        cert = Certificate(pair_id=pair, rule_id=p['rule'], template='source_anchored_TH1_edit', subtype=p['group'], source_references=[Fact(name='EA_category', value=json.dumps(annotation, ensure_ascii=False, sort_keys=True), source='relannis:node:' + p['event']['id']), Fact(name='TH1Diff', value=p['diff_id'], source='MERLIN 1.2')] + [Fact(name=c['ref'], value=json.dumps(c['raw'], ensure_ascii=False, sort_keys=True), source=c['line_hash']) for c in p['source_cells']], original_cells=[c['ref'] for c in p['source_cells']] or [p['key']], competing_cells=[p['surface']], transformation=[Fact(name='source_text', value=p['doc'], source='MERLIN 1.2'), Fact(name='CEFR', value=p['cefr'], source='_rating_fair_cefr'), Fact(name='L1', value=p['l1'] or 'unavailable', source='_author_L1'), Fact(name='other_source_edits', value=str(p['other_edit_count']), source='TH1Diff')], raw_sentence=p['original'], raw_to_nfc_offsets=nfc_offsets(p['original']), original_span=Span(start=p['source_start'], end=p['source_end']), changed_surface=p['surface'], gold_outcome='incorrect', gold_skills=[], coverage_note='Source annotation supplies the broad group only; no fine skill label inferred. Original learner context retained for sensitivity. TH1 background is reconstructed from source anchors.')
+        cert = Certificate(pair_id=pair, rule_id=p['rule'], template='source_anchored_TH1_edit', subtype=p['group'], source_references=[Fact(name='EA_category', value=json.dumps(annotation, ensure_ascii=False, sort_keys=True), source='relannis:node:' + p['event']['id']), Fact(name='TH1Diff', value=p['diff_id'], source='MERLIN 1.2'), Fact(name='source_annotation_ids', value=json.dumps(p['annotation_ids']), source='resolved_repair_identity'), Fact(name='repair_unit_id', value=p['repair_unit_id'], source=RULE_VERSION)] + [Fact(name=c['ref'], value=json.dumps(c['raw'], ensure_ascii=False, sort_keys=True), source=c['line_hash']) for c in p['source_cells']], original_cells=[c['ref'] for c in p['source_cells']] or [p['key']], competing_cells=[p['surface']], transformation=[Fact(name='source_text', value=p['doc'], source='MERLIN 1.2'), Fact(name='CEFR', value=p['cefr'], source='_rating_fair_cefr'), Fact(name='L1', value=p['l1'] or 'unavailable', source='_author_L1'), Fact(name='other_source_edits', value=str(p['other_edit_count']), source='TH1Diff')], raw_sentence=p['original'], raw_to_nfc_offsets=nfc_offsets(p['original']), original_span=Span(start=p['source_start'], end=p['source_end']), changed_surface=p['surface'], gold_outcome='incorrect', gold_skills=[], coverage_note='Source annotation supplies the broad group only; no fine skill label inferred. Original learner context retained for sensitivity. TH1 background is reconstructed from source anchors.')
         certificates.append(cert)
-        construction = {'article_case': 'nominal', 'auxiliary': 'perfect', 'verb_form': 'perfect' if p['morph'].verb_form == 'Part' else 'preterite' if p['morph'].tense == 'Past' else 'present'}[p['group']]
+        construction = {'article_case': 'nominal', 'auxiliary': 'perfect', 'verb_form': 'perfect' if p['morph'].verb_form == 'Part' or p['morph'].pos == 'AUX' else 'preterite' if p['morph'].tense == 'Past' else 'present'}[p['group']]
         for variant, surface in [('clean', p['key']), ('corrupted', p['surface'])]:
             bad = variant == 'corrupted'
-            labels.append(Label(example_id=digest([pair, variant]), source_dataset='merlin', source_release='1.2', source_manifest_hash=digest(sources), source_record_id=p['doc'] + ':' + p['diff_id'], writer_id=None, source_cluster_id='merlin:component:' + doc_clusters[p['doc']], split=s, pair_id=pair, variant=variant, clean_sentence=clean, candidate_sentence=clean[:start] + surface + clean[end:], key_span=Span(start=start, end=end), candidate_span=Span(start=start, end=start + len(surface)), key_surface=p['key'], candidate_surface=surface, lemma_id=('de:NOUN:' if p['group'] == 'article_case' else 'de:VERB:') + p['lemma'], required_construction=construction, fixed_context_facts=[], expected_form=p['morph'], gold_outcome='incorrect' if bad else 'correct', gold_skills=[], merlin_broad_group=p['group'], task_validity='invalid' if bad else 'valid', grammaticality='invalid' if bad else 'valid' if len(TOKEN.findall(clean)) >= 3 else 'unknown', grammar_label_strength='source_annotated' if bad or len(TOKEN.findall(clean)) >= 3 else 'unknown', label_origin='merlin_annotation', rule_or_annotation_id=p['event']['id'], certificate_hash=digest(cert), background='th1_with_original_edit_reinserted'))
+            labels.append(Label(example_id=digest([pair, variant]), source_dataset='merlin', source_release='1.2', source_manifest_hash=digest(sources), source_record_id=p['doc'] + ':' + p['diff_id'], writer_id=None, source_cluster_id='merlin:component:' + doc_clusters[p['doc']], split=s, pair_id=pair, variant=variant, clean_sentence=clean, candidate_sentence=clean[:start] + surface + clean[end:], key_span=Span(start=start, end=end), candidate_span=Span(start=start, end=start + len(surface)), key_surface=p['key'], candidate_surface=surface, lemma_id=('de:NOUN:' if p['group'] == 'article_case' else 'de:VERB:') + p['lemma'], required_construction=construction, fixed_context_facts=[], expected_form=p['morph'], gold_outcome='incorrect' if bad else 'correct', gold_skills=[], merlin_broad_group=p['group'], task_validity='invalid' if bad else 'valid', grammaticality='invalid' if bad else 'unknown', grammar_label_strength='source_annotated' if bad else 'unknown', label_origin='merlin_annotation', rule_or_annotation_id=p['event']['id'], certificate_hash=digest(cert), background='th1_with_original_edit_reinserted'))
     jsonl(output / 'exclusions.jsonl', exclusions)
     jsonl(output / 'original_context_sensitivity.jsonl', ({'pair_id': p['id'], 'original_sentence': p['original'], 'candidate_span': {'start': p['source_start'], 'end': p['source_end']}, 'other_edit_count': p['other_edit_count'], 'split': 'development' if p['doc'] in dev_docs else 'test'} for p in retained))
     jsonl(output / 'reviewer_sample.jsonl', sorted([x for x in labels if x.variant == 'corrupted'], key=lambda x: order('merlin_review', x.example_id, seed=161803))[:30])
+    jsonl(output / 'followup_reviewer_sample.jsonl', [x for group in ('article_case', 'verb_form', 'auxiliary') for x in sorted([x for x in labels if x.variant == 'corrupted' and x.merlin_broad_group == group], key=lambda x: order('merlin_followup', x.example_id, seed=161803))[:20]])
     report = {'counts': dict(counts), 'excluded_by_reason': dict(Counter(x['reason'] for x in exclusions)), 'pairs_by_group_split': {g: {s: sum(x.merlin_broad_group == g and x.split == s and x.variant == 'corrupted' for x in labels) for s in ('development', 'test')} for g in ('article_case', 'verb_form', 'auxiliary')}, 'cefr': dict(Counter(p['cefr'] for p in retained)), 'l1': dict(Counter(p['l1'] or 'unavailable' for p in retained)), 'source_texts': len(doc_order), 'development_texts': len(dev_docs), 'minimum_target': 150, 'realized_pairs': len(retained), 'supported_before_caps': dict(Counter(p['group'] for p in candidates)), 'review_status': 'pending independent semantic mapping confirmation on ten full texts and 30 sampled edits', 'limitations': ['Uses official relANNIS 1.2, not the older 1.1 text-only archive.', 'Independent cross-text writer identity unavailable: grouping is by text.', 'Single-word CHA replacements only; insertion/deletion, uncertain and overlapping anchors excluded.', 'Broad-group gold only; finer skill labels are not invented. Missing or nonunique lexical hosts are excluded.', 'Unsupported target construction facts cannot be inferred from source POS alone.']}
     write_dataset(output, labels, certificates, report)
     return report

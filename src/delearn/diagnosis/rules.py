@@ -54,9 +54,10 @@ class ErrorRule(Strict):
         require(any(c.surface == self.source_surface for c in cells), 'Rule source surface absent')
 
 
-# Deliberately small approved inventory. Mixed verbs (including wenden and
-# senden) are not regularized as strong verbs. These edits are applied only
-# when their exact, source-linked paradigm cell exists in the frozen lexicon.
+# Deliberately small approved inventory, not the full skill scope. The historical
+# praeteritum_strong identifier includes non-regular strong/mixed/preterite-present
+# pasts. Standard variants (wandte/wendete, sandte/sendete) are never corruptions.
+# Edits apply only when their exact source-linked cell exists in the lexicon.
 APPROVED_EDITS = (
     ('fahren', 'fuhr', 'fahrte', 'praeteritum_strong', 'weak_past_regularization'),
     ('gehen', 'ging', 'gehte', 'praeteritum_strong', 'weak_past_regularization'),

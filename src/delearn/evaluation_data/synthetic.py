@@ -17,35 +17,43 @@ from pathlib import Path
 from delearn.domain.contracts import Morph, Span
 from .common import SKILLS, TOKEN, cluster_sentences, digest, file_hash, jsonl, new_output, nfc_offsets, normalized_sentence, order, save, write_dataset
 from .records import Certificate, Fact, Label
+from .policy import NounIndex, RULE_VERSION, accusative_object, alternate_verb_reading, reference_profile, review_quarantine
 
 # Common non-separable verbs: the source, not this list, supplies all cells.
-VERBS = set('arbeiten machen lernen spielen fragen sagen kaufen suchen brauchen wohnen leben lieben hören öffnen schließen reparieren bearbeiten bezahlen kochen putzen zeigen erklären prüfen lesen schreiben sprechen nehmen geben sehen essen trinken helfen treffen tragen fahren laufen schlafen halten lassen fallen kommen gehen bleiben finden bringen denken wissen kennen stehen sitzen liegen beginnen gewinnen verlieren verstehen vergessen bekommen entscheiden empfehlen einreichen anrufen werden'.split())
+VERBS = set('arbeiten machen lernen spielen fragen sagen kaufen suchen brauchen wohnen leben lieben hören öffnen schließen reparieren bearbeiten bezahlen kochen putzen zeigen erklären prüfen lesen schreiben sprechen nehmen geben sehen essen trinken helfen treffen tragen fahren laufen schlafen halten lassen fallen kommen gehen bleiben finden bringen denken wissen kennen stehen sitzen liegen beginnen gewinnen verlieren verstehen vergessen bekommen entscheiden empfehlen einreichen anrufen werden wenden senden'.split())
 SUBJECTS = {'Ich': ('ich', 1, 'Sing'), 'Du': ('du', 2, 'Sing'), 'Er': ('er', 3, 'Sing'), 'Sie': ('sie', 3, 'Sing'), 'Es': ('es', 3, 'Sing'), 'Wir': ('wir', 1, 'Plur'), 'Ihr': ('ihr', 2, 'Plur')}
 ARTICLES = {'Masc': {'Nom': 'der', 'Acc': 'den', 'Dat': 'dem'}, 'Fem': {'Nom': 'die', 'Acc': 'die', 'Dat': 'der'}, 'Neut': {'Nom': 'das', 'Acc': 'das', 'Dat': 'dem'}}
 GENDER = {'masculine': 'Masc', 'feminine': 'Fem', 'neuter': 'Neut'}
 PREPS = {'mit': 'Dat', 'aus': 'Dat', 'bei': 'Dat', 'von': 'Dat', 'zu': 'Dat', 'für': 'Acc', 'ohne': 'Acc', 'durch': 'Acc', 'gegen': 'Acc'}
 AUX_FORMS = {'haben': {'ich': 'habe', 'du': 'hast', 'er': 'hat', 'sie': 'hat', 'es': 'hat', 'wir': 'haben', 'ihr': 'habt'}, 'sein': {'ich': 'bin', 'du': 'bist', 'er': 'ist', 'sie': 'ist', 'es': 'ist', 'wir': 'sind', 'ihr': 'seid'}}
-# Local state-passive licensing is intentionally narrower than all passive verbs.
-STATE_PARTS = {'geöffnet', 'geschlossen', 'repariert', 'bearbeitet', 'bezahlt', 'geputzt'}
-SIMPLE_STATE_SUBJECTS = {'Tür', 'Fenster', 'Auto', 'Rechnung', 'Antrag', 'Zimmer'}
-
 
 def load_lexicon(path: Path, *, all_verbs: bool = False):
     nouns, verbs = defaultdict(list), defaultdict(list)
     determiners = []
     global_verb_surfaces = set()
+    all_noun_readings = defaultdict(list)
+    finite_surfaces = set()
+    adjective_surfaces = set()
+    verb_readings = defaultdict(list)
     with gzip.open(path, 'rt', encoding='utf-8', errors='strict') as f:
         for line_id, line in enumerate(f, 1):
             r = json.loads(line)
             if r.get('lang_code') != 'de':
                 continue
             word, pos = r.get('word'), r.get('pos')
+            if pos in {'adj', 'adjective'}:
+                adjective_surfaces.add(word)
+                adjective_surfaces.update(c['form'] for c in r.get('forms', []) if isinstance(c.get('form'), str))
             if pos == 'verb':
+                for form in r.get('forms', []):
+                    if form.get('form', '').isalpha() and ({'present', 'past', 'imperative', 'subjunctive-i', 'subjunctive-ii'} & set(form.get('tags', []))):
+                        verb_readings[form['form']].append({'tags': form.get('tags', []), 'pronouns': form.get('pronouns', []), 'surface': form['form']})
+                finite_surfaces.update(c['form'].lower() for c in r.get('forms', []) if c.get('pronouns') and {'present', 'past'} & set(c.get('tags', [])) and c.get('form', '').isalpha())
                 global_verb_surfaces.add(word)
                 global_verb_surfaces.update(c['form'] for c in r.get('forms', []) if isinstance(c.get('form'), str) and c['form'].isalpha())
             if pos != 'noun' and not (pos == 'verb' and (all_verbs or word in VERBS)) and not (word == 'ein' and pos == 'det'):
                 continue
-            refs = []
+            refs, readings = [], []
             line_hash = hashlib.sha256(line.rstrip('\r\n').encode('utf-8')).hexdigest()
             for index, form in enumerate(r.get('forms') or []):
                 tags = form.get('tags', [])
@@ -54,8 +62,12 @@ def load_lexicon(path: Path, *, all_verbs: bool = False):
                     continue
                 if pos in {'noun', 'det'} and not {'nominative', 'dative', 'accusative'} & set(tags):
                     continue
-                if pos == 'verb' and not {'present', 'past', 'participle-2', 'auxiliary'} & set(tags):
+                if pos == 'verb' and not {'present', 'past', 'participle-2', 'auxiliary', 'imperative', 'subjunctive-i', 'subjunctive-ii'} & set(tags):
                     continue
+                reading = {'surface': surface, 'lemma': word, 'pos': pos, 'tags': tags, 'pronouns': form.get('pronouns', []), 'article': form.get('article'), 'ref': f'kaikki:{line_id}:{index}', 'line_hash': line_hash, 'raw': form}
+                readings.append(reading)
+                if pos == 'noun':
+                    all_noun_readings[surface].append(reading)
                 # Exclude mood/voice alternatives; simple headword forms and
                 # explicit active indicative flexion cells are both permitted.
                 if {'subjunctive-i', 'subjunctive-ii', 'imperative', 'statal-passive', 'processual-passive', 'infinitive'} & set(tags):
@@ -65,9 +77,12 @@ def load_lexicon(path: Path, *, all_verbs: bool = False):
                 determiners.extend(refs)
                 continue
             passive_cells = [{'surface': c['form'], 'tags': c.get('tags', []), 'pronouns': [], 'article': None, 'ref': f'kaikki:{line_id}:{i}', 'line_hash': line_hash, 'raw': c} for i, c in enumerate(r.get('forms', [])) if {'processual-passive', 'infinitive', 'present'} <= set(c.get('tags', [])) and 'extended' not in c.get('tags', [])]
-            entry = {'lemma': word, 'tags': r.get('tags', []), 'cells': refs, 'process_passive': bool(passive_cells), 'passive_cells': passive_cells}
+            entry = {'lemma': word, 'tags': r.get('tags', []), 'cells': refs, 'readings': readings, 'process_passive': bool(passive_cells), 'passive_cells': passive_cells}
             (nouns if pos == 'noun' else verbs)[word].append(entry)
-    noun_index = defaultdict(list)
+    noun_index = NounIndex()
+    noun_index.readings = all_noun_readings
+    noun_index.finite_surfaces = finite_surfaces
+    noun_index.verb_readings = verb_readings
     for lemma, entries in nouns.items():
         genders = {GENDER[t] for e in entries for t in e['tags'] if t in GENDER}
         if len(genders) != 1:
@@ -78,7 +93,7 @@ def load_lexicon(path: Path, *, all_verbs: bool = False):
             if 'singular' not in c['tags'] or c['surface'] != lemma:
                 continue
             # Unchanged noun must fix number independently of the article.
-            if any(x['surface'] == lemma and 'plural' in x['tags'] for x in cells):
+            if any('plural' in x['tags'] for x in all_noun_readings[lemma]):
                 continue
             case = next((v for k, v in [('nominative', 'Nom'), ('accusative', 'Acc'), ('dative', 'Dat')] if k in c['tags']), None)
             if case and c['article'] == ARTICLES[gender][case]:
@@ -86,7 +101,7 @@ def load_lexicon(path: Path, *, all_verbs: bool = False):
     verb_index = {}
     for lemma, entries in verbs.items():
         cells = [c for e in entries for c in e['cells']]
-        verb_index[lemma] = {'cells': cells, 'global_surfaces': global_verb_surfaces, 'surfaces': {c['surface'] for c in cells}, 'process_passive': any(e['process_passive'] for e in entries), 'passive_cells': [c for e in entries for c in e['passive_cells']], 'aux': {c['surface'] for c in cells if 'auxiliary' in c['tags'] and 'perfect' in c['tags'] and c['surface'] in {'haben', 'sein'}}}
+        verb_index[lemma] = {'cells': cells, 'readings': [c for e in entries for c in e['readings']], 'adjective_surfaces': adjective_surfaces, 'global_surfaces': global_verb_surfaces, 'surfaces': {c['surface'] for c in cells}, 'process_passive': any(e['process_passive'] for e in entries), 'passive_cells': [c for e in entries for c in e['passive_cells']], 'aux': {c['surface'] for c in cells if 'auxiliary' in c['tags'] and 'perfect' in c['tags'] and c['surface'] in {'haben', 'sein'}}}
     return noun_index, verb_index, determiners
 
 
@@ -124,6 +139,7 @@ def propose(record, nouns, verbs, rejections=None):
     tokens = list(TOKEN.finditer(text))
     words = [t.group() for t in tokens]
     proposals = []
+    profile = reference_profile(text, nouns)
     def reject(skill, token, bad, lemma, reason):
         if rejections is not None:
             rejections.append({'source_record_id': record['id'], 'skill': skill, 'lemma': lemma, 'start': token.start(), 'candidate_surface': bad, 'reason': reason})
@@ -131,10 +147,19 @@ def propose(record, nouns, verbs, rejections=None):
         key = token.group()
         if bad == key or not bad:
             return
+        if profile['punctuation'] == 'editorial_risk' or (skill == 'prep_case' and profile['clause_status'] != 'finite_clause_evidence'):
+            reject(skill, token, bad, lemma, 'reference_quality_unresolved')
+            return
+        if skill in {'partizip_ii', 'praeteritum_strong'} and bad in verbs[lemma].get('adjective_surfaces', set()):
+            reject(skill, token, bad, lemma, 'candidate_adjective_homograph')
+            return
+        if skill in {'noun_gender', 'prep_case'} and nouns.licenses(lemma, bad, morph['case']):
+            reject(skill, token, bad, lemma, 'candidate_noun_phrase_has_licensed_alternative')
+            return
         before = [m.group() for m in TOKEN.finditer(text[:token.start()])][-2:]
         after = [m.group() for m in TOKEN.finditer(text[token.end():])][:2]
         exact_template = template + '|host=' + lemma + '|window=' + ' '.join(before + ['{gap}'] + after)
-        proposals.append({'record': record, 'skill': skill, 'start': token.start(), 'end': token.end(), 'bad': bad, 'lemma': lemma, 'key_surface': key, 'morph': morph, 'cells': cells, 'competitors': competitors or cells, 'template': exact_template, 'subtype': subtype, 'facts': facts, 'grammar': grammar, 'valid_alternatives': list(valid_alternatives)})
+        proposals.append({'record': record, 'skill': skill, 'start': token.start(), 'end': token.end(), 'bad': bad, 'lemma': lemma, 'key_surface': key, 'morph': morph, 'cells': cells, 'competitors': competitors or cells, 'template': exact_template, 'subtype': subtype, 'facts': facts, 'grammar': grammar, 'valid_alternatives': list(valid_alternatives), 'reference_quality': profile})
     if len(words) >= 4 and words[0] in {'Der', 'Die', 'Das'} and words[2] in {'ist', 'war', 'hat', 'wird', 'bleibt'}:
         options = nouns.get((words[1], 'Nom'), [])
         genders = {g for g, _ in options}
@@ -162,6 +187,19 @@ def propose(record, nouns, verbs, rejections=None):
     # can be singular, plural or polite; lowercase lexical ambiguity is not gold.
     if words and words[0] in SUBJECTS and words[0] != 'Sie' and not any(x in {',', ';', ':'} for x in words):
         pronoun, person, number = SUBJECTS[words[0]]
+        subject_token = tokens[0]
+        if len(words) > 2 and words[2].lower() in {'ich', 'du', 'er', 'wir', 'ihr'}:
+            return proposals  # possible unpunctuated embedded clause, not edited gold
+        if words[0] == 'Es':
+            actual = [t for t in tokens[2:] if t.group().lower() in {'jemand', 'niemand'}]
+            if words[1] == 'gibt':
+                pass  # lexical/existential es, not a displaced nominative subject
+            elif len(actual) == 1:
+                subject_token = actual[0]
+                pronoun = 'er'  # source paradigm agreement, not the subject identity
+            else:
+                return proposals  # unresolved presentational subject
+        subject_facts = [('subject', subject_token.group().lower()), ('subject_number', number), ('subject_person', str(person)), ('subject_span', f'{subject_token.start()}:{subject_token.end()}'), ('subject_function', 'agreement_controller')]
         for lemma, entry in verbs.items():
             if words[1] not in entry['surfaces'] and words[-2] not in entry['surfaces']:
                 continue
@@ -177,6 +215,9 @@ def propose(record, nouns, verbs, rejections=None):
                     if not wrong:
                         continue
                     bad = sorted(wrong, key=lambda c: c['ref'])[0]['surface']
+                    if alternate_verb_reading(entry, bad, pronoun, observed=nouns.verb_readings.get(bad)):
+                        reject(skill, tokens[1], bad, lemma, 'candidate_has_alternative_mood_reading')
+                        continue
                     subtype = 'person_number_cell'
                 else:
                     stem = lemma[:-2] if lemma.endswith('en') else lemma[:-1]
@@ -188,14 +229,17 @@ def propose(record, nouns, verbs, rejections=None):
                         reject(skill, tokens[1], bad, lemma, 'regularization_collides_with_listed_verb_surface')
                         continue
                     subtype = 'weak_past_regularization'
-                add(skill, tokens[1], bad, lemma, {'pos': 'VERB', 'person': person, 'number': number, 'tense': tense, 'mood': 'Ind', 'verb_form': 'Fin'}, matched, 'overt_subject:' + pronoun + ':' + tag, subtype, [('subject', pronoun), ('subject_number', number), ('subject_person', str(person))], competitors=cells)
+                add(skill, tokens[1], bad, lemma, {'pos': 'VERB', 'person': person, 'number': number, 'tense': tense, 'mood': 'Ind', 'verb_form': 'Fin'}, matched, 'overt_subject:' + pronoun + ':' + tag, subtype, subject_facts + ([('accepted_key_surfaces', json.dumps(sorted({c['surface'] for c in valid}), ensure_ascii=False)), ('skill_scope', 'non_regular_preterite')] if tense == 'Past' else []), competitors=entry.get('readings', cells))
             parts = [c for c in cells if 'participle-2' in c['tags'] and c['surface'] == words[-2] and c['surface'] not in {lemma, 'worden'}]
             if not parts:
                 continue
             source_aux = next((aux for aux in AUX_FORMS if AUX_FORMS[aux][pronoun] == words[1]), None)
             if source_aux and len(entry['aux']) == 1 and source_aux in entry['aux']:
                 other = 'sein' if source_aux == 'haben' else 'haben'
-                add('perfekt_aux', tokens[1], AUX_FORMS[other][pronoun], lemma, {'pos': 'AUX', 'person': person, 'number': number, 'tense': 'Pres', 'mood': 'Ind', 'verb_form': 'Fin', 'auxiliary': source_aux}, parts + [c for c in cells if 'auxiliary' in c['tags'] and 'perfect' in c['tags']], 'perfect:' + pronoun, 'auxiliary_swap', [('subject', pronoun), ('perfect_auxiliary', source_aux)], grammar='unknown')
+                if other == 'sein' and not accusative_object(words, nouns):
+                    reject('perfekt_aux', tokens[1], AUX_FORMS[other][pronoun], lemma, 'state_or_adjectival_reading_not_excluded')
+                else:
+                    add('perfekt_aux', tokens[1], AUX_FORMS[other][pronoun], lemma, {'pos': 'AUX', 'person': person, 'number': number, 'tense': 'Pres', 'mood': 'Ind', 'verb_form': 'Fin', 'auxiliary': source_aux}, parts + [c for c in cells if 'auxiliary' in c['tags'] and 'perfect' in c['tags']], 'perfect:' + pronoun, 'auxiliary_swap', [('subject', pronoun), ('perfect_auxiliary', source_aux), ('anti_state_reading', 'overt_accusative_object' if other == 'sein' else 'unique_source_auxiliary')], grammar='invalid')
             if source_aux and source_aux in entry['aux']:
                 part = words[-2]
                 if part.endswith('en') and part.startswith('ge'):
@@ -219,7 +263,7 @@ def propose(record, nouns, verbs, rejections=None):
                 if not parts or not entry['process_passive']:
                     continue
                 # Source paradigm must affirm the process-passive construction.
-                add('passive_aux', tokens[2], 'ist', lemma, {'pos': 'AUX', 'person': 3, 'number': 'Sing', 'tense': 'Pres', 'verb_form': 'Fin', 'auxiliary': 'werden'}, parts + entry['passive_cells'], 'requested_process_passive', 'werden_to_sein', [('requested_voice', 'Vorgangspassiv'), ('subject_number', 'Sing')], grammar='valid' if len(words) == 5 and words[1] in SIMPLE_STATE_SUBJECTS and words[-2] in STATE_PARTS else 'unknown')
+                add('passive_aux', tokens[2], 'werden', lemma, {'pos': 'AUX', 'person': 3, 'number': 'Sing', 'tense': 'Pres', 'verb_form': 'Fin', 'auxiliary': 'werden'}, parts + entry['passive_cells'], 'requested_process_passive', 'werden_agreement', [('requested_voice', 'Vorgangspassiv'), ('subject_number', 'Sing')], grammar='invalid')
     return proposals
 
 
@@ -240,7 +284,8 @@ def certify(proposal):
         if PREPS[facts['preposition']] != m['case'] or original != ARTICLES[m['gender']][m['case']] or p['bad'] != ARTICLES[m['gender']][other]:
             raise ValueError('Case transformation is not independently licensed')
     if rule == 'praesens_form':
-        valid = {c['surface'] for c in p['competitors'] if 'present' in c['tags'] and facts['subject'] in c['pronouns']}
+        subject = 'er' if facts['subject'] in {'jemand', 'niemand'} else facts['subject']
+        valid = {c['surface'] for c in p['competitors'] if 'present' in c['tags'] and subject in c['pronouns'] and not {'subjunctive-i', 'subjunctive-ii', 'imperative'} & set(c['tags'])}
         if p['bad'] in valid or not any(c['surface'] == p['bad'] and 'present' in c['tags'] and c['pronouns'] for c in p['competitors']):
             raise ValueError('Present change is not a contrasting source cell')
     if rule == 'perfekt_aux':
@@ -248,7 +293,7 @@ def certify(proposal):
         other = 'sein' if m['auxiliary'] == 'haben' else 'haben'
         if aux != {m['auxiliary']} or original != AUX_FORMS[m['auxiliary']][facts['subject']] or p['bad'] != AUX_FORMS[other][facts['subject']]:
             raise ValueError('Auxiliary is not uniquely source-licensed')
-    if rule == 'passive_aux' and ((original, p['bad']) != ('wird', 'ist') or not any('processual-passive' in c['tags'] for c in p['cells'])):
+    if rule == 'passive_aux' and ((original, p['bad']) != ('wird', 'werden') or not any('processual-passive' in c['tags'] for c in p['cells'])):
         raise ValueError('Unsupported passive transformation')
     if rule == 'partizip_ii':
         if p['subtype'] == 'missing_ge':
@@ -273,10 +318,12 @@ def certify(proposal):
         raise ValueError('Original form missing from source cells')
 
 
-def build(tatoeba: Path, kaikki: Path, output: Path):
+def build(tatoeba: Path, kaikki: Path, output: Path, review_verdicts: Path | None = None):
     new_output(output)
     counts = Counter()
+    quarantine, review_hash = review_quarantine(review_verdicts, output, 'tatoeba')
     source = {'tatoeba_sha256': file_hash(tatoeba), 'kaikki_sha256': file_hash(kaikki), 'tatoeba_license': 'CC BY 2.0 FR; attribution per source row', 'kaikki_license': 'Wiktionary CC BY-SA; source entry/form references retained', 'kaikki_url': 'https://kaikki.org/dictionary/downloads/de/de-extract.jsonl.gz', 'wiktionary_edition': 'German-language edition; not the English-edition raw export', 'edition_evidence': 'https://kaikki.org/dictionary/rawdata.html (Raw downloads for other Wiktionary editions)', 'selection_seed': 31415}
+    source.update(rule_version=RULE_VERSION, review_verdicts_sha256=review_hash)
     save(output / 'sources.json', source)
     nouns, verbs, determiners = load_lexicon(kaikki)
     records = source_records(tatoeba, counts)
@@ -291,6 +338,9 @@ def build(tatoeba: Path, kaikki: Path, output: Path):
         if record['text'].split()[0] not in SUBJECTS and not re.search(r'\b(?:[Dd]er|[Dd]ie|[Dd]as|mit|aus|bei|von|zu|für|ohne|durch|gegen)\b', record['text']):
             continue
         for p in propose(record, nouns, verbs, construction_rejections):
+            if record['id'] in quarantine:
+                construction_rejections.append({'source_record_id': record['id'], 'skill': p['skill'], 'reason': 'independent_review_quarantine'})
+                continue
             certify(p)
             p['cluster'] = clusters[record['id']]
             p['id'] = digest([record['id'], p['skill'], p['start'], p['bad']])
@@ -354,7 +404,7 @@ def build(tatoeba: Path, kaikki: Path, output: Path):
         rec = p['record']; start, end = p['start'], p['end']; clean = rec['text']; key = clean[start:end]
         construction = {'noun_gender': 'nominal', 'prep_case': 'prepositional', 'praesens_form': 'present', 'praeteritum_strong': 'preterite', 'partizip_ii': 'perfect', 'perfekt_aux': 'perfect', 'passive_aux': 'process_passive'}[p['skill']]
         facts = [Fact(name=k, value=v, source='independent_local_construction') for k, v in p['facts']]
-        certificate = Certificate(pair_id=p['id'], rule_id=p['skill'] + ':independent_v1', template=p['template'], subtype=p['subtype'], source_references=[Fact(name=c['ref'], value=json.dumps(c['raw'], ensure_ascii=False, sort_keys=True), source=c['line_hash']) for c in p['competitors']] + [Fact(name='attribution', value=rec['author'], source='https://tatoeba.org/en/sentences/show/' + rec['id'])], original_cells=[c['ref'] for c in p['cells']], competing_cells=([f'{g}:{case}:{surface}' for g, cells in ARTICLES.items() for case, surface in cells.items()] if p['skill'] in {'noun_gender', 'prep_case'} else [c['surface'] for c in p['competitors']]), transformation=facts, raw_sentence=rec['raw'], raw_to_nfc_offsets=nfc_offsets(rec['raw']), original_span=Span(start=nfc_offsets(rec['raw']).index(start), end=max(i for i, v in enumerate(nfc_offsets(rec['raw'])) if v == end)), changed_surface=p['bad'], gold_outcome='incorrect', gold_skills=[p['skill']], coverage_note='Local construction certificate only; dictionary absence is not exhaustive coverage. Corpus clean grammar is silver.')
+        certificate = Certificate(pair_id=p['id'], rule_id=p['skill'] + ':' + RULE_VERSION, template=p['template'], subtype=p['subtype'], source_references=[Fact(name=c['ref'], value=json.dumps(c['raw'], ensure_ascii=False, sort_keys=True), source=c['line_hash']) for c in p['competitors']] + [Fact(name='attribution', value=rec['author'], source='https://tatoeba.org/en/sentences/show/' + rec['id'])], original_cells=[c['ref'] for c in p['cells']], competing_cells=([f'{g}:{case}:{surface}' for g, cells in ARTICLES.items() for case, surface in cells.items()] if p['skill'] in {'noun_gender', 'prep_case'} else [c['surface'] for c in p['competitors']]), transformation=facts, raw_sentence=rec['raw'], raw_to_nfc_offsets=nfc_offsets(rec['raw']), original_span=Span(start=nfc_offsets(rec['raw']).index(start), end=max(i for i, v in enumerate(nfc_offsets(rec['raw'])) if v == end)), changed_surface=p['bad'], gold_outcome='incorrect', gold_skills=[p['skill']], coverage_note='Local construction certificate only; dictionary absence is not exhaustive coverage. Corpus clean grammar is silver.')
         certificates.append(certificate)
         for variant, surface in [('clean', key), ('corrupted', p['bad'])]:
             corrupted = variant == 'corrupted'
@@ -409,12 +459,14 @@ def build(tatoeba: Path, kaikki: Path, output: Path):
         certificates.append(control_cert)
         labels.append(base.model_copy(update={'example_id': digest([p['id'], 'variable_aux_control']), 'pair_id': control_cert.pair_id, 'variant': 'unknown_control', 'key_span': Span(start=token.start(), end=token.end()), 'candidate_span': Span(start=token.start(), end=token.start() + len(surface)), 'key_surface': token.group(), 'candidate_surface': surface, 'candidate_sentence': rec['text'][:token.start()] + surface + rec['text'][token.end():], 'required_construction': 'perfect', 'expected_form': Morph(pos='AUX', person=person, number=number, tense='Pres', verb_form='Fin'), 'fixed_context_facts': [Fact(name='subject', value=pronoun, source='fixed_overt_subject')], 'gold_outcome': 'unknown', 'gold_skills': [], 'task_validity': 'unknown', 'grammaticality': 'unknown', 'grammar_label_strength': 'unknown', 'rule_or_annotation_id': control_cert.rule_id, 'certificate_hash': digest(control_cert)}))
         variable_aux_controls += 1
+    jsonl(output / 'reference_quality.jsonl', ({'pair_id': p['id'], **p['reference_quality'], 'whole_sentence_reviewed': False} for p, _ in selected))
+    jsonl(output / 'followup_reviewer_sample.jsonl', [x for skill in ('passive_aux', 'praeteritum_strong', 'prep_case', 'perfekt_aux', 'praesens_form') for x in sorted([x for x in labels if x.gold_skills == [skill]], key=lambda x: order('followup_review', x.example_id, seed=31415))[:20]])
     jsonl(output / 'exclusions.jsonl', rejected)
     save(output / 'holdout.json', {'kind': 'lemma_holdout', 'heldout_lemmas': sorted(heldout), 'stress_clusters': sorted(stress_clusters), 'template_holdout': False, 'policy': 'All contexts with held-out lexical host lemmas are excluded from development and ordinary test.'})
     jsonl(output / 'reviewer_sample.jsonl', [x for skill in SKILLS for x in sorted([x for x in labels if x.gold_skills == [skill]], key=lambda x: order('review', x.example_id, seed=31415))[:20]])
     distributions = {skill: {s: {field: dict(Counter(str(p.get(field, p['morph'].get(field))) for p, split_name in selected if p['skill'] == skill and split_name == s)) for field in ('lemma', 'template', 'subtype', 'key_surface', 'number', 'person', 'tense')} for s in ('development', 'test', 'lemma_template_stress')} for skill in SKILLS}
     save(output / 'distributions.json', distributions)
     realized = {skill: {s: sum(p['skill'] == skill and sp == s for p, sp in selected) for s in ('development', 'test', 'lemma_template_stress')} for skill in SKILLS}
-    report = {'source_counts': dict(counts), 'pairs_by_skill_split': realized, 'proposal_counts_by_skill': dict(Counter(p['skill'] for p in proposals)), 'exclusion_counts': dict(Counter(x['reason'] for x in rejected)), 'targets': {'development': 100, 'test': 500, 'lemma_template_stress': 100}, 'shortfalls': {skill: {s: n - realized[skill][s] for s, n in [('development', 100), ('test', 500), ('lemma_template_stress', 100)]} for skill in SKILLS}, 'length_strata': dict(Counter('preferred_8_25' if 8 <= len(TOKEN.findall(p['record']['text'])) <= 25 else 'short_or_long_retained' for p, _ in selected)), 'controls': {'valid_alternatives': valid_controls, 'unknown_ambiguous': unknown_controls + variable_aux_controls, 'variable_auxiliary': variable_aux_controls, 'status': 'Separate controls, outside primary error denominators; only locally certified alternatives, grammar unknown.'}, 'clustering': {'algorithm': 'Exact NFC whitespace + token 5gram Jaccard .9 deterministic connected components', 'code_sha256': file_hash(Path(__file__).with_name('common.py'))}, 'limitations': ['Test caps are 20 per lemma and 10 per exact local template (construction, host lemma and two tokens on each side of the slot). Caps are not relaxed to fill targets.', 'Shared dictionary assumptions are not independent of dictionary-based diagnosis.', 'Controls cover article variants (including syncretic surfaces), variable auxiliaries, noise, other lemmas and passive grammar alternatives; no separate underspecified-article ambiguous-outcome family is certified.']}
+    report = {'source_counts': dict(counts), 'pairs_by_skill_split': realized, 'proposal_counts_by_skill': dict(Counter(p['skill'] for p in proposals)), 'exclusion_counts': dict(Counter(x['reason'] for x in rejected)), 'targets': {'development': 100, 'test': 500, 'lemma_template_stress': 100}, 'shortfalls': {skill: {s: n - realized[skill][s] for s, n in [('development', 100), ('test', 500), ('lemma_template_stress', 100)]} for skill in SKILLS}, 'length_strata': dict(Counter('preferred_8_25' if 8 <= len(TOKEN.findall(p['record']['text'])) <= 25 else 'short_or_long_retained' for p, _ in selected)), 'controls': {'valid_alternatives': valid_controls, 'unknown_ambiguous': unknown_controls + variable_aux_controls, 'variable_auxiliary': variable_aux_controls, 'status': 'Separate controls, outside primary error denominators; only locally certified alternatives, grammar unknown.'}, 'clustering': {'algorithm': 'Exact NFC whitespace + token 5gram Jaccard .9 deterministic connected components', 'code_sha256': file_hash(Path(__file__).with_name('common.py'))}, 'limitations': ['Test caps are 20 per lemma and 10 per exact local template (construction, host lemma and two tokens on each side of the slot). Caps are not relaxed to fill targets.', 'Shared dictionary assumptions are not independent of dictionary-based diagnosis.', 'Controls cover article variants (including syncretic surfaces), variable auxiliaries, noise and other lemmas; no separate underspecified-article ambiguous-outcome family is certified.']}
     write_dataset(output, labels, certificates, report)
     return report

@@ -3,14 +3,14 @@ from types import SimpleNamespace
 
 import pytest
 
-from delearn.domain.contracts import Diagnosis, LearningEvent, Morph
+from delearn.domain.contracts import Constraint, Diagnosis, LearningEvent, Morph
 from delearn.domain.evidence import credit
 from delearn.domain.replay import event_hash, replay
 from delearn.diagnosis.engine import diagnose, diagnose_text, validate_key
 from delearn.diagnosis.resources import EnumerationCertificate, FrozenLexicon
 from delearn.diagnosis.rules import APPROVED_EDITS, RuleBook, approved_rules
 from delearn.repro import digest
-from tests.diagnosis_cases import SOURCE, all_tasks, cell
+from tests.diagnosis_cases import SOURCE, all_tasks, cell, task
 from tests.unit.test_diagnosis_contracts import answer_for, public, reseal
 
 
@@ -41,7 +41,7 @@ def test_coverage_hash_and_resource_must_bind_the_actual_inventory():
         validate_key(key, FrozenLexicon(cells, lexicon.manifest_sha256))
 
 
-def test_default_rule_inventory_is_narrow_and_never_calls_mixed_verbs_strong():
+def test_default_rule_inventory_is_narrow_and_standard_variants_not_errors():
     assert len(APPROVED_EDITS) == 7
     cells = []
     for index, (lemma, correct, _, _, _) in enumerate(APPROVED_EDITS):
@@ -56,6 +56,20 @@ def test_default_rule_inventory_is_narrow_and_never_calls_mixed_verbs_strong():
         rule.validate_sources(lexicon)
     assert RuleBook.model_validate_json(book.model_dump_json()).sha256 == book.sha256
     assert approved_rules(FrozenLexicon([], digest('empty'))).rules == []
+
+
+@pytest.mark.parametrize(('lemma', 'forms'), [('bringen', ['brachte']), ('denken', ['dachte']), ('kennen', ['kannte']), ('wissen', ['wusste']), ('wenden', ['wandte', 'wendete']), ('senden', ['sandte', 'sendete'])])
+def test_non_regular_past_dictionary_key_scope_and_standard_variants(lemma, forms):
+    lemma_id = 'de:VERB:' + lemma
+    morph = Morph(pos='VERB', person=1, number='Sing', tense='Past', mood='Ind', verb_form='Fin')
+    cells = [cell(lemma_id, form, morph, str(i)) for i, form in enumerate(forms)]
+    ids = [c.cell_id for c in cells]
+    constraint = Constraint(constraint_id='non-regular-past-' + lemma, skill='praeteritum_strong', kind='paradigm_cell',
+                            target_lemma_id=lemma_id, lookup_lemma_ids=[lemma_id], assessed_feature_names=['licensed_form'],
+                            expected_cells=ids, expected_morph=morph, fixed_context_spans=[], construction='preterite', evidence_sources=[SOURCE])
+    key, lexicon = task(cells, ids, constraint, sentence='Ich {gap} damals.')
+    for form in forms:
+        assert diagnose_text(key, form, lexicon).outcome == 'correct'
 
 
 def test_new_method_rejects_missing_axes_offsets_or_uncertified_labels():

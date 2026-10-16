@@ -23,7 +23,7 @@ def sources(tmp_path):
     def cell(surface, tags, **kw):
         return {'form': surface, 'tags': tags, **kw}
     nouns = []
-    for lemma, gender, article in [('Bus', 'masculine', 'der'), ('Tür', 'feminine', 'die')]:
+    for lemma, gender, article in [('Bus', 'masculine', 'der'), ('Brief', 'masculine', 'der'), ('Tür', 'feminine', 'die')]:
         noun_cells = [cell(lemma, ['nominative', 'singular'], article=article), cell(lemma, ['dative', 'singular'], article='dem' if article == 'der' else 'der'), cell(lemma, ['accusative', 'singular'], article='den' if article == 'der' else 'die')]
         nouns.append({'lang_code': 'de', 'word': lemma, 'pos': 'noun', 'tags': [gender], 'forms': noun_cells})
     verbs = []
@@ -53,7 +53,8 @@ def test_all_seven_independent_families(sources):
     assert set(common.SKILLS) == {p['skill'] for p in proposals}
     for p in proposals:
         synthetic.certify(p)
-    assert next(p for p in proposals if p['skill'] == 'passive_aux')['grammar'] == 'valid'
+    passive = next(p for p in proposals if p['skill'] == 'passive_aux')
+    assert passive['grammar'] == 'invalid' and passive['bad'] == 'werden'
     assert not any(p['skill'] == 'perfekt_aux' and p['lemma'] == 'fahren' for p in proposals)
 
 
