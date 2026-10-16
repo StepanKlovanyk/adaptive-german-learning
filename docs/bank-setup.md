@@ -6,7 +6,7 @@
 
 Copy `configs/app-bank.example.json` to a private local config file. Replace the dictionary paths and zero-hash placeholders with the actual processed lexicon database and its JSON resource manifest, and their exact SHA-256 values. Set the Tatoeba detailed export, CC0 export, raw resource manifest, reservation file, and their pinned values. The manifest path must name the resource JSON itself; its file hash is `manifest_sha256`. The corpus resource manifest's artifact inventory is read from `provenance.artifacts`, and its `upstream_release` must equal `corpus.release`.
 
-Paths in the config are repository-relative unless they are absolute. Environment-variable placeholders are expanded without loading dotenv files. Unresolved placeholders fail closed. The output database, corpus index, bundle, runtime config, and any private cache should remain local and untracked.
+Paths in the config are repository-relative unless they are absolute. Environment-variable placeholders are expanded without loading dotenv files. Unresolved placeholders fail closed. The database, corpus index and bundle must be distinct after path resolution and must not overwrite source inputs or either configuration file. Outputs, private runtime config and any cache remain local and untracked.
 
 `curriculum: null` selects the reviewed built-in curriculum. `minimum_contexts_per_skill` is a reporting threshold; shortfalls remain explicit and do not authorize fabricated targets, contexts, or certificates.
 

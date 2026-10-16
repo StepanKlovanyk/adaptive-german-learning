@@ -311,6 +311,16 @@ def test_input_verification_uses_nested_resource_manifest(tmp_path):
     result = _verify_inputs(config, paths)
     assert result["corpus_detailed_sha256"] == sha256(detailed)
     assert result["corpus_release"] == "frozen-test-release"
+    for output in ("database", "bundle", "corpus_index"):
+        aliases = {
+            **paths,
+            output: dictionary_db.parent / "unused" / ".." / dictionary_db.name,
+        }
+        with pytest.raises(ValueError, match="overwrite input resources"):
+            _verify_inputs(config, aliases)
+        assert dictionary_db.read_bytes() == b"dictionary-fixture"
+    with pytest.raises(ValueError, match="must be distinct"):
+        _verify_inputs(config, {**paths, "bundle": paths["corpus_index"]})
 
 
 def test_load_config_returns_resolved_path_map(tmp_path):

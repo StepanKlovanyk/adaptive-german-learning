@@ -153,6 +153,20 @@ def _artifact_inventory(manifest: dict) -> tuple[dict[str, str], set[str]]:
 
 
 def _verify_inputs(config: BankBuildConfig, paths: dict[str, Path]) -> dict:
+    outputs = [paths[name].resolve() for name in ("database", "bundle", "corpus_index")]
+    inputs = {
+        path.resolve()
+        for name, path in paths.items()
+        if name not in {"database", "bundle", "corpus_index"}
+    }
+    require(
+        len(set(outputs)) == len(outputs),
+        "Database, bundle and corpus index paths must be distinct",
+    )
+    require(
+        not inputs.intersection(outputs),
+        "Output paths must not overwrite input resources",
+    )
     for label in (
         "dictionary_database",
         "dictionary_manifest",

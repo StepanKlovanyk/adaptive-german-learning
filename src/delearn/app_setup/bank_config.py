@@ -64,6 +64,7 @@ def load_build_config(path: Path) -> tuple[BankBuildConfig, dict[str, Path]]:
     raw = json.loads(path.read_text(encoding="utf-8"))
     config = BankBuildConfig.model_validate(raw)
     paths = {
+        "build_config": path.resolve(),
         "database": expand_path(config.database, label="database"),
         "bundle": expand_path(config.bundle, label="bundle"),
         "dictionary_database": expand_path(
