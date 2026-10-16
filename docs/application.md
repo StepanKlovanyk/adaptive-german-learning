@@ -1,0 +1,283 @@
+# Local learning backend
+
+The FastAPI application connects the dictionary checker, conservative credit,
+learning reducer, constrained scheduler, bank and portable completion client.
+It is a **single local user** service, not an Internet-facing deployment. No UI
+or provider adapter is included. All learner messages and explanation templates
+are Ukrainian. German forms and stable protocol codes remain unchanged.
+
+## Setup and startup
+
+Run from the repository root:
+
+```powershell
+uv sync --locked
+uv run dlab app init --db runs/app.sqlite
+uv run pytest -q
+uv run dlab app self-test --restart-at-each-boundary --run app-e2e
+uv run dlab verify app --run app-e2e
+```
+
+`init` only creates/migrates SQLite; it does not fabricate a bank, resource license
+or fitted predictor. Use a local disk, not a network/synchronized database. WAL,
+foreign keys, full synchronous writes and a five-second busy timeout are enabled.
+The self-test needs the source checkout and development dependencies. Its outputs,
+including temporary databases and exact killed positions, stay under ignored
+`runs/`. Run IDs cannot be reused.
+
+Before serving, set these process environment variables (the program does not
+automatically load `.env`):
+
+- `APP_SECRET`: a randomly generated local secret, at least 32 ASCII characters.
+  Generate it privately with `python -c "import secrets; print(secrets.token_urlsafe(32))"`.
+- `APP_DB`: database filename, default `runs/app.sqlite`.
+- `APP_PREDICTOR_CONFIG`: private/local JSON matching `PredictorConfig`.
+- Optionally `APP_ALLOWED_ORIGINS`: comma-separated exact trusted origins for the
+  request-origin guard. This is not a CORS grant. Serve the future browser UI
+  through a same-origin development/reverse proxy; cross-origin browser preflight
+  support is not implemented. No wildcard CORS is enabled.
+
+`configs/predictor.example.json` is a **template**, not runnable weights: replace
+the zero model hash and supply the reviewed `UnitEncoding` catalog. The model
+folder must contain authenticated `model.json`, `coefficients.npy` and
+`feature_indices.npy` from a frozen accepted fit. Encodings explicitly map each
+canonical unit to optional training lexeme/lemma/tag coordinates. Missing mappings
+contribute zero, not inferred morphology. Artifacts and mappings remain local.
+
+The engineering default is the frozen **hlr_history** fit with
+`logit_temperature`, `T=2.5030548448775112`, from the all-validation-user calibration
+fit. The transform is `sigmoid(logit(p)/T)` and due times invert it. This is an
+explicit product configuration, **not** evidence of app calibration, educational
+benefit or successful scientific deployment qualification. The post hoc analysis
+does not reverse the original uncalibrated experiment's conclusion. Both the model
+family and calibration can be explicitly changed in configuration. The complete
+model, mapping and calibration identify the persisted predictor; an existing
+event stream cannot silently switch to a different one.
+
+Admit a trusted local `BankBundle` (array field `entries`, each containing `item`,
+`exercise`, `material`) and start:
+
+```powershell
+uv run dlab app import-bank --from-file data/processed/app-bank.json
+uv run dlab app replay
+uv run dlab app serve --port 8000
+```
+
+The server binds **127.0.0.1**, one worker, and disables access logs and interactive
+API documentation. Supply `Authorization: Bearer <local application secret>` on
+every request except `/health`. The secret is not a provider credential. Never
+put either secret in a URL, browser bundle, committed config or log. Origin and
+`Sec-Fetch-Site` checks reject cross-site browser requests, including stateful
+`GET .../next`. Successful application responses use `Cache-Control: no-store`.
+Hostnames are restricted
+to loopback (and the in-memory test hostname). This is not multi-user auth or TLS.
+
+## HTTP contracts
+
+Every JSON input rejects extra fields. Invalid input is 422; missing records 404;
+idempotency/lifecycle conflicts 409; missing auth 401; cross-origin requests 403.
+Protocol errors have `code` and a Ukrainian `message`; internal exception text and
+submitted input are not echoed. Requests with a declared length over 16 KiB are
+rejected. Application time is nonnegative integer UTC milliseconds.
+
+| Endpoint | Input | Successful response |
+| --- | --- | --- |
+| `GET /health` | none, no auth | `{status:"ok"}` |
+| `GET /readiness` | auth | `{status:"ready",ready_items,predictor_artifact_sha256,inference_mode}`; an empty bank is operationally valid |
+| `POST /sessions` | `{budget_seconds:600,skills:[],topics:[],unit_ids:[],format:"auto"}` | 201: `{id,status,reason,budget_seconds,remaining_seconds,horizon_at_ms,items_done,presentation_id,pending_feedback}` |
+| `GET /sessions/{id}` | none | same session status; pending feedback survives restart |
+| `GET /sessions/{id}/next` | none | 200 public exercise; 202 `{code:"content_pending",job_id,job_status,reason,message}`; 204 with reason in session status; 409 `feedback_pending` |
+| `GET /sessions/{id}/summary` | none | session status plus `budget_min,items_answered,items_correct,strengthened,weakened,next_review:null` |
+| `POST /answers` | `Idempotency-Key` header; answer body below | immutable feedback result below |
+| `GET /answers/{id}` | none | original immutable feedback result |
+| `POST /feedback/{answer_id}/ack` | `{received_at_ms,elapsed_ms,interruption_ms:0}` | `{answer_id,feedback_acknowledged:true,event_sequence}` |
+| `POST /answers/{id}/explanation` | no body | `{diagnosis_id,outcome,key,deterministic,explanation_uk,source,reason,call_id}` |
+| `POST /bank/{id}/flag` | `{revision,reason,void_evidence:false}` | `{item_id,revision,status:"quarantined"}` |
+| `GET /jobs/{id}` | none | `{job_id,status,reason}` for the durable content request |
+| `POST /scope/parse` | `{text}` up to 1,000 code points | `{topics,skills,unresolved,allowed_topics,allowed_skills}` |
+| `GET /progress` | none | `{skills,words,words_due,forecast:null,state_revision,pending_feedback_answer_ids}` |
+| `POST /state/replay` | no body | `{equal:true,last_event_sequence,checkpoint_sha256}`; verification does not mutate learning |
+
+Session format is `auto`, `type_form` or `multiple_choice`; budget is 0 through
+86,400 seconds. Skill/topic names use the fixed catalogs. Scope parsing is only a
+small deterministic keyword/catalog demonstration, not an evaluated intent model.
+Unknown input returns `unresolved`, never a new tag or SQL expression.
+
+### Public exercise and submission
+
+The public exercise contains the domain `Exercise` fields, plus UI conveniences:
+`id`, `type` (`typed` or `multiple_choice`), Ukrainian `kind`/`instruction`,
+`situation` (a topic code), `before`/`after`, `hint`, `options:[{id,text}]`,
+`skill:{id,label,before,ci:null}` and `recall`. There is **no** accepted-answer list,
+answer key, certificate, correct-choice ID or post-answer propensity in this JSON.
+Choice order is randomly shuffled per presentation; all visible choice IDs are
+random aliases, not private labels such as an accepted-answer identifier. Aliases,
+order, format, snapshot and expiry are persisted and identical on a resumed GET.
+
+Submit this shape:
+
+```json
+{
+  "presentation_id": "copied-from-exercise",
+  "exercise_id": "copied-from-exercise",
+  "exercise_revision": 1,
+  "kind": "text",
+  "raw_text": "gegangen",
+  "choice_id": null,
+  "submitted_at_ms": 1001000,
+  "elapsed_ms": 1000,
+  "interruption_ms": 0
+}
+```
+
+For `choice`, send only the visible `choice_id`; for `dont_know`, both value fields
+are null. Text is at most 256 code points. Exact NFC/outer-trim normalization is
+key-bound; there is no global lowercasing or spelling correction.
+
+`elapsed_ms` is cumulative **active** browser action time, measured with a browser
+monotonic clock, including feedback at acknowledgement. `interruption_ms` is the
+cumulative excluded interruption time. Both values are persisted, checked against
+the server wall-duration envelope, and may not decrease at acknowledgement. The
+backend validates these reports; it does not claim to independently measure human
+attention or paused browser activity. No monotonic timestamp survives a restart.
+An already started action may overrun its reservation/budget. Completion and its
+duration adaptation happen once on acknowledgement; no new action starts in that
+session while feedback is pending.
+
+The answer result preserves prototype-oriented fields `item_id,verdict,your_answer,
+accepted,filled,diagnosis:[{feature,status,note}],explanation,skill:{id,label,before,
+after,ci:null}` and adds `answer_id,diagnosis_id,certain_features,certain_skills,
+unit_scoreable,skill_scoreable,task_compatibility,grammaticality,facts,
+feedback_acknowledged:false,state_revision,elapsed_ms,interruption_ms,
+reserved_seconds,projections`. Accepted forms are disclosed **only after scoring**.
+The saved response is immutable, so a replay still says `feedback_acknowledged:false`;
+use the acknowledgement response/session state for the later lifecycle status.
+
+The prototype's fake confidence intervals, forecasts, glosses, fixed due counts,
+precomputed right/wrong state changes, case-insensitive grading and public keys
+are deliberately absent. Null intervals/forecasts mean unmeasured, not zero.
+The seven actual skill IDs replace prototype aliases. `strengthened`/`weakened`
+contain observed propensity changes, not measured causal learning effects.
+
+## Transactions, clocks and restart
+
+- Diagnosis is pure and runs before the answer write lock. The transaction rechecks
+  the active item/key/resource, presentation lifecycle, pinned predictor and saved
+  resource digest. It atomically inserts answer, diagnosis, original evidence index,
+  rich checkpoint, effective-time envelope, immutable feedback result and request
+  identity, then closes the presentation. There is no network/model/analyzer call
+  inside it. Same key plus identical canonical request returns the saved response;
+  different content is rejected. SQLite uniqueness also prevents a second accepted
+  answer under a different key.
+- Session selection, decision, public exercise, random choice aliases, immutable
+  prediction snapshot and open-action pointer commit together. Snapshots bind the
+  committed revision, sequence, prefix hash, predictor and prediction time. Equal
+  wall milliseconds are ordered by event sequence. Read-only status/progress never
+  advances the stored clock. Expired fixed horizons cannot resume learning.
+- Effective append time is `max(server recorded time, previous effective time)`;
+  raw client/server timestamps remain on the original event. This prevents a
+  server clock rollback from creating negative decay. An older client occurrence
+  time is not a backdated effective append. Imported/backdated corrections need an
+  explicitly ordered complete replay, not ordinary submission.
+- Acknowledgement commits the no-count feedback event, exposure reset, rich
+  checkpoint and session/duration completion together. Failure counts do not imply
+  feedback receipt. Unknown/ambiguous responses give no count projections, but an
+  acknowledged verified key can expose the unit. A repeated acknowledgement adds
+  neither counts nor another completed action.
+- Immutable results persist projection assessment/atom identities beside rich
+  checkpoints, separate certain skill/primitive evidence and saved approved
+  expected-target mappings. The binary
+  scheduler forecast excludes `licensed_form` from categorical morphology. Replay
+  uses frozen keys/rules, not a newly inferred malformed-form diagnosis.
+- A flag immediately removes the revision and invalidates open presentations.
+  Explicit `void_evidence:true` appends revocations and rebuilds state, preserving
+  all original evidence. Merely flagging does not assert prior evidence was false.
+  Flagged actions cannot expose a disputed key; reported answer time is accounted
+  once and the session can continue. A flag is not a reapproval mechanism.
+- Existing legacy events without application effective-time envelopes are rejected,
+  not silently imported. Predictor/catalog changes likewise require an explicit
+  migration/replay. Restart verifies both learning and evidence-index replay.
+
+This implementation favors inspectable correctness over large-scale performance:
+it reloads the frozen key inventory and stores full rich checkpoints. No constant-
+time answer-write, large-bank latency, human learning or production coverage claim
+is established by the small software controls.
+
+## Content worker and explanations
+
+`next` never runs generation synchronously. It creates one durable request for its
+exact scope and returns 202. Inspect `/jobs/{id}`. An explicit single worker drains
+queued requests with the existing bounded bank/corpus/generation cascade:
+
+```powershell
+uv run dlab app work-content --config data/processed/app-content.json --mode off
+```
+
+The worker config extends the generation config with `targets`, `materials`
+(target-ID to `Material` JSON map), `corpus` and `reserved_ids` local filenames.
+It retains `cap_usd,generator,judge,languagetool_policy,languagetool_url`.
+Targets, slot facts, dictionary/coverage/rule artifacts and resource licenses are
+operator-reviewed inputs, never an LLM-created curriculum. A `Material` contains
+`cells,manifest_sha256,licenses,enumeration,rules,certificates`. No imported partial
+dictionary automatically gains an enumeration certificate.
+
+The worker binds the trusted target tuple to the candidate context, obtains current
+certified choices (or typing fallback) **before** the full cascade, and publishes
+private resources and the ready item in the same transaction. spaCy, local
+LanguageTool and a distinct-family judge still have to pass. A generic generation
+bank item without diagnosis materials is not app-ready. Interrupted requests remain
+pending and do not silently receive another retry tree. One worker process owns
+the queue; parallel workers are not supported. Pending jobs require explicit
+operator investigation/new target allocation, not repeated user polling/spending.
+There is no prepopulated production bank in the repository.
+
+For optional explanations set `APP_LLM_CONFIG` to JSON with `cap_usd` and an
+`explanation` object following the documented generation `Route` schema. It uses
+the same integer-micro-USD budget and physical-call ledger as generation; caps
+must agree. `APP_LLM_MODE` defaults to `off`; `record`/`replay_only` also need a
+private `APP_LLM_CACHE`. The only completion endpoint is configured by
+`LLM_BASE_URL`/`LLM_API_KEY`. No provider route, OAuth or secret is bundled.
+One request means one physical upstream attempt; hidden endpoint retries must be
+disabled. No transport retry, one schema repair at most, no repair of a repair.
+
+Prose must echo the diagnosis ID, use only supplied fact IDs, declare Ukrainian,
+include the exact authoritative key and pass basic contradiction/language checks.
+These checks **cannot prove semantic faithfulness or fully identify language**.
+The deterministic Ukrainian facts are always shown separately: outcome/key,
+assessed expected values quoted from frozen constraints with source-cell links,
+and, when present, the exact source-bound malformed-form rule with its saved hash.
+Templates describe only the scoped construction, not a general grammar diagnosis.
+A timeout, disabled inference, cache miss, unknown usage, bad schema or detectable
+contradiction never changes grading or learning. Each answer has one durable
+explanation job; a lost/interrupted request does not automatically spend again.
+
+An explicitly authorized live smoke command, **not part of offline acceptance**:
+
+```powershell
+$env:APP_LLM_MODE = 'record'
+uv run dlab app live-smoke --answer-id <new-scored-answer-id> --confirm-live
+```
+
+Supply real frozen endpoint/route/tariff bounds, private cache and application
+configuration first. Use an answer without an existing explanation job. Inspect
+its durable call record and retained liabilities. A live smoke is not a generation
+quality evaluation, and no live-provider smoke is claimed by offline tests.
+
+## Evidence boundary
+
+The default suite uses real SQLite, production diagnosis/credit/replay/scheduler,
+the actual pinned analyzer for the worker control, and authored transport/LT
+responses. Explanation protocol recordings are produced from clearly authored
+responses, then replayed in a cloned saved-answer database with dispatch forbidden.
+They are **not prior-live recordings** or model-quality evidence. No external
+LanguageTool server or live provider is exercised by these application controls.
+
+The hard-restart suite kills worker processes with `os._exit` at every observed
+SQL write/BEGIN/COMMIT position and after completion before response delivery for
+session creation, presentation selection, answer commit, acknowledgement and
+quarantine/revocation. Each database is reopened, the operation retried where
+appropriate, and exact event/count/session accounting and full replay checked.
+These are actual unclosed-connection exits, not raised exceptions. The self-test
+saves the exact boundary counts. Separate generation tests cover publication and
+unknown-usage interruption safety. In-memory ASGI transport makes no HTTP network
+request; Windows asyncio uses only its private loopback wakeup socket pair.

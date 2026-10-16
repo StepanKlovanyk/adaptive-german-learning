@@ -176,6 +176,11 @@ class Store:
         db.execute('INSERT INTO events VALUES (?,?,?,?,?,?,?,?,?)', (event.sequence, event.event_id, event.answer_id, event.diagnosis_id, event.kind, event.supersedes_event_id, event.previous_event_sha256, event.event_sha256, encoded(event)))
         state = replay(self._events(db)) if event.kind == 'evidence_voided' else advance(self._checkpoint(db), event)
         db.execute('INSERT INTO checkpoints VALUES (?,?,?,?,?)', (event.sequence, event.event_sha256, digest(state.model_dump(mode='json')), state.projection_version, encoded(state)))
+        self._project(db, event)
+        return event
+
+    def _project(self, db: sqlite3.Connection, event: LearningEvent) -> None:
+        """Transactional extension point for durable knowledge projections."""
         if self.projector is None:
             require(db.execute("SELECT 1 FROM records WHERE family='ModelState' LIMIT 1").fetchone() is None, 'A knowledge projector is required to advance an existing model state')
         if self.projector is not None:
@@ -188,7 +193,15 @@ class Store:
             require(derived.model_artifact_sha256 == self.projector.model_artifact_sha256 and derived.feature_schema_sha256 == self.projector.feature_schema_sha256, 'Model checkpoint artifact mismatch')
             require(derived.state_revision == (prior.state_revision + 1 if prior else 1), 'Model checkpoint revision mismatch')
             db.execute("INSERT INTO records VALUES ('ModelState',?,?)", (str(event.sequence), encoded(derived)))
-        return event
+
+    def submission_exercise(self, db: sqlite3.Connection, answer: LearnerAnswer, template: Exercise) -> Exercise:
+        return template
+
+    def submission_committed(self, db: sqlite3.Connection, answer: LearnerAnswer, diagnosis: Diagnosis, event: LearningEvent) -> None:
+        """Optional application effects, inside the evidence transaction."""
+
+    def feedback_committed(self, db: sqlite3.Connection, event: LearningEvent) -> None:
+        """Optional application effects, inside the acknowledgement transaction."""
 
     def submit(self, answer: LearnerAnswer, diagnosis: Diagnosis, *, expected_contract_hash: str,
                model_policy_version: str, recorded_at_ms: int) -> tuple[LearnerAnswer, Diagnosis, LearningEvent]:
@@ -224,7 +237,7 @@ class Store:
             require(answer.submitted_at_ms >= presentation.presented_at_ms and recorded_at_ms >= answer.submitted_at_ms, 'Invalid submission clock')
             if presentation.expires_at_ms is not None and recorded_at_ms >= presentation.expires_at_ms:
                 raise StalePresentation('Presentation expired before commit')
-            exercise = Exercise.model_validate_json(row['exercise'])
+            exercise = self.submission_exercise(db, answer, Exercise.model_validate_json(row['exercise']))
             validate_submission(answer, diagnosis, key, exercise)
             if self.projector is not None:
                 decision = SchedulerDecision.model_validate_json(db.execute('SELECT body FROM scheduler_decisions WHERE decision_id=?', (presentation.scheduler_decision_id,)).fetchone()[0])
@@ -240,6 +253,7 @@ class Store:
             db.execute("UPDATE presentation_status SET status='answered', accepted_answer_id=?, closed_at_ms=? WHERE presentation_id=?", (answer.answer_id, recorded_at_ms, answer.presentation_id))
             if diagnosis.outcome == 'invalid_item':
                 db.execute("UPDATE active_items SET status='quarantined' WHERE item_id=?", (item.item_id,))
+            self.submission_committed(db, answer, diagnosis, event)
             return answer, diagnosis, event
 
     def acknowledge_feedback(self, answer_id: str, *, received_at_ms: int, recorded_at_ms: int) -> LearningEvent:
@@ -257,9 +271,11 @@ class Store:
             item = TaskBankItem.model_validate_json(db.execute('SELECT body FROM items WHERE item_id=? AND revision=?', (scored.item_id, scored.item_revision)).fetchone()[0])
             diagnosis = Diagnosis.model_validate_json(db.execute('SELECT body FROM diagnoses WHERE answer_id=?', (answer_id,)).fetchone()[0])
             exposure = [] if diagnosis.outcome == 'invalid_item' else [u.unit_id for u in item.answer_key.target_units]
-            return self._append(db, occurred_at_ms=received_at_ms, recorded_at_ms=recorded_at_ms, kind='feedback_received', answer_id=answer_id, diagnosis_id=scored.diagnosis_id,
-                                item_id=scored.item_id, item_revision=scored.item_revision, format=scored.format, atoms=[],
-                                exposure_unit_ids=exposure, supersedes_event_id=None, model_policy_version=scored.model_policy_version)
+            event = self._append(db, occurred_at_ms=received_at_ms, recorded_at_ms=recorded_at_ms, kind='feedback_received', answer_id=answer_id, diagnosis_id=scored.diagnosis_id,
+                                 item_id=scored.item_id, item_revision=scored.item_revision, format=scored.format, atoms=[],
+                                 exposure_unit_ids=exposure, supersedes_event_id=None, model_policy_version=scored.model_policy_version)
+            self.feedback_committed(db, event)
+            return event
 
     def void_evidence(self, event_id: str, *, occurred_at_ms: int, recorded_at_ms: int) -> LearningEvent:
         with self.connection() as db, transaction(db):

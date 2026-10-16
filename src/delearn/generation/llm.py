@@ -42,6 +42,13 @@ class JudgeOutput(Strict):
     note: Annotated[str, Field(max_length=200)]
 
 
+class ExplanationOutput(Strict):
+    diagnosis_id: str
+    used_fact_ids: list[str]
+    language: Literal['uk']
+    explanation_uk: Annotated[str, Field(min_length=1, max_length=600)]
+
+
 class Route(Strict):
     alias: str
     actual_model: str
@@ -64,8 +71,10 @@ class Route(Strict):
 
 
 def render(component: str, data: dict) -> tuple[str, type[Strict]]:
-    schema = ContextOutput if component == 'context' else JudgeOutput
-    task = CONTEXT_TASK if component == 'context' else JUDGE_TASK
+    require(component in {'context', 'judge', 'explanation'}, 'Unsupported component')
+    schema = {'context': ContextOutput, 'judge': JudgeOutput, 'explanation': ExplanationOutput}[component]
+    task = {'context': CONTEXT_TASK, 'judge': JUDGE_TASK,
+            'explanation': 'Explain the supplied authoritative diagnosis in Ukrainian in two to four short sentences. Use only supplied fact IDs, include the exact supplied key, retain uncertainty and grading. Do not invent rules or alternative answers.'}[component]
     return ENVELOPE.format(task=task, schema=canonical(schema.model_json_schema()).decode(), input=canonical(data).decode()), schema
 
 
@@ -144,7 +153,7 @@ class PortableClient:
 
     def complete(self, job_id: str, owner: str, number: int, component: str, route: Route,
                  data: dict, *, replicate: int = 0) -> tuple[Strict, str, str]:
-        require(component in {'context', 'judge'}, 'Unsupported component')
+        require(component in {'context', 'judge', 'explanation'}, 'Unsupported component')
         if self.mode == 'off':
             raise LLMFailure('LLM calls disabled')
         require(not route.actual_model.startswith('configure-') and route.tariff.snapshot_id != 'illustrative-not-a-provider-quote', 'Replace example model and tariff before dispatch')

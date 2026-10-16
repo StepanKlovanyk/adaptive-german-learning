@@ -130,9 +130,12 @@ def projections(event: LearningEvent, key: AnswerKey) -> list[Projection]:
     for atom in event.atoms:
         require(atom.unit_id == target.unit_id, 'Evidence belongs to an unassessed unit')
         require(set(atom.constraint_ids) <= set(constraints), 'Evidence references an unassessed constraint')
+        require(atom.assessment_id is None or atom.assessment_id in atom.constraint_ids,
+                'Assessment identity differs from supporting constraints')
         if atom.skill is None:
             unit_atoms.append(atom)
-            support = [AssessmentSupport(atom_id=atom.atom_id, assessment_id=c, assessed_atom_name='unit')
+            support = [AssessmentSupport(atom_id=atom.atom_id, assessment_id=c,
+                                         assessed_atom_name=atom.assessed_atom_name or 'unit')
                        for c in atom.constraint_ids]
             emit('unit', atom.unit_id, atom, support)
             emit('lemma', target.lemma_id, atom, support)
@@ -142,8 +145,10 @@ def projections(event: LearningEvent, key: AnswerKey) -> list[Projection]:
                 'Skill evidence differs from frozen assessment')
         require(set(atom.assessed_feature_names) <= {f for c in authorized for f in c.assessed_feature_names},
                 'Incidental features cannot receive history credit')
-        support = [AssessmentSupport(atom_id=atom.atom_id, assessment_id=c.constraint_id, assessed_atom_name=f)
-                   for c in authorized for f in atom.assessed_feature_names if f in c.assessed_feature_names]
+        support = [AssessmentSupport(atom_id=atom.atom_id, assessment_id=c.constraint_id,
+                                     assessed_atom_name=atom.assessed_atom_name or f)
+                   for c in authorized for f in (atom.assessed_feature_names or ['skill_incompatibility'])
+                   if f in c.assessed_feature_names or f == 'skill_incompatibility']
         emit('skill', atom.skill, atom, support)
         for c in authorized:
             for feature in atom.assessed_feature_names:

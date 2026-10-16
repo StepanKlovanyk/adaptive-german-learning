@@ -1,0 +1,725 @@
+"""Restart-safe single-user learning loop. Selection and grading never use IO models."""
+
+from __future__ import annotations
+
+import json
+import time
+from pathlib import Path
+from uuid import uuid4
+
+from delearn.api.models import (
+    INSTRUCTIONS,
+    SKILL_LABELS,
+    AckInput,
+    AnswerInput,
+    BankBundle,
+    Material,
+    SessionInput,
+)
+from delearn.api.repository import AppStore, dump
+from delearn.diagnosis import diagnose
+from delearn.domain.contracts import Exercise, LearnerAnswer, TaskBankItem, require
+from delearn.domain.supporting import Presentation
+from delearn.knowledge.pfa import propensity
+from delearn.learning.duration import DurationHistory
+from delearn.learning.forecast import Candidate
+from delearn.learning.policy import Scheduler, Selection, Session
+from delearn.learning.state import Reducer, snapshot
+from delearn.repro import digest
+from delearn.storage.database import migrate, transaction
+from delearn.storage.repository import (
+    Conflict,
+    Store,
+    encoded,
+    payload_hash,
+)
+
+
+class Application:
+    def __init__(self, path: Path, predictor, *, clock=None, explanation=None):
+        migrate(path)
+        self.path, self.predictor = path, predictor
+        self.clock = clock or (lambda: time.time_ns() // 1_000_000)
+        self.explanation = explanation
+        # Refuse a silent artifact/catalog change on an existing event stream.
+        store = self.store()
+        with store.connection() as db:
+            cp = store.learning_checkpoint(db)
+            require(
+                cp.model.model_artifact_sha256 == predictor.artifact_sha256
+                and cp.model.feature_schema_sha256 == predictor.feature_schema_sha256,
+                "Database uses another predictor; explicit replay/migration required",
+            )
+        store.verify_replay()
+
+    def store(self, **kwargs):
+        base = Store(self.path)
+        with base.connection() as db:
+            keys = [
+                TaskBankItem.model_validate_json(r[0]).answer_key
+                for r in db.execute("SELECT body FROM items ORDER BY item_id,revision")
+            ]
+        return AppStore(self.path, Reducer(self.predictor, keys), **kwargs)
+
+    def import_bank(self, bundle: BankBundle):
+        # All linguistic/certificate validation is outside the write transaction.
+        for entry in bundle.entries:
+            require(entry.item.target_skill in SKILL_LABELS, "Unknown skill")
+            entry.material.validate_for(entry.item, entry.exercise)
+            unit = entry.item.answer_key.target_units[0]
+            require(
+                unit.unit_id in self.predictor.encodings
+                and self.predictor.encodings[unit.unit_id].unit == unit,
+                "Bank unit differs from predictor catalog",
+            )
+        store = self.store()
+        with store.connection() as db, transaction(db):
+            for entry in bundle.entries:
+                item, exercise = entry.item, entry.exercise
+                old = db.execute(
+                    "SELECT body,exercise FROM items WHERE item_id=? AND revision=?",
+                    (item.item_id, item.revision),
+                ).fetchone()
+                if old:
+                    require(
+                        tuple(old) == (encoded(item), encoded(exercise)),
+                        "Item revision is immutable",
+                    )
+                    material = db.execute(
+                        "SELECT body FROM app_materials WHERE item_id=? AND revision=?",
+                        (item.item_id, item.revision),
+                    ).fetchone()
+                    require(
+                        material is not None and material[0] == encoded(entry.material),
+                        "Material revision is immutable",
+                    )
+                    continue
+                active = db.execute(
+                    "SELECT revision FROM active_items WHERE item_id=?", (item.item_id,)
+                ).fetchone()
+                require(
+                    active is None or active[0] < item.revision,
+                    "Active revision cannot decrease",
+                )
+                db.execute(
+                    "INSERT INTO items VALUES (?,?,?,?,?,?)",
+                    (
+                        item.item_id,
+                        item.revision,
+                        item.answer_key.dictionary_manifest_sha256,
+                        item.answer_key.contract_sha256,
+                        encoded(item),
+                        encoded(exercise),
+                    ),
+                )
+                db.execute(
+                    "INSERT INTO app_materials VALUES (?,?,?)",
+                    (item.item_id, item.revision, encoded(entry.material)),
+                )
+                db.execute(
+                    "INSERT INTO active_items VALUES (?,?,?) ON CONFLICT(item_id) DO UPDATE SET revision=excluded.revision,status=excluded.status",
+                    (
+                        item.item_id,
+                        item.revision,
+                        item.status
+                        if item.status in {"ready", "quarantined", "retired"}
+                        else "pending",
+                    ),
+                )
+                # An older open presentation cannot be answered after replacement.
+                db.execute(
+                    "UPDATE presentation_status SET status='invalidated',closed_at_ms=? WHERE status='open' AND presentation_id IN (SELECT presentation_id FROM presentations WHERE item_id=? AND revision<>?)",
+                    (self.clock(), item.item_id, item.revision),
+                )
+        return {"imported": len(bundle.entries)}
+
+    def inventory(self, db):
+        entries = []
+        for row in db.execute(
+            "SELECT i.body,i.exercise,m.body FROM items i JOIN active_items a USING(item_id,revision) JOIN app_materials m USING(item_id,revision) WHERE a.status='ready' ORDER BY CASE json_extract(i.body,'$.source_kind') WHEN 'tatoeba' THEN 0 ELSE 1 END,i.item_id"
+        ):
+            entries.append(
+                (
+                    TaskBankItem.model_validate_json(row[0]),
+                    Exercise.model_validate_json(row[1]),
+                    Material.model_validate_json(row[2]),
+                )
+            )
+        return entries
+
+    def scheduler(self, store, db, candidates):
+        history = DurationHistory()
+        completed = [
+            action
+            for row in db.execute("SELECT body FROM app_sessions")
+            for action in Session.model_validate_json(row[0]).completed
+        ]
+        for action in sorted(
+            completed, key=lambda a: (a.ended_at_ms, a.duration.action_id)
+        ):
+            history = history.add(action.duration)
+        return Scheduler(store.reducer, candidates, history)
+
+    def candidates(self, entries):
+        candidates = []
+        templates = {}
+        for item, exercise, material in entries:
+            # A certified MC key can also be used for typing without weakening its
+            # contract. The immutable per-presentation public form is saved separately.
+            from delearn.diagnosis import validate_key
+            from delearn.diagnosis.distractors import verify_certificate
+
+            validate_key(item.answer_key, material.lexicon())
+            formats = [exercise]
+            if exercise.format == "multiple_choice":
+                typed = Exercise.model_validate(
+                    {**exercise.model_dump(), "format": "type_form", "choices": []}
+                )
+                try:
+                    certs = {c.choice_id: c for c in material.certificates}
+                    for tag in item.answer_key.distractors:
+                        require(tag.choice_id in certs, "Missing current certificate")
+                        verify_certificate(
+                            item.answer_key,
+                            tag,
+                            certs[tag.choice_id],
+                            material.lexicon(),
+                            rules=material.rules,
+                        )
+                except ValueError:
+                    formats = [typed]
+                else:
+                    formats.append(typed)
+            for public in formats:
+                candidate = Candidate(
+                    item_id=item.item_id,
+                    revision=item.revision,
+                    unit_id=item.answer_key.target_units[0].unit_id,
+                    target_skill=item.target_skill,
+                    format=public.format,
+                    choice_count=len(public.choices),
+                    certified_distractors=public.format == "multiple_choice",
+                    ready=True,
+                )
+                candidates.append(candidate)
+                templates[candidate.identity] = (item, public, material)
+        return candidates, templates
+
+    def ranked_candidates(self, entries, db, session_id):
+        last = dict(
+            db.execute(
+                "SELECT p.item_id,MAX(json_extract(p.body,'$.presented_at_ms')) FROM presentations p JOIN app_presentations a USING(presentation_id) WHERE a.session_id=? GROUP BY p.item_id",
+                (session_id,),
+            )
+        )
+        ordered = sorted(
+            entries,
+            key=lambda entry: (
+                0 if entry[0].source_kind == "tatoeba" else 1,
+                last.get(entry[0].item_id, -1),
+                entry[0].item_id,
+            ),
+        )
+        candidates, templates = self.candidates(ordered)
+        seen, result = set(), []
+        for candidate in candidates:
+            group = candidate.unit_id, candidate.target_skill, candidate.format
+            if group not in seen:
+                seen.add(group)
+                result.append(candidate)
+        return result, templates
+
+    def create_session(self, request: SessionInput):
+        store = self.store()
+        with store.connection() as db, transaction(db):
+            checkpoint = store.learning_checkpoint(db)
+            now = max(self.clock(), checkpoint.effective_at_ms)
+            entries = self.inventory(db)
+            candidates, _ = self.candidates(entries)
+            units = set(request.unit_ids or self.predictor.encodings)
+            require(units <= set(self.predictor.encodings), "Unknown scoped unit")
+            # Skill/topic filters apply to bank items, not to the model catalog.
+            # An empty bank must not permanently erase a future target from scope.
+            session = self.scheduler(store, db, candidates).start(
+                checkpoint,
+                session_id=str(uuid4()),
+                now_ms=now,
+                budget_seconds=request.budget_seconds,
+                scope_unit_ids=sorted(units),
+                format_scope=request.format,
+            )
+            # Preserve the exact filters even when no ready bank item exists yet.
+            db.execute(
+                "INSERT INTO app_sessions VALUES (?,?,'active',NULL,NULL)",
+                (session.id, encoded(session)),
+            )
+            db.execute(
+                "INSERT INTO records VALUES ('AppScope',?,?)",
+                (session.id, encoded(request)),
+            )
+        return self.session_status(session.id)
+
+    def session_status(self, session_id):
+        store = self.store()
+        with store.connection() as db:
+            row = db.execute(
+                "SELECT * FROM app_sessions WHERE session_id=?", (session_id,)
+            ).fetchone()
+            if row is None:
+                raise KeyError("session")
+            session = Session.model_validate_json(row["body"])
+            status = (
+                "expired" if self.clock() > session.horizon_at_ms else row["status"]
+            )
+            pending = None
+            if row["open_presentation_id"]:
+                result = db.execute(
+                    "SELECT r.body FROM answers a JOIN app_results r USING(answer_id) WHERE presentation_id=?",
+                    (row["open_presentation_id"],),
+                ).fetchone()
+                if result:
+                    pending = json.loads(result[0])
+            return {
+                "id": session.id,
+                "status": status,
+                "reason": "session_expired" if status == "expired" else row["reason"],
+                "budget_seconds": session.budget_seconds,
+                "remaining_seconds": session.remaining_seconds,
+                "horizon_at_ms": session.horizon_at_ms,
+                "items_done": len(session.completed),
+                "presentation_id": row["open_presentation_id"],
+                "pending_feedback": pending,
+            }
+
+    def _public(self, exercise, snapshot_data, selection):
+        before, after = exercise.sentence_with_marker.split("{gap}")
+        skill = selection.action.candidate.target_skill
+        return {
+            **exercise.model_dump(mode="json"),
+            "id": exercise.exercise_id,
+            "type": "typed" if exercise.format == "type_form" else "multiple_choice",
+            "kind": "Нове"
+            if selection.action.action_kind == "introduction"
+            else "Повторення",
+            "situation": exercise.topics[0] if exercise.topics else None,
+            "before": before,
+            "after": after,
+            "hint": exercise.target_lemma,
+            "instruction": INSTRUCTIONS[exercise.instruction_code],
+            "options": [{"id": c.choice_id, "text": c.text} for c in exercise.choices],
+            "skill": {
+                "id": skill,
+                "label": SKILL_LABELS[skill],
+                "before": snapshot_data["skill_propensity"],
+                "ci": None,
+            },
+            "recall": snapshot_data["recall_probability"],
+        }
+
+    def next(self, session_id):
+        store = self.store()
+        with store.connection() as db, transaction(db):
+            row = db.execute(
+                "SELECT * FROM app_sessions WHERE session_id=?", (session_id,)
+            ).fetchone()
+            if row is None:
+                raise KeyError("session")
+            session = Session.model_validate_json(row["body"])
+            cp = store.learning_checkpoint(db)
+            now = max(self.clock(), cp.effective_at_ms)
+            if now > session.horizon_at_ms:
+                db.execute(
+                    "UPDATE app_sessions SET status='expired',reason='session_expired' WHERE session_id=?",
+                    (session_id,),
+                )
+                return 204, None
+            if row["open_presentation_id"]:
+                p = db.execute(
+                    "SELECT ap.*,ps.status FROM app_presentations ap JOIN presentation_status ps USING(presentation_id) WHERE presentation_id=?",
+                    (row["open_presentation_id"],),
+                ).fetchone()
+                if p["status"] == "open":
+                    return 200, self._public(
+                        Exercise.model_validate_json(p["exercise"]),
+                        json.loads(p["snapshot"]),
+                        Selection.model_validate_json(p["selection"]),
+                    )
+                if p["status"] == "answered":
+                    return 409, {
+                        "code": "feedback_pending",
+                        "message": "Підтвердьте отримання зворотного зв’язку.",
+                    }
+                db.execute(
+                    "UPDATE app_sessions SET open_presentation_id=NULL WHERE session_id=?",
+                    (session_id,),
+                )
+            scope = SessionInput.model_validate_json(
+                db.execute(
+                    "SELECT body FROM records WHERE family='AppScope' AND record_id=?",
+                    (session_id,),
+                ).fetchone()[0]
+            )
+            entries = [
+                (i, e, m)
+                for i, e, m in self.inventory(db)
+                if (not scope.skills or i.target_skill in scope.skills)
+                and (not scope.topics or set(i.topics) & set(scope.topics))
+            ]
+            candidates, templates = self.ranked_candidates(entries, db, session_id)
+            scheduler = self.scheduler(store, db, candidates)
+            selection = scheduler.choose(session, cp, now)
+            db.execute(
+                "UPDATE app_sessions SET body=? WHERE session_id=?",
+                (encoded(selection.session), session_id),
+            )
+            decision = selection.decision
+            # Repeated stopped polling has the same deterministic decision identity.
+            prior_decision = db.execute(
+                "SELECT body FROM scheduler_decisions WHERE decision_id=?",
+                (decision.id,),
+            ).fetchone()
+            if prior_decision is None:
+                db.execute(
+                    "INSERT INTO scheduler_decisions VALUES (?,?)",
+                    (decision.id, encoded(decision)),
+                )
+            else:
+                require(
+                    prior_decision[0] == encoded(decision),
+                    "Conflicting scheduler decision identity",
+                )
+            if selection.action is None:
+                reason = (
+                    "budget_exhausted"
+                    if session.remaining_seconds <= 0
+                    else "no_eligible_item"
+                )
+                if not candidates and session.remaining_seconds > 0:
+                    job_id = digest(scope.model_dump(mode="json"))
+                    db.execute(
+                        "INSERT OR IGNORE INTO app_content_jobs VALUES (?,?,?,'queued','bank_empty')",
+                        (job_id, job_id, encoded(scope)),
+                    )
+                    db.execute(
+                        "UPDATE app_sessions SET reason='content_pending' WHERE session_id=?",
+                        (session_id,),
+                    )
+                    job = db.execute(
+                        "SELECT status,reason FROM app_content_jobs WHERE job_id=?",
+                        (job_id,),
+                    ).fetchone()
+                    return 202, {
+                        "code": "content_pending",
+                        "job_id": job_id,
+                        "job_status": job["status"],
+                        "reason": job["reason"],
+                        "message": "Готуємо перевірені вправи.",
+                    }
+                db.execute(
+                    "UPDATE app_sessions SET status='completed',reason=? WHERE session_id=?",
+                    (reason, session_id),
+                )
+                return 204, None
+            item, exercise, material = templates[selection.action.candidate.identity]
+            presentation = Presentation(
+                id=str(uuid4()),
+                item_id=item.item_id,
+                revision=item.revision,
+                presented_at_ms=now,
+                status="open",
+                scheduler_decision_id=decision.id,
+                model_revision=cp.model.state_revision,
+                expires_at_ms=session.horizon_at_ms,
+            )
+            # Resource choice IDs may be descriptive. Never reveal them or a fixed
+            # accepted-first ordering: issue random, persisted presentation aliases.
+            from secrets import SystemRandom
+
+            choice_map = {str(uuid4()): c.choice_id for c in exercise.choices}
+            by_id = {c.choice_id: c.text for c in exercise.choices}
+            choices = [
+                {"choice_id": alias, "text": by_id[internal]}
+                for alias, internal in choice_map.items()
+            ]
+            SystemRandom().shuffle(choices)
+            public = Exercise.model_validate(
+                {
+                    **exercise.model_dump(),
+                    "presentation_id": presentation.id,
+                    "expires_at_ms": session.horizon_at_ms,
+                    "estimated_seconds": selection.action.cost_seconds,
+                    "choices": choices,
+                }
+            )
+            prediction = snapshot(
+                cp, self.predictor, selection.action.candidate.unit_id, now
+            ).model_dump(mode="json")
+            prediction["skill_propensity"] = propensity(
+                next(s for s in cp.model.skills if s.skill == item.target_skill), now
+            )
+            db.execute(
+                "INSERT INTO presentations VALUES (?,?,?,?,?)",
+                (
+                    presentation.id,
+                    item.item_id,
+                    item.revision,
+                    decision.id,
+                    encoded(presentation),
+                ),
+            )
+            db.execute(
+                "INSERT INTO presentation_status VALUES (?,'open',NULL,NULL)",
+                (presentation.id,),
+            )
+            db.execute(
+                "INSERT INTO app_presentations VALUES (?,?,?,?,?,?,?)",
+                (
+                    presentation.id,
+                    session_id,
+                    encoded(public),
+                    encoded(selection),
+                    dump(prediction),
+                    digest(material.model_dump(mode="json")),
+                    dump(choice_map),
+                ),
+            )
+            db.execute(
+                "UPDATE app_sessions SET open_presentation_id=?,reason=NULL WHERE session_id=?",
+                (presentation.id, session_id),
+            )
+            return 200, self._public(public, prediction, selection)
+
+    def submit(self, request: AnswerInput, request_key: str):
+        request_hash = digest(request.model_dump(mode="json"))
+        store = self.store(submission=(request_hash, request))
+        with store.connection() as db:
+            prior = db.execute(
+                "SELECT payload_sha256,answer_id FROM app_requests WHERE request_key=?",
+                (request_key,),
+            ).fetchone()
+            if prior:
+                if prior[0] != request_hash:
+                    raise Conflict("Idempotency key reused with different content")
+                return store.result(prior[1])
+            row = db.execute(
+                "SELECT exercise,selection,choice_map FROM app_presentations WHERE presentation_id=?",
+                (request.presentation_id,),
+            ).fetchone()
+            if row is None:
+                raise KeyError("presentation")
+            exercise = Exercise.model_validate_json(row[0])
+            selection = Selection.model_validate_json(row[1])
+            choice_map = json.loads(row[2])
+            private_choice = None
+            if request.kind == "choice":
+                require(request.choice_id in choice_map, "Unknown presentation choice")
+                private_choice = choice_map[request.choice_id]
+                template_row = db.execute(
+                    "SELECT exercise FROM items WHERE item_id=? AND revision=?",
+                    (request.exercise_id, request.exercise_revision),
+                ).fetchone()
+                require(template_row is not None, "Unknown item revision")
+                template = Exercise.model_validate_json(template_row[0])
+                exercise = Exercise.model_validate(
+                    {**exercise.model_dump(), "choices": template.choices}
+                )
+            material_row = db.execute(
+                "SELECT body FROM app_materials WHERE item_id=? AND revision=?",
+                (request.exercise_id, request.exercise_revision),
+            ).fetchone()
+            require(material_row is not None, "Unknown item revision")
+            material = Material.model_validate_json(material_row[0])
+        now = self.clock()
+        require(
+            selection.started_at_ms <= request.submitted_at_ms <= now,
+            "Invalid answer clock",
+        )
+        require(
+            request.elapsed_ms + request.interruption_ms
+            <= now - selection.started_at_ms,
+            "Reported activity exceeds wall duration",
+        )
+        answer = LearnerAnswer(
+            answer_id=str(uuid4()),
+            presentation_id=request.presentation_id,
+            exercise_id=request.exercise_id,
+            exercise_revision=request.exercise_revision,
+            submitted_at_ms=request.submitted_at_ms,
+            kind=request.kind,
+            raw_text=request.raw_text,
+            choice_id=private_choice if request.kind == "choice" else request.choice_id,
+            elapsed_ms=request.elapsed_ms,
+            idempotency_key=request_key,
+            payload_sha256="0" * 64,
+        )
+        answer = LearnerAnswer.model_validate(
+            {**answer.model_dump(), "payload_sha256": payload_hash(answer)}
+        )
+        item = store.get_item(answer.exercise_id, answer.exercise_revision)
+        # Pure dictionary diagnosis is outside BEGIN IMMEDIATE.
+        diagnosis = diagnose(
+            item.answer_key,
+            answer,
+            material.lexicon(),
+            exercise=exercise,
+            rules=material.rules,
+            certificates={c.choice_id: c for c in material.certificates},
+        )
+        saved, _, _ = store.submit(
+            answer,
+            diagnosis,
+            expected_contract_hash=item.answer_key.contract_sha256,
+            model_policy_version=store.reducer.policy_version,
+            recorded_at_ms=now,
+        )
+        # A parallel duplicate must also match the supplementary timing payload.
+        with store.connection() as db:
+            persisted = db.execute(
+                "SELECT payload_sha256 FROM app_requests WHERE request_key=?",
+                (request_key,),
+            ).fetchone()
+            if persisted[0] != request_hash:
+                raise Conflict("Idempotency key reused with different content")
+        return store.result(saved.answer_id)
+
+    def acknowledge(self, answer_id, request: AckInput):
+        store = self.store(acknowledgement=request)
+        with store.connection() as db:
+            row = db.execute(
+                "SELECT selection FROM app_presentations ap JOIN answers a USING(presentation_id) WHERE answer_id=?",
+                (answer_id,),
+            ).fetchone()
+            if row is None:
+                raise KeyError("answer")
+            start = Selection.model_validate_json(row[0]).started_at_ms
+        now = self.clock()
+        require(start <= request.received_at_ms <= now, "Invalid feedback clock")
+        require(
+            request.elapsed_ms + request.interruption_ms <= now - start,
+            "Reported activity exceeds wall duration",
+        )
+        event = store.acknowledge_feedback(
+            answer_id, received_at_ms=request.received_at_ms, recorded_at_ms=now
+        )
+        return {
+            "answer_id": answer_id,
+            "feedback_acknowledged": True,
+            "event_sequence": event.sequence,
+        }
+
+    def flag(self, item_id, request):
+        store = self.store()
+        with store.connection() as db, transaction(db):
+            current = db.execute(
+                "SELECT revision,status FROM active_items WHERE item_id=?", (item_id,)
+            ).fetchone()
+            if (
+                current is None
+                or current["revision"] != request.revision
+                or current["status"] not in {"ready", "quarantined"}
+            ):
+                raise Conflict("Item revision is unavailable")
+            db.execute(
+                "UPDATE active_items SET status='quarantined' WHERE item_id=?",
+                (item_id,),
+            )
+            db.execute(
+                "INSERT INTO app_flags VALUES (?,?,?,?,?)",
+                (str(uuid4()), item_id, request.revision, request.reason, self.clock()),
+            )
+            db.execute(
+                "UPDATE presentation_status SET status='invalidated',closed_at_ms=? WHERE status='open' AND presentation_id IN (SELECT presentation_id FROM presentations WHERE item_id=? AND revision=?)",
+                (self.clock(), item_id, request.revision),
+            )
+            # An explicit bad-content report can revoke prior evidence. Preserve the
+            # full original chain and rebuild learning after every revocation.
+            if request.void_evidence:
+                events = db.execute(
+                    "SELECT e.body FROM events e WHERE json_extract(e.body,'$.item_id')=? AND json_extract(e.body,'$.item_revision')=? AND kind='answer_scored' AND NOT EXISTS(SELECT 1 FROM events v WHERE v.supersedes_event_id=e.event_id)",
+                    (item_id, request.revision),
+                ).fetchall()
+                from delearn.domain.contracts import LearningEvent
+
+                for row in events:
+                    scored = LearningEvent.model_validate_json(row[0])
+                    store._append(
+                        db,
+                        occurred_at_ms=self.clock(),
+                        recorded_at_ms=self.clock(),
+                        kind="evidence_voided",
+                        answer_id=scored.answer_id,
+                        diagnosis_id=scored.diagnosis_id,
+                        item_id=item_id,
+                        item_revision=request.revision,
+                        format=scored.format,
+                        atoms=[],
+                        exposure_unit_ids=[],
+                        supersedes_event_id=scored.event_id,
+                        model_policy_version=store.reducer.policy_version,
+                    )
+            cancelled = db.execute(
+                "SELECT s.session_id,ap.selection,r.body FROM app_sessions s JOIN app_presentations ap ON ap.presentation_id=s.open_presentation_id JOIN presentations p ON p.presentation_id=ap.presentation_id LEFT JOIN answers a ON a.presentation_id=p.presentation_id LEFT JOIN app_results r USING(answer_id) WHERE p.item_id=? AND p.revision=?",
+                (item_id, request.revision),
+            ).fetchall()
+            for row in cancelled:
+                selection = Selection.model_validate_json(row[1])
+                if row[2]:
+                    result = json.loads(row[2])
+                    completed = Scheduler(store.reducer, []).complete(
+                        selection.session,
+                        selection,
+                        ended_at_ms=max(
+                            self.clock(),
+                            selection.started_at_ms
+                            + result["elapsed_ms"]
+                            + result["interruption_ms"],
+                        ),
+                        actual_active_seconds=result["elapsed_ms"] / 1000,
+                        interrupted_seconds=result["interruption_ms"] / 1000,
+                    )
+                    db.execute(
+                        "UPDATE app_sessions SET body=? WHERE session_id=?",
+                        (encoded(completed), row[0]),
+                    )
+                db.execute(
+                    "UPDATE app_sessions SET open_presentation_id=NULL,reason='item_quarantined' WHERE session_id=?",
+                    (row[0],),
+                )
+        return {
+            "item_id": item_id,
+            "revision": request.revision,
+            "status": "quarantined",
+        }
+
+    def progress(self):
+        store = self.store()
+        with store.connection() as db:
+            cp = store.learning_checkpoint(db)
+        now = max(self.clock(), cp.effective_at_ms)
+        words = [
+            {
+                "unit_id": u.unit_id,
+                "lexeme": self.predictor.encodings[u.unit_id].unit.lemma,
+                "recall": self.predictor.probability(cp.model, u.unit_id, now),
+            }
+            for u in cp.model.units
+            if u.introduced
+        ]
+        skills = [
+            {
+                "id": s.skill,
+                "label": SKILL_LABELS[s.skill],
+                "mastery": propensity(s, now),
+                "ci": None,
+                "parameter_status": s.parameter_status,
+            }
+            for s in cp.model.skills
+        ]
+        return {
+            "skills": skills,
+            "words": words,
+            "words_due": sum(w["recall"] <= 0.9 for w in words),
+            "forecast": None,
+            "state_revision": cp.model.state_revision,
+            "pending_feedback_answer_ids": cp.model.pending_feedback_answer_ids,
+        }

@@ -75,6 +75,8 @@ def binary_events(reducer: Reducer, checkpoint: Checkpoint, item: Candidate, suc
         assessments = {}
         for constraint in key.tested_constraints:
             for feature in constraint.assessed_feature_names:
+                if feature == 'licensed_form':
+                    continue  # Form licensing is not an observed categorical morphology tag.
                 assessments.setdefault((constraint.skill, feature), []).append(constraint.constraint_id)
         for (skill, feature), ids in sorted(assessments.items()):
             atoms.append(EvidenceAtom(atom_id=digest([answer_id, skill, feature]), unit_id=item.unit_id,
