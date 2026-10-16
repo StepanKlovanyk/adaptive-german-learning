@@ -44,6 +44,26 @@ def test_forecast_matches_full_authenticated_branches(calibration, shared):
     assert len(reducer.forecast_half_lives) <= 8192
 
 
+def test_cached_format_scope_is_bounded_and_returns_unshared_lists():
+    from delearn.learning.policy import Scheduler
+    reducer, items = fixture(6)
+    scheduler = Scheduler(reducer, items)
+    checkpoint = initial(reducer.predictor)
+    for mask in range(1, 64):
+        scope = {item.unit_id for i, item in enumerate(items) if mask & (1 << i)}
+        chosen, reasons = scheduler._formats(checkpoint, None, DAY_MS, scope, 'type_form')
+        expected = sorted((c.unit_id, c.target_skill) for c in items if c.unit_id in scope)
+        assert [(c.unit_id, c.target_skill) for c in chosen] == expected
+        expected_reasons = [f'{c.item_id}:outside_scope' for c in items if c.unit_id not in scope]
+        assert reasons == expected_reasons
+        chosen.clear()
+        reasons.append('external-change')
+        again, same_reasons = scheduler._formats(checkpoint, None, DAY_MS, scope, 'type_form')
+        assert [(c.unit_id, c.target_skill) for c in again] == expected
+        assert same_reasons == expected_reasons
+        assert len(scheduler._format_cache) <= 32
+
+
 def test_internal_scheduler_records_match_fresh_strict_validation():
     from delearn.learning.policy import FeasibleAction, Scheduler, Session, Selection
     reducer, items = fixture(12, shared_lemmas=True)
