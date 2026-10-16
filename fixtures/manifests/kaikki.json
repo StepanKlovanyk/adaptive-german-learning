@@ -1,0 +1,25 @@
+{
+  "schema_version": "1.0",
+  "dataset": "kaikki",
+  "upstream_release": "Kaikki German extraction 2026-10-03; enwiktionary dump 2026-09-02; Wiktextract 1a05e46f9efbccda6a2b2f8e21b30a9c0c46513a; Wikitextprocessor e3d6d4edb77618f4d6680edc66e3f774bea59820",
+  "path": "data/raw/linguistics/kaikki",
+  "artifacts": [
+    {
+      "filename": "de-extract.jsonl.gz",
+      "url": "https://kaikki.org/dictionary/downloads/de/de-extract.jsonl.gz",
+      "bytes": 308579949,
+      "sha256": "2e66f18a093e94b29b04733d0222625695a3d5ed199e700059193895490dfb19",
+      "last_modified": "2026-10-03T08:28:52Z"
+    }
+  ],
+  "license_id": "CC-BY-SA-4.0 OR GFDL-1.2-or-later",
+  "license_url": "https://en.wiktionary.org/wiki/Wiktionary:Copyrights",
+  "license_evidence": "Wiktionary entry text is dual-licensed under CC BY-SA 4.0 and GFDL; Kaikki recommends citing Wiktextract and linking the relevant entry pages.",
+  "attribution_policy": "Attribute Wiktionary contributors, link the relevant English Wiktionary entry and Kaikki raw dataset, identify the normalized forms as modified data, and preserve a compatible share-alike license for any published adaptations. Local extraction only; do not commit raw or derived tables.",
+  "metadata": {
+    "source_url": "https://kaikki.org/dictionary/rawdata.html",
+    "language_code": "de",
+    "entry_url_template": "https://en.wiktionary.org/wiki/{word}#German",
+    "record_id_rule": "One-based JSONL line number, bound to the compressed artifact SHA-256."
+  }
+}

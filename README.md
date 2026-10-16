@@ -19,7 +19,7 @@ Commands run from the repository root. Downloaded data, environments, processed 
 
 ## Data acquisition and audit
 
-The checked-in manifests fix the source versions and checksums. Network access happens only in the explicit `resources freeze` command. The dataset DOI is resolved using the Dataverse API; the documented filename, release, size, MD5, license, and newly computed SHA-256 are checked. Existing cached bytes are reverified. Source files are never fetched during a benchmark or test.
+The checked-in manifests fix the source versions and checksums. Network access for raw research artifacts happens only in the explicit `resources freeze` command; `uv sync` also retrieves the locked runtime dependencies, including the pinned spaCy model. The dataset DOI is resolved using the Dataverse API; the documented filename, release, size, MD5, license, and newly computed SHA-256 are checked. Existing cached bytes are reverified. Source files are never fetched during a benchmark or test.
 
 ```powershell
 # Download through the DOI, or verify existing frozen local bytes.
@@ -48,6 +48,27 @@ uv run dlab verify storage --run storage
 The eight core families are `Exercise`, `AnswerKey`, `LearnerAnswer`, `Diagnosis`, `LearningEvent`, `ModelState`, `TaskBankItem`, and `LLMCallRecord`; supporting records are exported too. Public exercises cannot reach private key fields through their schema. Unknown properties are rejected. Immutable evidence and SQL uniqueness constraints protect answer submissions and feedback acknowledgements against duplicate requests.
 
 The migration command seals an immutable migration snapshot; use a new run ID for another execution. Verification leaves it unchanged and records separate handcrafted SQLite probes, including 100 concurrent duplicate submissions, direct SQL constraint checks, rollback, event hashes, and checkpoint replay. These are storage tests, not linguistic or learning-quality results. Runtime callers can use `delearn.storage.database.migrate()` and `Store` for a mutable local database. See [`docs/contracts.md`](docs/contracts.md) for identifier, clock, credit, revision, text-only endpoint, reservation, and model-projector boundaries. The evidence index does not invent a fitted learner model.
+
+## German linguistic resources
+
+The checksum-pinned resource recipes cover Kaikki/Wiktextract German, the German Tatoeba detail/CC0/German–Ukrainian exports, spaCy with `de_core_news_md` 3.8.0, and the local LanguageTool 6.6 server. Raw corpus and server artifacts are downloaded only by the explicit freeze command; `uv sync` installs the locked Python dependencies and model wheel. Downloaded files and extracted paradigms remain under ignored `data/`.
+
+```powershell
+uv run dlab resources freeze --only kaikki,tatoeba,spacy,languagetool --run language-resources
+uv run dlab linguistics build --run lexicon-raw
+uv run dlab verify resources --run lexicon-raw
+```
+
+The lexicon is a local SQLite database. It preserves raw tags, source line/form identifiers, artifact hashes, license/attribution metadata, article candidate sets, and all observed auxiliary candidates. Kaikki does not certify complete paradigms, so observed forms are marked partial and missing evidence unknown. Tatoeba sentence text is not indexed by this acquisition stage; any later reuse must join the CC0 IDs or retain author attribution, and exclude non-CC0 sentences without a recoverable author.
+
+LanguageTool runs as a local HTTP server and uses the standard-library HTTP client, not the GPL Python wrapper. Java 17 or newer must be available on `PATH`, in `LANGUAGETOOL_JAVA`, or passed with `--java`; `.env.example` documents the variable without a machine-specific value. Start the server in one terminal and run the HTTP smoke check in another:
+
+```powershell
+uv run dlab languagetool serve --java <path-to-java-executable> --port 8081
+uv run dlab languagetool smoke --base-url http://127.0.0.1:8081 --run languagetool-smoke
+```
+
+The smoke request explicitly sets `de-DE`. The pinned 6.6 ZIP is the last fixed-version standalone release; its published SHA-256 is checked before launch.
 
 ## Research contracts
 

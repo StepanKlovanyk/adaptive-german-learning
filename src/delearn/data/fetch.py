@@ -46,7 +46,7 @@ def import_file(source: Path, target: Path, metadata: dict, expected_sha256: str
 
 
 def freeze(run: Run, only: list[str], from_file: Path | None = None) -> None:
-    if len(set(only)) != len(only) or set(only) - {"duolingo", "hlr_reference", "apertium_tags"}:
+    if len(set(only)) != len(only) or set(only) - {"duolingo", "hlr_reference", "apertium_tags", "kaikki", "tatoeba", "spacy", "languagetool"}:
         raise ValueError("Unknown or duplicate resource selection")
     manifests = ROOT / "fixtures/manifests"
     if "duolingo" in only:
@@ -106,3 +106,7 @@ def freeze(run: Run, only: list[str], from_file: Path | None = None) -> None:
         source_manifest = ResourceManifest(dataset="hlr_reference", upstream_release=REFERENCE, downloaded_at=run.start, urls=[recipe["repository"]], sha256s=[recipe["files"][name]["sha256"] for name in REFERENCE_FILES], byte_sizes=[recipe["files"][name]["bytes"] for name in REFERENCE_FILES], license_id="MIT", license_text_hash=sha256(license_path), attribution_policy=recipe["attribution_policy"], parser_sha256=None, row_counts={}, filtering_counts_by_reason={}, schema_map_hash=None, provenance={"commit": REFERENCE, "recipe_sha256": sha256(manifests / "hlr_reference.json"), "file_order": list(REFERENCE_FILES), "redistribution": recipe["redistribution"]})
         save_json(run.path / "hlr_reference.resource.json", source_manifest.model_dump())
         run.log(f"hlr_reference: {REFERENCE}; MIT; unmodified source vendored with copyright notice")
+    linguistic = [name for name in only if name in {"kaikki", "tatoeba", "spacy", "languagetool"}]
+    if linguistic:
+        from delearn.linguistics.resources import freeze_resources
+        freeze_resources(run, linguistic)
