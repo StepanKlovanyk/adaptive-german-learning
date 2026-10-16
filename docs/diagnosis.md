@@ -35,7 +35,9 @@ from delearn.diagnosis.sqlite_lexicon import load_lexicon
 - `SlotLicense` records one jointly sourced expected construction tuple, lexical
   host, lookup competitors, SHA-256 of the exact masked context, and optional
   grammatical alternative cell IDs. A license cannot silently move to a sentence
-  with different arguments or semantics. Its ID
+  with different arguments or semantics. Grammatical alternatives must preserve
+  fixed, unassessed context features; a sourced compatible reading suffices even
+  when its surface also has other syncretic readings. Its ID
   is the constraint's auxiliary/government license, or otherwise its constraint
   ID. All known tuple fields bind every accepted variant. Auxiliary alternatives
   differing on the assessed auxiliary must be excluded, not combined fieldwise.
@@ -178,6 +180,11 @@ per-skill handcrafted-control counts and immutable inventories. Verification
 recomputes the result exactly. The reader does not pretend an unavailable
 synthetic or corpus benchmark has been evaluated. The regression suite supplies
 at least ten positive/negative and five unknown controls for every skill, with
+full authored sentence contexts for the balanced controls. Case tasks use
+accusative, dative or genitive government, never invented nominative government;
+passive controls use personal passive predicates. Additional algebraic fixtures
+isolate analysis-set invariants without claiming to be a linguistic corpus. The
+suite also includes
 additional ambiguity, alternative-spelling, incomplete-resource, malformed-form,
 normalization and certificate-invalidation cases. Passing them establishes
 implementation behavior, not independently measured precision or learning gains.

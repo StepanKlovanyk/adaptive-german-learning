@@ -17,7 +17,7 @@ from tests.unit.test_diagnosis_contracts import answer_for, public, reseal
 def test_context_license_cannot_move_to_different_arguments():
     key, lexicon, *_ = all_tasks()['perfekt_aux'][0]
     moved = reseal(key, canonical_sentence='Anderer Kontext: ' + key.canonical_sentence,
-                   gap_span={'start': 17, 'end': 17 + len(key.canonical_answer)})
+                   gap_span={'start': key.gap_span.start + 17, 'end': key.gap_span.end + 17})
     with pytest.raises(ValueError, match='context changed'):
         validate_key(moved, lexicon)
 
@@ -91,6 +91,21 @@ def test_feedback_replay_never_adds_second_dont_know_failure():
     assert checkpoint.units[0].last_exposure_at_ms == 200
     assert checkpoint.pending_feedback_answer_ids == []
     assert replay([scored, feedback]) == checkpoint
+
+
+def test_grammatical_alternative_requires_fixed_agreement_but_syncretism_is_existential():
+    key, lexicon, *_ = all_tasks()['passive_aux'][0]  # Ich werde bereits geimpft.
+    assert diagnose_text(key, 'bin', lexicon).grammaticality == 'valid'
+    assert diagnose_text(key, 'sind', lexicon).grammaticality == 'undetermined'
+    plural_key, plural_lexicon, *_ = all_tasks()['passive_aux'][3]  # Wir werden ...
+    assert diagnose_text(plural_key, 'sind', plural_lexicon).grammaticality == 'valid'
+    c = key.tested_constraints[0]
+    wrong_person = next(x for x in lexicon.cells(c.lookup_lemma_ids) if x.surface == 'bist')
+    license = lexicon.license(c).model_copy(update={'grammatical_alternative_cell_ids': [wrong_person.cell_id]})
+    changed = FrozenLexicon(lexicon.cells(c.lookup_lemma_ids), lexicon.manifest_sha256,
+                            licenses=[license], enumeration=lexicon._enumeration)
+    with pytest.raises(ValueError, match='fixed context'):
+        validate_key(key, changed)
 
 
 def test_public_mask_mismatch_is_invalid_not_a_learner_failure():

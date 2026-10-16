@@ -59,16 +59,25 @@ def task(cells, expected_ids, c, *, complete=True, alternatives=(), sentence='{g
 def article_tasks(skill):
     cells = article_cells()
     singular = [x for x in cells if x.morph.number == 'Sing']
+    selected = singular if skill == 'noun_gender' else (
+        [x for case in ('Acc', 'Gen', 'Dat') for x in singular if x.morph.case == case]
+        + [x for case in ('Acc', 'Dat', 'Gen') for x in cells if x.morph.number == 'Plur' and x.morph.case == case])
     cases = []
-    for index, expected in enumerate(singular):
+    for index, expected in enumerate(selected):
+        host = 'Leute' if expected.morph.number == 'Plur' else {'Masc': 'Mann', 'Neut': 'Kind', 'Fem': 'Frau'}[expected.morph.gender]
+        noun = {'Mann': 'Mannes', 'Kind': 'Kindes'}.get(host, host) if expected.morph.case == 'Gen' else 'Leuten' if host == 'Leute' and expected.morph.case == 'Dat' else host
+        sentence = {'Nom': 'Hier wartet {gap} ' + noun + '.',
+                    'Acc': 'Das Geschenk ist für {gap} ' + noun + '.',
+                    'Dat': 'Ich spreche mit {gap} ' + noun + '.',
+                    'Gen': 'Angesichts {gap} ' + noun + ' ändert sie ihre Meinung.'}[expected.morph.case]
         # Gender tests use case and number as independent hard facts. Case tests
         # use noun gender and number, never the requested case as a hard filter.
         names = ['gender'] if skill == 'noun_gender' else ['case']
-        hard = Morph(pos='DET', number='Sing', case=expected.morph.case if skill == 'noun_gender' else None,
+        hard = Morph(pos='DET', number=expected.morph.number, case=expected.morph.case if skill == 'noun_gender' else None,
                      gender=expected.morph.gender if skill == 'prep_case' else None)
         c = Constraint(constraint_id=skill + '-' + str(index), skill=skill,
                        kind='noun_gender' if skill == 'noun_gender' else 'governed_case',
-                       target_lemma_id='de:NOUN:Testwort', lookup_lemma_ids=[ARTICLE_LEMMA_ID],
+                       target_lemma_id='de:NOUN:' + host, lookup_lemma_ids=[ARTICLE_LEMMA_ID],
                        assessed_feature_names=names, expected_cells=[expected.cell_id], expected_morph=expected.morph,
                        fixed_context_spans=[], construction='nominal' if skill == 'noun_gender' else 'prepositional',
                        government_rule_id='fixed-government' if skill == 'prep_case' else None,
@@ -84,7 +93,9 @@ def article_tasks(skill):
             wrong = 'die' if expected.surface == 'der' else 'der'
         if skill == 'prep_case' and expected.morph.gender == 'Neut' and expected.surface == 'dem':
             wrong = 'das'
-        cases.append((*task(cells, [expected.cell_id], c), expected.surface, wrong))
+        if expected.morph.number == 'Plur':
+            wrong = 'den' if expected.morph.case == 'Acc' else 'die'
+        cases.append((*task(cells, [expected.cell_id], c, sentence=sentence), expected.surface, wrong))
     return cases
 
 
@@ -112,7 +123,9 @@ def verb_tasks(skill):
                                assessed_feature_names=['person', 'number', 'tense', 'verb_form', 'licensed_form'],
                                expected_cells=[expected.cell_id], expected_morph=expected.morph, fixed_context_spans=[],
                                construction='present' if skill == 'praesens_form' else 'preterite', evidence_sources=[SOURCE])
-                tasks.append((*task(cells, [expected.cell_id], c), expected.surface, wrong))
+                subject = ('Ich', 'Du', 'Das Kind', 'Wir', 'Ihr', 'Die Kinder')[i]
+                sentence = subject + ' {gap} ' + ('heute' if skill == 'praesens_form' else 'damals') + ' zur Schule.'
+                tasks.append((*task(cells, [expected.cell_id], c, sentence=sentence), expected.surface, wrong))
     elif skill == 'partizip_ii':
         for lemma, participle in PARTICIPLES:
             lemma_id = 'de:VERB:' + lemma
@@ -122,12 +135,20 @@ def verb_tasks(skill):
                            lookup_lemma_ids=[lemma_id], assessed_feature_names=['verb_form', 'licensed_form'],
                            expected_cells=[expected.cell_id], expected_morph=expected.morph, fixed_context_spans=[],
                            construction='perfect', evidence_sources=[SOURCE])
-            tasks.append((*task([expected, infinitive], [expected.cell_id], c), participle, lemma))
+            sentence = {
+                'machen': 'Ich habe es {gap}.', 'arbeiten': 'Ich habe gestern {gap}.',
+                'lernen': 'Ich habe gestern {gap}.', 'kaufen': 'Ich habe ein Buch {gap}.',
+                'spielen': 'Ich habe Fußball {gap}.', 'sagen': 'Ich habe es {gap}.',
+                'fragen': 'Ich habe die Lehrerin {gap}.', 'suchen': 'Ich habe den Schlüssel {gap}.',
+                'wohnen': 'Ich habe früher hier {gap}.', 'öffnen': 'Ich habe die Tür {gap}.',
+                'gehen': 'Ich bin zur Schule {gap}.', 'fahren': 'Ich bin nach Berlin {gap}.',
+            }[lemma]
+            tasks.append((*task([expected, infinitive], [expected.cell_id], c, sentence=sentence), participle, lemma))
     else:
         cells = [cell('de:AUX:' + aux, surface, Morph(pos='AUX', auxiliary=aux, person=person, number=number,
                                                     tense='Pres', mood='Ind', verb_form='Fin'), str(i))
                  for aux, forms in AUX.items() for i, ((person, number), surface) in enumerate(zip(PERSONS, forms))]
-        for host in ('gehen', 'arbeiten'):
+        for host in (('gehen', 'arbeiten') if skill == 'perfekt_aux' else ('impfen', 'prüfen')):
             for i in range(6):
                 aux = 'werden' if skill == 'passive_aux' else 'sein' if host == 'gehen' else 'haben'
                 expected = next(x for x in cells if x.lemma_id == 'de:AUX:' + aux and x.cell_id.endswith(':' + str(i)))
@@ -138,8 +159,12 @@ def verb_tasks(skill):
                                assessed_feature_names=['auxiliary'], expected_cells=[expected.cell_id], expected_morph=expected.morph,
                                fixed_context_spans=[], construction='perfect' if skill == 'perfekt_aux' else 'process_passive',
                                auxiliary_license_id='contextual-aux-' + host + str(i), evidence_sources=[SOURCE])
-                alternatives = [x.cell_id for x in cells if x.lemma_id == 'de:AUX:sein'] if skill == 'passive_aux' else []
-                tasks.append((*task(cells, [expected.cell_id], c, alternatives=alternatives), expected.surface, AUX[wrong_aux][i]))
+                alternatives = [x.cell_id for x in cells if x.lemma_id == 'de:AUX:sein'
+                                and x.morph.person == expected.morph.person and x.morph.number == expected.morph.number] if skill == 'passive_aux' else []
+                subject = ('Ich', 'Du', 'Das Kind', 'Wir', 'Ihr', 'Die Kinder')[i]
+                ending = 'zur Schule gegangen.' if host == 'gehen' else 'gestern gearbeitet.' if host == 'arbeiten' else 'bereits geimpft.' if host == 'impfen' else 'bereits geprüft.'
+                sentence = subject + ' {gap} ' + ending
+                tasks.append((*task(cells, [expected.cell_id], c, alternatives=alternatives, sentence=sentence), expected.surface, AUX[wrong_aux][i]))
     return tasks
 
 

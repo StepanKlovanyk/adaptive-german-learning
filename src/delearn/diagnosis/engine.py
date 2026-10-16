@@ -62,7 +62,12 @@ def validate_key(key: AnswerKey, lexicon: FrozenLexicon) -> None:
     check_collisions(key.accepted_answers, key.normalization_policy)
     expected_ids = set()
     for c in key.tested_constraints:
-        lexicon.license(c, digest(key.masked_sentence()))
+        license = lexicon.license(c, digest(key.masked_sentence()))
+        for cid in license.grammatical_alternative_cell_ids:
+            alternative = lexicon.cell(cid)
+            require(alternative.lemma_id in c.lookup_lemma_ids and bool(alternative.sources), 'Unsourced grammatical alternative')
+            require(all(getattr(alternative.morph, name) == value for name, value in c.expected_morph.model_dump().items()
+                        if name not in c.assessed_feature_names and value is not None), 'Grammatical alternative violates fixed context')
         expected_ids.update(c.expected_cells)
         for cid in c.expected_cells:
             require(compare(lexicon.cell(cid), c)[1], 'Expected cell lacks joint construction license')
@@ -151,7 +156,7 @@ def diagnose_text(key: AnswerKey, raw: str, lexicon: FrozenLexicon, *,
                 certain_skills=[c.skill], violated_assessment_names=sorted(local)))
         # Only a sourced contextual alternative certifies valid-other-construction.
         alternatives = set.intersection(*(set(lexicon.license(c).grammatical_alternative_cell_ids) for c in constraints))
-        grammar = 'valid' if cells and all(cell.cell_id in alternatives for cell in cells) else 'undetermined'
+        grammar = 'valid' if any(cell.cell_id in alternatives for cell in cells) else 'undetermined'
         return Diagnosis(**{**base, 'outcome': 'incorrect', 'task_compatibility': 'incompatible',
                             'grammaticality': grammar, 'violations': violations, 'evidence_kind': 'dictionary',
                             'unit_scoreable': True, 'skill_scoreable': True,
