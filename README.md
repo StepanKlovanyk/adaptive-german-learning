@@ -70,6 +70,29 @@ uv run dlab languagetool smoke --base-url http://127.0.0.1:8081 --run languageto
 
 The smoke request explicitly sets `de-DE`. The pinned 6.6 ZIP is the last fixed-version standalone release; its published SHA-256 is checked before launch.
 
+## Independent evaluation data
+
+Offline evaluator-only builders create seven-family synthetic pairs and MERLIN
+TH1 broad-group pairs without invoking the methods under test. Generated data
+and labels remain ignored under `runs/data/`. See
+[`docs/evaluation-data.md`](docs/evaluation-data.md) for source versions, exact
+construction/split rules, blind inputs, the two validity axes, limitations and
+review obligations.
+
+```powershell
+uv run dlab eval-data build-synthetic --tatoeba $env:TATOEBA_FILE --kaikki $env:KAIKKI_FILE --output runs/data/synthetic-v1
+uv run dlab eval-data build-merlin --relannis $env:MERLIN_RELANNIS_FILE --metadata $env:MERLIN_METADATA_FILE --text-archive $env:MERLIN_TEXT_FILE --kaikki $env:KAIKKI_FILE --output runs/data/merlin-v1
+uv run dlab eval-data seal --data runs/data/synthetic-v1
+uv run dlab eval-data seal --data runs/data/merlin-v1
+uv run dlab eval-data verify --data runs/data/synthetic-v1
+uv run dlab eval-data verify --data runs/data/merlin-v1
+```
+
+Set each input variable to its local raw file. Existing output directories are
+refused. A seal authenticates artifact integrity, not independent approval of
+linguistic gold; samples and the ten-text MERLIN schema review remain explicit
+reviewer gates. Low-support families are reported, never padded to targets.
+
 ## Research contracts
 
 - [`experiments/e1/protocol.json`](experiments/e1/protocol.json): model matrix, loss, user split, selection grid, bootstrap, checks, and frozen decision rule.
