@@ -300,7 +300,10 @@ by the configured endpoint, not silently ignored. JSON-object mode does **not**
 guarantee the task schema: the same strict local validation and one-repair limit
 remain in force. The complete parameter set is recorded in evaluation attempts.
 Absent options preserve legacy request payloads. Reasoning/output bounds and
-provider support must be verified before freezing a new route version.
+provider support must be verified before freezing a new route version. Primary
+references are the provider's [thinking-mode guide](https://api-docs.deepseek.com/guides/thinking_mode),
+[JSON-output guide](https://api-docs.deepseek.com/guides/json_mode), and
+[chat-completion request schema](https://api-docs.deepseek.com/api/create-chat-completion).
 
 LanguageTool runs as a separate official local Java HTTP service, not as an app
 library or a hosted fallback. Set `languagetool_url` in the E3 configuration and
@@ -338,7 +341,7 @@ requires Java 17 or newer. The measured setup reused an existing Temurin
 extract outside the checkout and set `LT_HOME` to the directory containing
 `languagetool-server.jar`. Verify the ZIP hash before extraction.
 
-Create a server properties file outside the checkout:
+Create a server properties file outside the checkout and set `LT_CONFIG` to it:
 
 ```properties
 maxCheckThreads=4
@@ -365,6 +368,37 @@ This policy blocks observed grammar, spelling and casing categories, explicitly
 nonblocks style, typography and recommended spelling variants, and abstains on
 unclassified categories. It is a development engineering choice, not a claim
 that every blocked match is correct or that every admitted sentence is grammatical.
+
+The actual local endpoint returned all 1,202 synthetic and 28 MERLIN development
+responses without technical errors. Three policies were compared by authenticated
+saved-response replay; no gold was passed to LT and no new LLM call was made.
+Task-axis development results (original full split, not conditional arrivals):
+
+| Blocking categories | Synthetic error detection / 601 | Synthetic clean rejected / 601 | MERLIN error detection / 14 | MERLIN clean rejected / 14 |
+|---|---:|---:|---:|---:|
+| Grammar | 233 | 3 | 6 | 0 |
+| Grammar + spelling | 435 | 13 | 9 | 0 |
+| Grammar + spelling + casing (frozen) | 435 | 17 | 9 | 0 |
+
+The freeze retains casing checks for whole-sentence orthographic correctness;
+it is not the policy that maximizes this slot-only development score. The four
+additional clean-slot rejections are retained, not relabeled away. Frozen task
+error-detection recall is 0.723794 on synthetic and 0.642857 on MERLIN. Conditional
+5,000-cluster bootstrap 95% intervals are [0.688114, 0.759077] and
+[0.357143, 0.857143], respectively; they are post-development engineering intervals.
+On the grammaticality axis the supplied synthetic construction-certified invalid
+stratum has 383/501 detections; MERLIN source-annotated errors have 9/14. There
+are no independently known-valid grammar cases in the primary population, so
+its false-rejection ratio is undefined. Corpus-silver clean cases are unknown
+there; these counts cannot certify linguistic precision or safe admission.
+
+The E3 integration was also rerun with these actual saved LT responses and the
+existing **constant-abstention LLM judge fixture**, not a live judge. Synthetic
+normal mode admitted 58 valid-slot / 0 invalid-slot inputs after LT (61/0 before
+LT); the shadow cumulative analyzer-plus-LT profile admitted 340/0 (347/70 before
+LT). MERLIN remained 2/0 normal and 7/0 shadow. Final admissions remained zero
+because of the judge fixture. Replay latency is not real server latency; no
+real-LT end-to-end linguistic certification is implied.
 
 ## Measured development pilot: engineering finding
 
@@ -442,3 +476,23 @@ a grammatical alternative, or an enumerated inventory. They explain an abstentio
 without licensing answer capitalization or proving a negative diagnosis. Existing
 exact lookups and approved explicit aliases retain their behavior. Old version-1
 durable records remain readable under the same strict scoring-axis validation.
+
+Fresh offline development runs and independent recomputation show zero changed
+grading decisions: synthetic macro-F1 remains 0.3352793995 (820/1202 exact),
+MERLIN 0.3333333333 (15/28 exact). One MERLIN capitalization case now records 11
+source-backed lexical candidates rather than none, while still abstaining. No
+resource completeness certificate, key, gold label or assessed feature was
+changed to manufacture a score gain.
+
+### Rebuilt development data
+
+Reported counts identify these saved runs, not application invariants. Projection
+commands require explicit panel/repeat counts (including explicit MERLIN counts
+when supplied); selectors and scorers derive realized populations from manifests.
+After an accepted builder correction is integrated, use fresh output directories:
+mechanically export split-scoped gold, rebuild resources from the new development
+inputs, rerun offline E2 and the local-LT development study, verify/audit outputs,
+and record any new method/policy freeze before testing. Old captures and selection
+artifacts must not be replayed across a changed input/source identity. Held-out
+access still requires independent acceptance and explicit authorization. No
+history rewrite or rebuild is triggered by these commands automatically.
