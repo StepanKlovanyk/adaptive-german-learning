@@ -201,10 +201,27 @@ become an unverified assertion that every text is an independent writer.
 Raw verb repairs are checked before pure-group scoring. A simultaneous case
 change or unsupported stem/spelling repair is excluded as
 `composite_or_unsupported_raw_verb_repair`, even with a source agreement label.
-Same-paradigm finite cells and source-stem/ending changes are supported; unlisted
-participle changes require an explicit affix transformation. No silent casefold
-or spelling correction of the learner input is allowed. This deliberately loses
-some otherwise genuine forms when decomposition cannot be certified.
+Same-paradigm finite cells and source-stem/ending changes are supported, including
+an **empty ending**: `man brauch -> braucht`, `er kauf -> kauft`, and `du bis -> bist`
+are not composite merely because the raw form is absent from the finite cells.
+New bare-stem admission requires an actual `sb` controller of the target predicate,
+with the person/number licensed by its dictionary cell. First-person present
+final-e apocope (`ich kauf -> kaufe`, `ich freu -> freue`) remains a separate
+register exclusion. A second-person imperative cannot block agreement gold when
+the predicate has an explicitly bound first/third-person subject; agreeing
+indicative/subjunctive alternatives and second-person imperative ambiguity remain
+excluded.
+
+Finite stem allomorphs come only from the same lexical paradigm and lemma, so
+`woll -> will` and `müss -> muss` are finite inflection errors, not arbitrary
+vowel/spelling normalization. The source inventory additionally retains active
+indicative pronoun-wrapped table cells such as `wir sind`, with raw cell and line
+references. These source-only witnesses do not expand target keys, synthetic
+finite-clause evidence or the synthetic alternative-reading index. Used learner
+finite witnesses are included in MERLIN certificates. Unlisted participle
+changes still require an explicit affix transformation. No silent casefold or
+spelling correction of the learner input is allowed. Unsupported decompositions
+remain excluded rather than being forced into an inflection family.
 
 Changed TH1 anchors are grouped by phrase-governor repair edges, not token
 proximity. Nominal ending changes share a head; nested genitives remain separate.

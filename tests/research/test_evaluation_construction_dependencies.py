@@ -78,6 +78,71 @@ def test_composite_raw_word_is_not_a_pure_finite_repair(original, key, host, cel
     assert merlin.composite_verb_edit(original, key, host, 'Fin', verbs)
 
 
+@pytest.mark.parametrize(('host', 'original', 'key', 'sentence', 'pronoun', 'person'), [
+    ('brauchen', 'brauch', 'braucht', 'Man braucht Hilfe.', 'er', 3),
+    ('kaufen', 'kauf', 'kauft', 'Er kauft Brot.', 'er', 3),
+    ('sein', 'bis', 'bist', 'Du bist hier.', 'du', 2),
+    ('wollen', 'woll', 'will', 'Ich will kommen.', 'ich', 1),
+    ('müssen', 'müss', 'muss', 'Ich muss gehen.', 'ich', 1),
+])
+def test_bare_finite_stems_are_agreement_not_composite(sources, host, original, key, sentence, pronoun, person):
+    forms = [{'form': key, 'tags': ['present'], 'pronouns': [pronoun]}]
+    if host in {'brauchen', 'kaufen'}:
+        forms.append({'form': original + '!', 'tags': ['imperative', 'singular'], 'pronouns': ['du']})
+    append_entries(sources[1], [{'word': host, 'pos': 'verb', 'forms': forms}])
+    nouns, verbs, _ = synthetic.load_lexicon(sources[1], all_verbs=True)
+    assert merlin.finite_decompositions(original, host, verbs) == {''}
+    assert not merlin.composite_verb_edit(original, key, host, 'Fin', verbs)
+    mapped = merlin.map_edit({'ann': {'EA_category': 'G_Agr'}}, original, key, sentence, verbs, nouns, sentence.index(key))
+    assert mapped is not None and mapped[0] == 'verb_form'
+    assert (mapped[2].person, mapped[2].number) == (person, 'Sing')
+
+
+def test_bare_stem_admission_still_needs_bound_subject_and_excludes_apocope(sources):
+    append_entries(sources[1], [{'word': 'kaufen', 'pos': 'verb', 'forms': [
+        {'form': 'kaufe', 'tags': ['present'], 'pronouns': ['ich']},
+        {'form': 'kauft', 'tags': ['present'], 'pronouns': ['er']}]}])
+    nouns, verbs, _ = synthetic.load_lexicon(sources[1], all_verbs=True)
+    event = {'ann': {'EA_category': 'G_Agr'}}
+    assert merlin.map_edit(event, 'kauf', 'kaufe', 'Ich kaufe Brot.', verbs, nouns, 4) is None
+    assert merlin.register_variant('kauf', 'kaufe', verbs, 'Ich kaufe Brot.', 4)
+    # A mention of man is not the controller of an impersonal finite predicate.
+    assert merlin.map_edit(event, 'kauf', 'kauft', 'Mit man kauft es sich gut.', verbs, nouns, 8) is None
+    assert merlin.composite_verb_edit('kaff', 'kauft', 'kaufen', 'Fin', verbs)
+
+
+def test_bound_first_person_does_not_license_second_person_command(sources):
+    append_entries(sources[1], [{'word': 'beginnen', 'pos': 'verb', 'forms': [
+        {'form': 'beginne', 'tags': ['present'], 'pronouns': ['ich']},
+        {'form': 'beginnt', 'tags': ['present'], 'pronouns': ['ihr', 'er']},
+        {'form': 'beginnt!', 'tags': ['imperative', 'plural'], 'pronouns': ['ihr']}]}])
+    nouns, verbs, _ = synthetic.load_lexicon(sources[1], all_verbs=True)
+    mapped = merlin.map_edit({'ann': {'EA_category': 'G_Agr'}}, 'beginnt', 'beginne', 'Ich beginne bald.', verbs, nouns, 4)
+    assert mapped is not None and mapped[2].person == 1
+
+
+def test_wrapped_finite_cells_license_source_without_expanding_keys(sources):
+    append_entries(sources[1], [{'word': 'sein', 'pos': 'verb', 'forms': [
+        {'form': 'ist', 'tags': ['present'], 'pronouns': ['er']},
+        {'form': 'wir sind', 'tags': ['active', 'indicative', 'present', 'plural', 'first-person'], 'source': 'Flexion:sein'},
+        {'form': 'wir seien', 'tags': ['active', 'subjunctive-i', 'present', 'plural', 'first-person']}]}])
+    nouns, verbs, _ = synthetic.load_lexicon(sources[1], all_verbs=True)
+    cells = verbs['sein']['source_finite_cells']
+    assert [c['surface'] for c in cells] == ['sind']
+    assert cells[0]['raw']['form'] == 'wir sind' and cells[0]['ref'].startswith('kaikki:')
+    assert 'sind' not in merlin.target_index(verbs)[0]
+    assert 'sind' not in nouns.verb_readings and 'sind' not in nouns.finite_surfaces
+    assert not merlin.composite_verb_edit('sind', 'ist', 'sein', 'Fin', verbs)
+    mapped = merlin.map_edit({'ann': {'EA_category': 'G_Agr'}}, 'sind', 'ist', 'Man ist hier.', verbs, nouns, 4)
+    assert mapped is not None and mapped[2].person == 3
+
+
+@pytest.mark.parametrize(('host', 'raw', 'key'), [('wollen', 'wöl', 'will'), ('müssen', 'müs', 'muss')])
+def test_modal_stem_license_does_not_normalize_arbitrary_spelling(host, raw, key):
+    verbs = {host: {'surfaces': {key}, 'cells': [{'surface': key, 'pronouns': ['ich']}]}}
+    assert merlin.composite_verb_edit(raw, key, host, 'Fin', verbs)
+
+
 def test_nested_nominals_and_equal_case_prepositions_are_independent():
     raw = 'Interesse an die Arbeit der Computers.'
     nodes = [anchor(raw, 'die', 'der', 'article'), anchor(raw, 'Computers', 'Computer', 'noun')]
@@ -123,6 +188,14 @@ def test_real_frozen_records_and_rebuilt_dispositions():
         assert all(x['lemma_id'].endswith(':' + host) for x in errors if x['source_record_id'] == source and x['expected_form']['pos'] == 'VERB')
     rebuilt = list(common.rows(new / 'merlin-final/gold/labels.jsonl'))
     assert not any(x['source_record_id'] in {'1091_0000148:349067', '1071_0024841:86184'} for x in rebuilt)
+    assert {'1031_0002083:88994', '1071_0248350:367787', '1031_0003224:432342',
+            '1031_0003309:262714', '1031_0003366:243417', '1091_0000256:476466',
+            '1071_0248323:371556'} <= {x['source_record_id'] for x in rebuilt}
+    decisions = {e['text_id'] + ':' + e['diff_id']: e for e in common.rows(new / 'merlin-final/extraction_ledger.jsonl')}
+    for source in ('1023_0109649:317849', '1071_0248311:429161', '1071_0248323:371556', '1031_0003309:262714'):
+        assert 'composite' not in (decisions[source]['reason'] or '')
+    assert decisions['1023_0109649:317849']['reason'] == 'participle_construction_or_annotation_scope_unresolved'
+    assert decisions['1071_0248311:429161']['reason'] == 'dependent_repair_cluster_outside_single_slot_scope'
     assert all(x['grammaticality'] == 'unknown' for x in rebuilt if x['variant'] == 'clean')
     assert {'1023_0103841:58907', '1023_0103841:58911'} <= {x['source_record_id'] for x in rebuilt}
     rebuilt_complete = list(common.rows(new / 'merlin-final/schema_review_ten_texts.jsonl'))

@@ -31,6 +31,7 @@ AUX_FORMS = {'haben': {'ich': 'habe', 'du': 'hast', 'er': 'hat', 'sie': 'hat', '
 
 def load_lexicon(path: Path, *, all_verbs: bool = False):
     nouns, verbs = defaultdict(list), defaultdict(list)
+    source_pronouns = {pr for pr, _, _ in SUBJECTS.values()}
     determiners = []
     global_verb_surfaces = set()
     all_noun_readings = defaultdict(list)
@@ -57,13 +58,18 @@ def load_lexicon(path: Path, *, all_verbs: bool = False):
                 global_verb_surfaces.update(c['form'] for c in r.get('forms', []) if isinstance(c.get('form'), str) and c['form'].isalpha())
             if pos != 'noun' and not (pos == 'verb' and (all_verbs or word in VERBS or particle_entry)) and not (word == 'ein' and pos == 'det'):
                 continue
-            refs, readings = [], []
+            refs, readings, source_finite_cells = [], [], []
             line_hash = hashlib.sha256(line.rstrip('\r\n').encode('utf-8')).hexdigest()
             for index, form in enumerate(r.get('forms') or []):
                 tags = form.get('tags', [])
                 surface = form.get('form', '').rstrip('!')
                 particle = None
                 pieces = surface.split()
+                # Full tables also encode active indicative cells as "wir sind"
+                # without a pronouns field. Retain source-only evidence without
+                # expanding target keys or the synthetic alternative index.
+                if pos == 'verb' and len(pieces) == 2 and pieces[0].lower() in source_pronouns and pieces[1].isalpha() and {'active', 'indicative'} <= set(tags) and {'present', 'past'} & set(tags) and not {'subjunctive-i', 'subjunctive-ii', 'processual-passive', 'statal-passive', 'perfect', 'pluperfect', 'infinitive'} & set(tags):
+                    source_finite_cells.append({'surface': pieces[1], 'tags': tags, 'pronouns': [pieces[0].lower()], 'article': None, 'ref': f'kaikki:{line_id}:{index}', 'line_hash': line_hash, 'raw': form, 'particle': None})
                 if pos == 'verb' and len(pieces) == 2 and pieces[0].isalpha() and pieces[1].isalpha() and (form.get('pronouns') or 'imperative' in tags):
                     surface, particle = pieces
                 if not re.fullmatch(r'[^\W\d_]+', surface, re.UNICODE):
@@ -85,7 +91,7 @@ def load_lexicon(path: Path, *, all_verbs: bool = False):
                 determiners.extend(refs)
                 continue
             passive_cells = [{'surface': c['form'], 'tags': c.get('tags', []), 'pronouns': [], 'article': None, 'ref': f'kaikki:{line_id}:{i}', 'line_hash': line_hash, 'raw': c} for i, c in enumerate(r.get('forms', [])) if {'processual-passive', 'infinitive', 'present'} <= set(c.get('tags', [])) and 'extended' not in c.get('tags', [])]
-            entry = {'lemma': word, 'tags': r.get('tags', []), 'cells': refs, 'readings': readings, 'process_passive': bool(passive_cells), 'passive_cells': passive_cells}
+            entry = {'lemma': word, 'tags': r.get('tags', []), 'cells': refs, 'readings': readings, 'source_finite_cells': source_finite_cells, 'process_passive': bool(passive_cells), 'passive_cells': passive_cells}
             (nouns if pos == 'noun' else verbs)[word].append(entry)
     noun_index = NounIndex()
     noun_index.readings = all_noun_readings
@@ -109,7 +115,7 @@ def load_lexicon(path: Path, *, all_verbs: bool = False):
     verb_index = {}
     for lemma, entries in verbs.items():
         cells = [c for e in entries for c in e['cells']]
-        verb_index[lemma] = {'cells': cells, 'readings': [c for e in entries for c in e['readings']], 'adjective_surfaces': adjective_surfaces, 'global_surfaces': global_verb_surfaces, 'surfaces': {c['surface'] for c in cells}, 'process_passive': any(e['process_passive'] for e in entries), 'passive_cells': [c for e in entries for c in e['passive_cells']], 'aux': {c['surface'] for c in cells if 'auxiliary' in c['tags'] and 'perfect' in c['tags'] and c['surface'] in {'haben', 'sein'}}}
+        verb_index[lemma] = {'cells': cells, 'source_finite_cells': [c for e in entries for c in e['source_finite_cells']], 'readings': [c for e in entries for c in e['readings']], 'adjective_surfaces': adjective_surfaces, 'global_surfaces': global_verb_surfaces, 'surfaces': {c['surface'] for c in cells}, 'process_passive': any(e['process_passive'] for e in entries), 'passive_cells': [c for e in entries for c in e['passive_cells']], 'aux': {c['surface'] for c in cells if 'auxiliary' in c['tags'] and 'perfect' in c['tags'] and c['surface'] in {'haben', 'sein'}}}
     return noun_index, verb_index, determiners
 
 

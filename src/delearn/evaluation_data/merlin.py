@@ -263,8 +263,20 @@ def map_edit(event, original: str, key: str, sentence: str, verbs, nouns, key_st
             if cat == 'G_Verb_compl' and form != 'Part':
                 return None
             host = matches[0][0]
-            if form == 'Fin' and alternate_verb_reading(verbs[host], original, next(pr for pr, p, n in SUBJECTS.values() if (p, n) == (person, number)), main_clause=True, observed=nouns.verb_readings.get(original)):
-                return None
+            if form == 'Fin':
+                controllers = [t for t in doc if t.head == key_token and t.dep_ == 'sb' and t.text.lower() in subject_map]
+                bound_subject = len(controllers) == 1 and subject_map[controllers[0].text.lower()] == (person, number)
+                if not listed_verb_surface(original, verbs[host]) and finite_decompositions(original, host, verbs) == {''} and not bound_subject:
+                    # Missing endings need a real target-clause controller,
+                    # not merely a pronoun in the punctuation window.
+                    return None
+                readings = nouns.verb_readings.get(original)
+                if bound_subject and person != 2:
+                    # A second-person command is not an alternative reading
+                    # of a finite predicate with explicit ich/er/man/wir.
+                    readings = [c for c in readings if 'imperative' not in c['tags']] if readings is not None else [c for c in verbs[host].get('readings', verbs[host]['cells']) if 'imperative' not in c['tags']]
+                if alternate_verb_reading(verbs[host], original, next(pr for pr, p, n in SUBJECTS.values() if (p, n) == (person, number)), main_clause=True, observed=readings):
+                    return None
             pos, auxiliary = 'VERB', None
             if form == 'Fin' and host in AUX_FORMS:
                 linked = {lemma for part in doc if syntax.verbal_complement(key_token, part) for lemma in participles_by_surface.get(part.text, ()) if host in verbs[lemma]['aux'] and part.lemma_ == lemma}
@@ -276,30 +288,45 @@ def map_edit(event, original: str, key: str, sentence: str, verbs, nouns, key_st
     return None
 
 
-def composite_verb_edit(original, key, host, form, verbs):
-    """Raw case/stem repairs are not pure inflection, even with agreement tags.
+def listed_verb_surface(surface, entry):
+    return surface in entry['surfaces'] or any(c['surface'] == surface for c in entry.get('source_finite_cells', ()))
 
-    Known same-paradigm cells support finite substitutions; unlisted finite
-    spellings are conservatively unresolved, not spelling-corrected. Approved
-    participial affix transformations can establish the narrower malformed-form
+
+def finite_decompositions(surface, host, verbs):
+    """Declared endings after lemma/observed finite stem allomorphs.
+
+    Empty endings include missing inflection, not an arbitrary spelling edit.
+    Modal vowel alternation is licensed only by the same lexical paradigm:
+    woll-/will- and müss-/muss- are not generalized vowel substitutions.
+    """
+    endings = {'e', 'st', 't', 'en', 'et', 'est', 'te', 'test', 'ten', 'tet'}
+    stems = {host[:-2] if host.endswith('en') else host[:-1]}
+    for cell in [*verbs[host]['cells'], *verbs[host].get('source_finite_cells', ())]:
+        if cell['pronouns']:
+            stems.add(cell['surface'])
+            stems.update(cell['surface'][:-len(e)] for e in endings if cell['surface'].endswith(e))
+    return {surface[len(stem):] for stem in stems if stem and surface.startswith(stem) and surface[len(stem):] in endings | {''}}
+
+
+def composite_verb_edit(original, key, host, form, verbs):
+    """Separate raw case/stem repairs from dictionary-supported inflection.
+
+    Known same-paradigm cells and declared endings (including zero) support
+    finite substitutions. A bare allomorph still needs subject licensing in
+    the mapper; first-person final-e apocope is excluded separately. Approved
+    participial affix transformations establish the narrower malformed-form
     family without treating arbitrary stem spelling as inflection.
     """
     if original[:1].isupper() != key[:1].isupper():
         return True
-    if original in verbs[host]['surfaces']:
+    if listed_verb_surface(original, verbs[host]):
         return False
     if form == 'Part':
         alternatives = {key[2:] if key.startswith('ge') else '',
                         key[:-2] + 't' if key.endswith('en') else '',
                         key[:-1] + 'en' if key.endswith('t') else ''}
         return original not in alternatives
-    stems = {host[:-2] if host.endswith('en') else host[:-1]}
-    endings = {'e', 'st', 't', 'en', 'et', 'est', 'te', 'test', 'ten', 'tet'}
-    for cell in verbs[host]['cells']:
-        if cell['pronouns']:
-            stems.add(cell['surface'])
-            stems.update(cell['surface'][:-len(e)] for e in endings if cell['surface'].endswith(e))
-    return not any(stem and original.startswith(stem) and original[len(stem):] in endings for stem in stems)
+    return not finite_decompositions(original, host, verbs)
 
 
 def register_variant(original, key, verbs, sentence, key_start, index=None):
@@ -460,6 +487,8 @@ def build(relannis: Path, metadata: Path, text_archive: Path, kaikki: Path, outp
             candidate = unicodedata.normalize('NFC', original)
             pair = digest([doc, diff['id'], group])
             source_cells = [c for g, c in nouns.get((lemma, morph.case), ())] if group == 'article_case' else [c for host, c in index[0].get(key, ()) if host == (morph.auxiliary if group == 'auxiliary' else lemma)]
+            if group == 'verb_form':
+                source_cells += [c for c in verbs[lemma].get('source_finite_cells', ()) if c['surface'] == original]
             candidates.append({'id': pair, 'doc': doc, 'group': group, 'rule': rule, 'event': event, 'clean': clean, 'original': raw[s['left']:s['right']], 'surface': candidate, 'key': unicodedata.normalize('NFC', key), 'start': start, 'end': end, 'source_start': diff['left'] - s['left'], 'source_end': diff['right'] - s['left'], 'morph': morph, 'lemma': lemma, 'source_cells': source_cells, 'annotation_ids': sorted(e['id'] for e, _ in supported), 'repair_unit_id': unit['repair_unit_id'] if unit else digest([doc, diff['id']]), 'diff_id': diff['id'], 'cefr': meta[doc].get('_rating_fair_cefr', ''), 'l1': meta[doc].get('_author_L1', ''), 'other_edit_count': sum(overlaps(d, s) and d['id'] != diff['id'] for d in diffs)})
     # Stable CEFR/L1 round-robin before text caps. No artificial balancing of
     # rare groups and no duplicate filling. Save every supported excluded pair.
