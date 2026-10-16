@@ -28,6 +28,23 @@ uv run dlab verify bootstrap --run bootstrap
 
 Commands run from the repository root. Downloaded data, environments, processed tables, and immutable run evidence are ignored by Git. Tests disable network access; local-resource tests skip explicitly when their frozen inputs are absent.
 
+## Diagnosis and validation experiments
+
+[`docs/diagnosis-validation-experiments.md`](docs/diagnosis-validation-experiments.md)
+documents blind development/authorized-test runners, real dictionary/spaCy and
+normal/shadow cascade adapters, fixed-class cluster bootstrap metrics, explicit
+unknown-gold bounds, frozen panels, transport fixtures and bounded call budgets.
+Mixed-split gold is not opened by development runs. Example offline entry points:
+
+```powershell
+uv run dlab e2 --help
+uv run dlab e3 --help
+uv run dlab evaluation cost-projection --out runs/cost-projection.json
+```
+
+A projection or fixture run is not measured provider quality or scientific test
+evidence; sparse classes and missing independent gold remain explicit limitations.
+
 ## Data acquisition and audit
 
 The checked-in manifests fix the source versions and checksums. Network access for raw research artifacts happens only in the explicit `resources freeze` command; `uv sync` also retrieves the locked runtime dependencies, including the pinned spaCy model. The dataset DOI is resolved using the Dataverse API; the documented filename, release, size, MD5, license, and newly computed SHA-256 are checked. Existing cached bytes are reverified. Source files are never fetched during a benchmark or test.

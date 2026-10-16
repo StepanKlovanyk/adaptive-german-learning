@@ -1,0 +1,220 @@
+"""Bounded portable evaluation calls and atomic panel/physical-attempt liabilities."""
+from __future__ import annotations
+
+import json
+import sqlite3
+import time
+import urllib.error
+from decimal import Decimal
+from pathlib import Path
+from uuid import uuid4
+
+from pydantic import ValidationError
+from delearn.domain.contracts import require
+from delearn.generation.ledger import Tariff, money
+from delearn.generation.llm import Route, HTTPTransport, ENVELOPE, render
+from delearn.repro import canonical, digest
+from .records import BaselineOutput, baseline_input, safe_facts, accepted_answers
+
+BASELINE_TASK = ('Diagnose the learner slot using all supplied facts, not an assumed task-focus label. '
+                 'Distinguish grammatical alternatives from construction mismatch. '
+                 'Permitted violated_skills: noun_gender, prep_case, perfekt_aux, partizip_ii, '
+                 'praeteritum_strong, praesens_form, passive_aux. Correct and abstained outputs '
+                 'have no violated_skills. Incorrect requires supported labels. '
+                 'Do not infer an error from a requested construction alone.')
+
+
+def prompt(component, item):
+    if component == 'diagnosis_baseline':
+        return ENVELOPE.format(task=BASELINE_TASK, schema=canonical(BaselineOutput.model_json_schema()).decode(),
+                               input=canonical(baseline_input(item)).decode()), BaselineOutput
+    require(component == 'judge', 'Unsupported evaluation component')
+    data = {'candidate_sentence': item.candidate_sentence, 'gap_span': item.candidate_span.model_dump(),
+            'accepted_answers': accepted_answers(item), 'required_construction': item.required_construction,
+            'fixed_argument_facts': safe_facts(item),
+            'instruction_code': 'evaluate_supplied_form_constraints'}
+    return render('judge', data)
+
+
+class Budget:
+    """One cap, containers and disjoint children. Persistent before dispatch."""
+    def __init__(self, path: Path, cap_usd):
+        self.path = path
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with self.connection() as db:
+            db.executescript('''
+                CREATE TABLE IF NOT EXISTS budget(cap INTEGER NOT NULL, accrued INTEGER NOT NULL);
+                CREATE TABLE IF NOT EXISTS panels(id TEXT PRIMARY KEY, unspent INTEGER NOT NULL, plan TEXT NOT NULL);
+                CREATE TABLE IF NOT EXISTS attempts(id TEXT PRIMARY KEY, panel TEXT NOT NULL, liability INTEGER NOT NULL,
+                    status TEXT NOT NULL, request TEXT NOT NULL, record TEXT);
+            ''')
+            row = db.execute('SELECT cap FROM budget').fetchone()
+            if row: require(row[0] == money(cap_usd), 'Immutable budget cap')
+            else: db.execute('INSERT INTO budget VALUES(?,0)', (money(cap_usd),))
+
+    def connection(self):
+        db = sqlite3.connect(self.path, timeout=30)
+        db.row_factory = sqlite3.Row
+        return db
+
+    @staticmethod
+    def liability(db):
+        return db.execute('SELECT COALESCE(SUM(unspent),0) FROM panels').fetchone()[0] + db.execute("SELECT COALESCE(SUM(liability),0) FROM attempts WHERE status IN ('active','unresolved')").fetchone()[0]
+
+    def reserve_panel(self, panel_id, plan, amount):
+        require(type(amount) is int and amount >= 0, 'Integer commitment required')
+        with self.connection() as db:
+            db.execute('BEGIN IMMEDIATE')
+            require(not db.execute('SELECT 1 FROM panels WHERE id=?', (panel_id,)).fetchone(), 'Panel already committed')
+            cap, accrued = db.execute('SELECT cap,accrued FROM budget').fetchone()
+            if accrued + self.liability(db) + amount > cap: return False
+            db.execute('INSERT INTO panels VALUES(?,?,?)', (panel_id, amount, canonical(plan).decode()))
+            return True
+
+    def allocate(self, panel_id, maximum, request):
+        with self.connection() as db:
+            db.execute('BEGIN IMMEDIATE')
+            cap, accrued = db.execute('SELECT cap,accrued FROM budget').fetchone()
+            require(accrued + self.liability(db) <= cap, 'Budget exceeded')
+            parent = db.execute('SELECT unspent FROM panels WHERE id=?', (panel_id,)).fetchone()
+            require(parent is not None and parent[0] >= maximum >= 0, 'Panel must be fully reserved before dispatch')
+            call_id = str(uuid4())
+            db.execute('UPDATE panels SET unspent=unspent-? WHERE id=?', (maximum, panel_id))
+            db.execute("INSERT INTO attempts VALUES(?,?,?,'active',?,NULL)", (call_id, panel_id, maximum, canonical(request).decode()))
+            return call_id
+
+    def settle(self, call_id, record, actual):
+        body = canonical(record).decode()
+        stated=record['accrued_usd']
+        require((stated is None and actual is None) or (stated is not None and actual is not None and Decimal(stated)==actual), 'Cost record mismatch')
+        with self.connection() as db:
+            db.execute('BEGIN IMMEDIATE')
+            old = db.execute('SELECT * FROM attempts WHERE id=?', (call_id,)).fetchone()
+            require(old is not None, 'Unknown physical attempt')
+            if old['record'] is not None:
+                require(old['record'] == body, 'Reconciliation differs'); return
+            usage=record.get('usage') or {}
+            nonmetered_known=record.get('billing_kind') in {'included_plan','local'} and usage.get('input_total') is not None and usage.get('output_total') is not None
+            status='resolved' if actual is not None else 'resolved_nonmetered' if nonmetered_known else 'unresolved'
+            db.execute('UPDATE attempts SET record=?,status=? WHERE id=?', (body, status, call_id))
+            if actual is not None:
+                charge = money(actual)
+                db.execute('UPDATE budget SET accrued=accrued+?', (charge,))
+        if actual is not None: require(charge <= old['liability'], 'Actual cost exceeds physical commitment')
+
+    def close_panel(self, panel_id):
+        with self.connection() as db:
+            db.execute('BEGIN IMMEDIATE')
+            # Interrupted physical attempts retain their liability, not a zero charge.
+            db.execute("UPDATE attempts SET status='unresolved' WHERE panel=? AND status='active'", (panel_id,))
+            db.execute('UPDATE panels SET unspent=0 WHERE id=? AND unspent<>0', (panel_id,))
+
+    def report(self,panel_id=None):
+        with self.connection() as db:
+            cap, accrued = db.execute('SELECT cap,accrued FROM budget').fetchone()
+            rows=list(db.execute('SELECT * FROM attempts'+(' WHERE panel=?' if panel_id is not None else '')+' ORDER BY rowid', (panel_id,) if panel_id is not None else ()))
+            records = []
+            for row in rows:
+                records.append(json.loads(row['record']) if row['record'] else {**json.loads(row['request']), 'call_id': row['id'], 'outcome': 'interrupted_unknown_usage', 'accrued_usd': None, 'raw_provider_usage': None, 'billed_components': [], 'reservation_micro_usd': row['liability']})
+            return {'cap_micro_usd': cap, 'accrued_micro_usd': accrued, 'liability_micro_usd': self.liability(db),
+                    'unresolved_attempts': sum(r['status']=='unresolved' for r in rows),
+                    'global_unresolved_attempts': db.execute("SELECT COUNT(*) FROM attempts WHERE status='unresolved'").fetchone()[0],
+                    'panel_id':panel_id, 'records': records}
+
+
+class FixtureTransport:
+    """Exact request-hash recordings. Missing recordings fail; never use network."""
+    def __init__(self, path: Path):
+        self.path = path
+
+    def __call__(self, payload):
+        body = json.loads((self.path / (digest(payload) + '.json')).read_text(encoding='utf-8'))
+        require(body['request_sha256'] == digest(payload), 'Fixture request hash mismatch')
+        return body['response']
+
+
+class EvaluationClient:
+    def __init__(self, budget: Budget, panel_id: str, *, transport=None, live=False):
+        require(transport is not None or live, 'Explicit transport or live opt-in required')
+        self.budget, self.panel_id = budget, panel_id
+        self.transport = transport if transport is not None else HTTPTransport()
+        self.live = live
+        self.raw = {}
+
+    def complete(self, item, component, route: Route, replicate=0, *, evaluation_mode='diagnosis'):
+        text, schema = prompt(component, item)
+        initial = str(uuid4())
+        for repair in (False, True):
+            logical = str(uuid4()) if repair else initial
+            message = text + ('\nReturn a fresh object matching the original schema. The prior output was schema-invalid.' if repair else '')
+            require(len(message.encode('utf8')) + 128 <= route.max_input_tokens, 'Prompt exceeds committed input bound')
+            for attempt in range(1, 4):
+                payload = {'model': route.alias, 'messages': [{'role': 'user', 'content': message}], 'stream': False}
+                if route.hard_output_limit: payload['max_tokens'] = route.max_output_tokens
+                metadata = {'example_id': item.example_id, 'component': component, 'replicate': replicate,
+                            'logical_request_id': logical, 'repair_of': initial if repair else None, 'physical_attempt': attempt,
+                            'input_sha256': digest(payload), 'prompt_template_sha256': digest([ENVELOPE, BASELINE_TASK if component == 'diagnosis_baseline' else 'judge-v1']),
+                            'schema_sha256': digest(schema.model_json_schema()), 'route_sha256': digest(route.model_dump(mode='json')),
+                            'expected_model': route.actual_model, 'model_family': route.family,
+                            'price_snapshot_id': route.tariff.snapshot_id, 'billing_kind': route.tariff.billing_kind,
+                            'output_cap_enforced': route.hard_output_limit, 'endpoint_max_attempts': route.endpoint_max_attempts,
+                            'source': 'live' if self.live else 'fixture', 'evaluation_mode': evaluation_mode}
+                maximum = route.maximum if self.live and route.tariff.billing_kind == 'metered_api' else 0
+                call_id = self.budget.allocate(self.panel_id, maximum, metadata)
+                record = {**metadata, 'call_id': call_id, 'raw_provider_usage': None, 'usage': None,
+                          'billed_components': [], 'accrued_usd': None, 'fixture_equivalent_usd': None,
+                          'returned_model': None, 'reservation_micro_usd': maximum, 'outcome': 'provider_error',
+                          'response_sha256': None, 'http_status': None}
+                actual, parsed, retry, invalid, failure = None, None, False, False, None
+                started = time.perf_counter_ns()
+                try:
+                    response = self.transport(payload)
+                    self.raw[call_id] = response
+                    record.update(response_sha256=digest(response), raw_provider_usage=response.get('usage'), returned_model=response.get('model'),
+                                  http_status=getattr(response,'http_status',None),provider_request_id=getattr(response,'provider_request_id',None) or response.get('id'))
+                    usage, components, bill = route.tariff.bill(response.get('usage'))
+                    record.update(usage=usage.model_dump(mode='json'), billed_components=[c.model_dump(mode='json') for c in components])
+                    actual = bill if self.live else Decimal(0)
+                    if not self.live: record['fixture_equivalent_usd'] = str(bill) if bill is not None else None
+                    record['accrued_usd'] = str(actual) if actual is not None else None
+                    require(response.get('model') == route.actual_model, 'Frozen model identity changed')
+                    choices = response.get('choices')
+                    require(isinstance(choices, list) and len(choices) == 1 and choices[0].get('finish_reason') == 'stop', 'Incomplete completion')
+                    content = choices[0]['message']['content']
+                    require(isinstance(content, str), 'Text completion required')
+                    try: parsed = schema.model_validate_json(content)
+                    except (ValidationError, ValueError): invalid = True; record['outcome'] = 'invalid_output'
+                    else: record['outcome'] = 'completed'
+                except Exception as exc:
+                    failure = type(exc).__name__; record['error_code'] = failure
+                    if isinstance(exc, urllib.error.HTTPError): record['http_status'] = exc.code
+                    retry = isinstance(exc, (TimeoutError, urllib.error.URLError)) and (not isinstance(exc, urllib.error.HTTPError) or exc.code in {429, 500, 502, 503, 504})
+                finally:
+                    if not self.live and actual is None: actual = Decimal(0); record['accrued_usd'] = '0'
+                    record['latency_ms'] = (time.perf_counter_ns() - started) / 1e6
+                    self.budget.settle(call_id, record, actual)
+                if parsed is not None: return parsed, call_id
+                if invalid: break  # only completed schema-invalid text authorizes one repair
+                if not retry or attempt == 3: raise RuntimeError(failure or 'provider_error')
+        raise ValueError('invalid_output_after_one_repair')
+
+
+def tree_commitment(route: Route, logical_requests: int, *, live=True):
+    require(logical_requests >= 0, 'Nonnegative request count required')
+    return logical_requests * 6 * route.maximum if live and route.tariff.billing_kind == 'metered_api' else 0
+
+
+def projection(panel_items=700, repeat_items=70):
+    """Published peak tariff, illustrative token model; not a measured pilot."""
+    rates = Tariff(snapshot_id='deepseek-flash-published-peak', rates={'input_uncached': '0.30', 'input_cache_read': '0.006', 'output_total': '1.20'})
+    requests = panel_items + 2*repeat_items
+    output = {}
+    for component, i, o in [('diagnosis_baseline',850,180), ('judge',750,120)]:
+        cost = (Decimal(i)*Decimal('.30') + Decimal(o)*Decimal('1.20')) / 1_000_000
+        output[component] = {'first_attempt_usd': str(cost), 'logical_requests': requests,
+                             'projected_first_pass_usd': str(cost * requests),
+                             'six_attempt_token_model_usd': str(cost * requests * 6),
+                             'bounded_8000_input_512_output_micro_usd': rates.reserve(8000,512) * requests * 6}
+    return {'source': 'https://api-docs.deepseek.com/quick_start/pricing', 'kind': 'projection_not_measured',
+            'rates_per_million_usd': rates.rates, 'panel_items': panel_items, 'repeat_items': repeat_items,
+            'components': output, 'caveat': 'Token means are not reservation bounds; refresh/freeze actual route tariff before dispatch. No cache benefit assumed.'}
