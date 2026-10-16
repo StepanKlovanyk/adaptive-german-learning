@@ -1,0 +1,22 @@
+{
+  "attribution_policy": "Settles, Burr (2017), Replication Data for: A Trainable Spaced Repetition Model for Language Learning. Cite Settles & Meeder (2016), ACL, pp. 1848-1858. Noncommercial use only. Do not redistribute data from this repository.",
+  "bytes": 379004009,
+  "dataset": "duolingo",
+  "doi": "10.7910/DVN/N8XJME",
+  "file_id": 3091087,
+  "filename": "settles.acl16.learning_traces.13m.csv.gz",
+  "license": "CC-BY-NC-4.0",
+  "license_url": "https://creativecommons.org/licenses/by-nc/4.0/",
+  "path": "data/raw/duolingo/learning_traces.13m.csv.gz",
+  "schema_version": "1.0",
+  "sha256": "26cf9b33f2e9b2e8aa9a8f262a017b30699ca2f625c56a12ce699d4ea7076873",
+  "upstream_checksum": {
+    "type": "MD5",
+    "value": "0a1cae5eb7ad4b0bd9c0de91d74fcced"
+  },
+  "upstream_release": "Harvard Dataverse 1.0 (2017-12-14)",
+  "urls": [
+    "https://doi.org/10.7910/DVN/N8XJME",
+    "https://dataverse.harvard.edu/api/access/datafile/3091087"
+  ]
+}

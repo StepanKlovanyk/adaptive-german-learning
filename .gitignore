@@ -1,0 +1,30 @@
+# Local environments and caches
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.hypothesis/
+*.egg-info/
+dist/
+build/
+# Resources, run evidence, and private state
+/data/
+/runs/
+/private/
+.env
+.env.*
+!.env.example
+*.sqlite*
+*.db
+*.npz
+*.npy
+*.parquet
+*.csv
+*.csv.gz
+*.zip
+*.log
+# Machine/editor state
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

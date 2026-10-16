@@ -1,0 +1,39 @@
+[project]
+name = "delearn"
+version = "0.1.0"
+description = "Reproducible research on adaptive German learning and recall prediction"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "fastapi>=0.143.2",
+    "matplotlib>=3.11.2",
+    "numpy>=2.5.4",
+    "polars>=2.0.0",
+    "psutil>=7.2.2",
+    "pydantic>=2",
+    "pyyaml>=6.0.3",
+    "scipy>=1.18.1",
+]
+
+[project.scripts]
+dlab = "delearn.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.11.13,<0.12.0"]
+build-backend = "uv_build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-m 'not live_llm and not slow' --basetemp=data/test-tmp"
+markers = [
+    "unit: pure unit tests", "property: generated invariant tests",
+    "real_data: offline tests on frozen local resources",
+    "integration: local component integration", "e2e: end-to-end behavior",
+    "live_llm: explicitly authorized network tests", "slow: expensive tests",
+    "research: research-contract checks",
+]
+
+[dependency-groups]
+dev = [
+    "hypothesis>=6.170.0",
+    "pytest>=9.1.1",
+]

@@ -1,0 +1,23 @@
+schema_version: '1.0'
+network_enabled: false
+seeds:
+  split: 1729
+  optimizer_control: 2718
+  synthetic: 31415
+  corpus_sampling: 161803
+  bootstrap: 860281
+  scheduler: 20261016
+  provider_panel: 424242
+data:
+  manifest: fixtures/manifests/duolingo.json
+  raw: data/raw/duolingo/learning_traces.13m.csv.gz
+  modern_language: de
+  expected:
+    rows: 12854226
+    german_rows: 1452597
+    german_lexemes: 3809
+    german_users: 14383
+reference:
+  manifest: fixtures/manifests/hlr_reference.json
+  directory: vendor/hlr_reference
+  seeds: [1729, 2718, 31415]

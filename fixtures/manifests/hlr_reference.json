@@ -1,0 +1,37 @@
+{
+  "attribution_policy": "Preserve Duolingo Inc. 2016 copyright and MIT permission notice; cite Settles and Meeder (2016).",
+  "commit": "0041df0dcd436bf1b4aa7a17a020d9c670db70d8",
+  "dataset": "hlr_reference",
+  "files": {
+    "LICENSE.md": {
+      "bytes": 1070,
+      "sha256": "74b6db539d284d6d3825057c5e3ed638e3d571e8376f34b7fd88805844cbb969",
+      "url": "https://raw.githubusercontent.com/duolingo/halflife-regression/0041df0dcd436bf1b4aa7a17a020d9c670db70d8/LICENSE.md"
+    },
+    "README.md": {
+      "bytes": 4994,
+      "sha256": "5f826cb353e271c16e67219ba8abc7dbc7d23d1ca59bd74833b429a738b38fb6",
+      "url": "https://raw.githubusercontent.com/duolingo/halflife-regression/0041df0dcd436bf1b4aa7a17a020d9c670db70d8/README.md"
+    },
+    "evaluation.r": {
+      "bytes": 600,
+      "sha256": "f8940324ca0ad8b4ef56af1f1c875c97921c9d38ea7562b7e0034e39b9d7c94c",
+      "url": "https://raw.githubusercontent.com/duolingo/halflife-regression/0041df0dcd436bf1b4aa7a17a020d9c670db70d8/evaluation.r"
+    },
+    "experiment.py": {
+      "bytes": 11715,
+      "sha256": "3a8776a703dd42042e2c5b408858fd6f6693ce21d5a1e0a4879a17127b9135ee",
+      "url": "https://raw.githubusercontent.com/duolingo/halflife-regression/0041df0dcd436bf1b4aa7a17a020d9c670db70d8/experiment.py"
+    },
+    "lexeme_reference.txt": {
+      "bytes": 3421,
+      "sha256": "ccf45060eed68bb4aedbb21c2cd00df561d9e1e463e7e771a16477b0d97439e0",
+      "url": "https://raw.githubusercontent.com/duolingo/halflife-regression/0041df0dcd436bf1b4aa7a17a020d9c670db70d8/lexeme_reference.txt"
+    }
+  },
+  "license": "MIT",
+  "redistribution": "Unmodified software and associated documentation only; paper PDF omitted.",
+  "repository": "https://github.com/duolingo/halflife-regression",
+  "schema_version": "1.0",
+  "upstream_release": "0041df0dcd436bf1b4aa7a17a020d9c670db70d8"
+}

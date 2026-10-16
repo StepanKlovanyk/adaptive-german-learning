@@ -1,0 +1,90 @@
+"""Offline by default; network activity belongs only to explicit acquisition."""
+from __future__ import annotations
+
+import argparse
+import importlib.metadata
+import re
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+
+from delearn.repro import ROOT, Run, save_json, verify_run
+
+
+def parser() -> argparse.ArgumentParser:
+    cli = argparse.ArgumentParser(prog="dlab")
+    sub = cli.add_subparsers(dest="command", required=True)
+    doctor = sub.add_parser("doctor")
+    doctor.add_argument("--offline", action="store_true", required=True)
+    doctor.add_argument("--run", default="doctor")
+    verify = sub.add_parser("verify")
+    verify.add_argument("kind", choices=["bootstrap", "e1-audit"])
+    verify.add_argument("--run", required=True)
+    resources = sub.add_parser("resources").add_subparsers(dest="operation", required=True)
+    freeze = resources.add_parser("freeze")
+    freeze.add_argument("--only", required=True)
+    freeze.add_argument("--from-file", type=Path)
+    freeze.add_argument("--run", required=True)
+    e1 = sub.add_parser("e1").add_subparsers(dest="operation", required=True)
+    audit = e1.add_parser("audit")
+    audit.add_argument("--run", required=True)
+    return cli
+
+
+def run_operation(args: argparse.Namespace, run: Run) -> None:
+    if args.command == "doctor":
+        from delearn.verify import public_scan
+        versions = {name: importlib.metadata.version(name) for name in ("fastapi", "pydantic", "numpy", "scipy", "polars", "pytest", "hypothesis", "matplotlib", "pyyaml")}
+        if sys.version_info[:2] != (3, 12):
+            raise ValueError("Python 3.12 required")
+        checks = {"offline": True, "dependencies": versions, "public_scan": public_scan(), "network_calls": 0}
+        save_json(run.path / "checks.json", checks)
+        run.log(f"Offline doctor passed: {checks}")
+    elif args.command == "resources":
+        from delearn.data.fetch import freeze
+        freeze(run, args.only.split(","), args.from_file)
+    else:
+        from delearn.data.audit import audit
+        audit(run)
+
+
+def main() -> None:
+    args = parser().parse_args()
+    if args.command == "verify":
+        from delearn.verify import bootstrap, verify_audit
+        if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.-]{0,59}", args.run):
+            raise ValueError("Invalid run ID")
+        path = ROOT / "runs" / args.run
+        if args.kind == "bootstrap" and not path.exists():
+            with Run(args.run, "bootstrap", ["dlab", "verify", args.kind, "--run", args.run]) as run:
+                bootstrap(run)
+        verification_id = args.run + "-verify-" + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%f")
+        with Run(verification_id, "verification", ["dlab", "verify", args.kind, "--run", args.run]) as run:
+            if args.kind == "bootstrap":
+                manifest = verify_run(path)
+                if manifest.experiment != "bootstrap":
+                    raise ValueError("Not a bootstrap run")
+                result = {"artifact_kind": "bootstrap", "verified": args.run, "checks": ["artifact inventory", "source", "environment", "configuration", "seeds", "preregistration"]}
+            else:
+                result = verify_audit(path)
+            save_json(run.path / "verification.json", result)
+            run.log(f"{args.kind} verified: {result}")
+        return
+    kind = "e1-audit" if args.command == "e1" else args.command
+    # Never persist the import source's machine-local path.
+    command = ["dlab", args.command]
+    if args.command in {"resources", "e1"}:
+        command += [args.operation]
+    command += ["--run", args.run]
+    if args.command == "doctor":
+        command += ["--offline"]
+    if args.command == "resources":
+        command += ["--only", args.only]
+        if args.from_file:
+            command += ["--from-file", "<external-file>"]
+    with Run(args.run, kind, command) as run:
+        run_operation(args, run)
+
+
+if __name__ == "__main__":
+    main()

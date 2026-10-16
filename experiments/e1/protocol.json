@@ -1,0 +1,45 @@
+{
+  "schema_version": "1.0",
+  "experiment": "e1",
+  "scope_registration_sha256": "311eb2e1e64a4f4992af3c09b62d36f8ba49bdad035246962fe8280221296669",
+  "status": "preregistered; no models fitted and no test scores opened",
+  "frozen_resources": {
+    "dataset_sha256": "26cf9b33f2e9b2e8aa9a8f262a017b30699ca2f625c56a12ce699d4ea7076873",
+    "dataset_recipe_sha256": "776c1a0d3b5cbaeb98ff6390fd5588fd0d6347826c2431a3aa7b5226ac19b6d4",
+    "reference_commit": "0041df0dcd436bf1b4aa7a17a020d9c670db70d8",
+    "reference_recipe_sha256": "5392590b7342cb754450bc23ef219118f70fbc8ac5da1536b7f55d411112aaa7",
+    "uv_lock_sha256": "b484b71c3e5c62d60abcd5668b051eac641201da8c1b9d9ede35b27e1754cf26"
+  },
+  "question": "Do strictly previous personal lemma and morphology histories improve recall prediction for held-out users?",
+  "claim_scope": "Predictive association, not causal transfer or human learning efficacy.",
+  "primary_contrast": {"difference": "hlr_history - hlr_lex", "metric": "user_macro_log_loss", "better": "negative", "practical_reference": 0.002},
+  "models": ["constant", "leitner", "hlr_counts", "hlr_lex", "hlr_lemma_history", "hlr_morph_history", "hlr_history", "hlr_global_indicators"],
+  "sensitivity_models": ["hlr_lex_squared", "hlr_history_squared"],
+  "model_definitions": {
+    "constant": "Equal-user weighted training mean recall; analytic fit.",
+    "leitner": "h = clip(2^(history_correct - (history_seen-history_correct)), h_min, h_max).",
+    "hlr_counts": "Bias and sqrt(1+unit successes), sqrt(1+unit failures).",
+    "hlr_lex": "hlr_counts plus train-vocabulary learning_language:lexeme_string indicators.",
+    "hlr_lemma_history": "hlr_lex plus two shared coefficients on sqrt(1+personal lemma successes/failures).",
+    "hlr_morph_history": "hlr_lex plus two personal-history coordinates per documented morphology tag value.",
+    "hlr_history": "hlr_lex plus both personal history families.",
+    "hlr_global_indicators": "hlr_lex plus global lemma/morphology indicators; no personal aggregate histories."
+  },
+  "split": {"seed": 1729, "key": "SHA256(UTF8(e1-user-split-v1|1729| + user_id))", "order": "lexicographic digest ascending", "allocation": "first floor(0.8*U) train, next floor(0.1*U) validation, remainder test", "expected_users": [11506, 1438, 1439], "vocabulary": "training only", "refit": "original training only, not training plus validation"},
+  "features": {"version": "personal-history-v1", "time_unit": "days", "seconds_per_day": 86400, "lemma_identity": "language + POS + lemma", "history": "Sum current-session counts strictly before the prediction timestamp within the same user; initialize at zero at observed-window start. Never sum cumulative history columns.", "ties": "Predict every row of a timestamp group before updating any history in that group.", "held_out_history": "Earlier held-out responses may update personal history only; global coefficients and vocabulary remain frozen.", "wildcards": "Tags beginning with * are missing, never coordinates.", "no_surface": "Only lemma linguistic information; no morphology or surface/form indicator. Base interaction counts remain.", "unmapped": "Audit and omit tags absent from versioned source documentation map.", "left_truncation": "Personal aggregates do not reconstruct activity before the observed window."},
+  "filtering": {"reference": "Original rows in original order; no cleaning, deduplication or grouping.", "modern": "German rows only; exclude invalid numeric/count rows and later exact duplicate raw CSV records (excluding line terminators), retaining earliest source row. Record each exclusion with source row ID and reasons. Conflicting nonidentical events are not deduplicated.", "malformed_lemma": "Explicit unknown_lemma stratum, no fabricated lemma features.", "target_tolerance": 0.0000005, "target_tolerance_basis": "Conservative half-unit tolerance for six-decimal serialization; audit actual difference distribution, never overwrite source p_recall."},
+  "fit": {"objective": "mean_user mean_trace soft-label log-loss + lambda/2 * squared nonbias coefficient norm", "target": "session_correct/session_seen", "secondary_weightings": ["row_micro", "trial_weighted"], "dtype": "float64", "optimizer": "scipy L-BFGS-B", "max_iterations": 200, "coefficient_bounds": [-20, 20], "initialization": "all zero, including intercept log2(1 day)", "lambda_grid": [0.000001, 0.0001, 0.01, 1.0], "selection": "lowest validation user-macro log-loss; within 1e-6 prefer stronger regularization", "convergence": "Report optimizer status and gradient norm; nonconvergence cannot silently pass.", "half_life_days": [0.010416666666666666, 274], "probability_clip": [0.000001, 0.999999], "squared_sensitivity": "Same user weights and lambda grid, validation squared probability loss, no half-life proxy term."},
+  "reference": {"split": "floor(0.9*N) original rows train; remaining original rows test", "expected_rows": [11568803, 1285423], "seeds": [1729, 2718, 31415], "updates": "Pinned source online updates, one shuffled pass, saved permutation; do not substitute modern optimizer.", "probability_clip": [0.0001, 0.9999], "mae_investigation_range": [0.12, 0.14], "correlation_label": "reference_cor_raw", "runtime_policy": "If original runtime unavailable: source-port reproduction, cross-runtime parity unverified."},
+  "metrics": {"primary": "user_macro_log_loss", "secondary": ["user_macro_mae", "row_micro_log_loss", "row_micro_mae", "soft_target_brier", "trial_weighted_auc", "single_trial_auc", "user_weighted_ece"], "calibration_bins": [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1], "auc": "Positive mass=session_correct; negative mass=session_seen-session_correct; prediction ties receive half credit. Undefined with no support for either class.", "multiplicity": "Unique primary contrast; other comparisons exploratory unless explicitly Holm-corrected."},
+  "bootstrap": {"unit": "held-out user", "resamples": 5000, "seed": 860281, "generator": "NumPy PCG64", "interval": "percentile 2.5 and 97.5, numpy quantile method linear", "pairing": "Same user resamples for every model; primary bootstrap uses per-user mean loss differences. Recompute nonadditive metrics using user sufficient statistics or resampled rows."},
+  "sanity_checks": ["curve identities", "one-time seconds-to-days conversion", "100 nonsaturated gradient cases and endpoint branches", "current-label mutation", "future mutation", "same-time permutation", "user isolation", "prefix equivalence", "session-count totals", "wildcard and no-surface handling", "training-only constant", "AUC literal expansion", "development-only shuffled-target control in broad lag strata", "synthetic prediction recovery", "identical-prediction zero CI", "independent metric recomputation"],
+  "freeze_contract": {"required_before_first_test_score": ["data", "reference_code", "features", "split", "environment", "fitted_models", "protocol", "configuration"], "algorithm": "SHA-256", "artifact": "immutable fit-run freeze.json mapping each required kind to artifact paths and hashes; verifier must reject absent kinds, missing model IDs, changed bytes or any prior test scoring", "current_state": "Resources and environment frozen during acquisition; features, split and fitted-model hashes do not exist until fitting and must not be fabricated."},
+  "decision_rule": {
+    "A_invalid": {"triggers": ["causality failure", "user-isolation failure", "row-count failure", "CI reproducibility failure", "independent metric failure", "numerical tolerance missed"], "tolerances": {"curve_absolute": 1e-12, "gradient_relative_strictly_below": 1e-5, "port_parity_absolute_at_most_when_original_runs": 1e-10}, "investigate_never_tune": ["reference MAE outside [0.12,0.14]", "trace, lexeme or user counts different from expected"], "fix_budget": "At most two documented attempts, each recording defect, fix and independent check; then D."},
+    "guardrail": "hlr_lex beats both constant and leitner: upper 95% user-bootstrap CI bound of each paired user-mean log-loss difference is strictly below zero.",
+    "D_stop": "Checks pass but guardrail fails: retain results, stop dependent work and hand to the owner. Another variant winning does not automatically replace hlr_lex. Also stop after the invalid-result fix budget is exhausted.",
+    "B_positive": "Guardrail holds and primary upper bound < 0: claim improvement, report effect, CI and 0.002 practical reference; keep hlr_lex as default.",
+    "C_valid_null": "Guardrail holds and primary upper bound >= 0: continue with hlr_lex. If lower bound > 0, state: the extension is worse. Otherwise no improvement established; not equivalence or proof of no effect."
+  },
+  "test_policy": "Freeze this protocol before first test score. Fit and select with train/validation only. Evaluate test once, keep every losing model. Further analyses require an explicitly exploratory label or new holdout."
+}
