@@ -49,6 +49,14 @@ def parser() -> argparse.ArgumentParser:
     fit.add_argument("--data-run", default="e1-german-data")
     fit.add_argument("--config", choices=["configs/e1.yaml"], default="configs/e1.yaml")
     fit.add_argument("--run", required=True)
+    evaluate = e1.add_parser("evaluate")
+    evaluate.add_argument("--fit-run", required=True)
+    evaluate.add_argument("--runs-root", type=Path, default=ROOT / "runs")
+    evaluate.add_argument("--raw-file", type=Path, required=True)
+    evaluate.add_argument("--fit-source", required=True)
+    evaluate.add_argument("--fit-check-run", required=True)
+    evaluate.add_argument("--reference-run", default="e1-reference-full")
+    evaluate.add_argument("--run", required=True)
     return cli
 
 
@@ -79,6 +87,9 @@ def run_operation(args: argparse.Namespace, run: Run) -> None:
     elif args.operation == "fit":
         from delearn.experiments.fit import fit
         fit(run, args.data_run, args.config)
+    elif args.operation == "evaluate":
+        from delearn.experiments.evaluate import evaluate
+        evaluate(run, runs_root=args.runs_root, fit_run=args.fit_run, raw_file=args.raw_file, fit_source=args.fit_source, fit_check_run=args.fit_check_run, reference_run=args.reference_run)
     else:
         from delearn.reference.runner import full_reference
         full_reference(run, [int(seed) for seed in args.seeds.split(",")], args.parity_run)
@@ -86,7 +97,7 @@ def run_operation(args: argparse.Namespace, run: Run) -> None:
 
 def main() -> None:
     args = parser().parse_args()
-    if (args.command == "e1" and args.operation in {"prepare", "fit"}) or (args.command == "verify" and args.kind == "e1-fit"):
+    if (args.command == "e1" and args.operation in {"prepare", "fit", "evaluate"}) or (args.command == "verify" and args.kind == "e1-fit"):
         from delearn.experiments.runtime import configure_threads
         configure_threads()
     if args.command == "verify":
@@ -123,7 +134,7 @@ def main() -> None:
             if args.kind == "e1-fit" and result["status"] in {"blocked_nonconvergence", "blocked_fit_acceptance"}:
                 raise RuntimeError("Fit diagnostics verified; nonconvergence or failed fit acceptance blocks test scoring")
         return
-    kind = {"audit": "e1-audit", "resolve-audit": "e1-audit-resolution", "reference-parity": "e1-reference-parity", "reference": "e1-reference", "prepare": "e1-german-data", "fit": "e1-fit"}[args.operation] if args.command == "e1" else args.command
+    kind = {"audit": "e1-audit", "resolve-audit": "e1-audit-resolution", "reference-parity": "e1-reference-parity", "reference": "e1-reference", "prepare": "e1-german-data", "fit": "e1-fit", "evaluate": "e1-test"}[args.operation] if args.command == "e1" else args.command
     # Never persist the import source's machine-local path.
     command = ["dlab", args.command]
     if args.command in {"resources", "e1"}:
@@ -145,6 +156,10 @@ def main() -> None:
         command += ["--seed", str(args.seed), "--audit-run", args.audit_run, "--resolution-run", args.resolution_run]
     elif args.command == "e1" and args.operation == "fit":
         command += ["--data-run", args.data_run, "--config", args.config]
+    elif args.command == "e1" and args.operation == "evaluate":
+        command += ["--fit-run", args.fit_run, "--runs-root", "<input-runs>", "--raw-file", "<external-file>", "--fit-source", args.fit_source, "--fit-check-run", args.fit_check_run, "--reference-run", args.reference_run]
+        if (ROOT / "runs" / args.run).resolve() == (args.runs_root / args.fit_run).resolve():
+            raise ValueError("Evaluator cannot overwrite its frozen input")
     with Run(args.run, kind, command) as run:
         run_operation(args, run)
 

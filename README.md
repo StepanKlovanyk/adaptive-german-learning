@@ -2,7 +2,7 @@
 
 A reproducible Python research foundation for an adaptive German-learning system. The first experiment studies recall prediction with half-life regression (HLR), including strictly causal personal lemma and morphology histories. It tests predictive association on held-out users—not whether a scheduler improves human learning.
 
-**Current implementation:** resource acquisition, provenance, preregistration, full dataset audit and resolution, a memory-bounded source-port reference reproduction, strictly causal German features, and train/validation model fitting with offline verification. German test scoring and decision classification are deliberately unavailable pending independent review. The application is not implemented. Neither reference reproduction nor validation selection establishes the history extension's held-out quality.
+**Current implementation:** resource acquisition, provenance, preregistration, full dataset audit and resolution, a memory-bounded source-port reference reproduction, strictly causal German features, train/validation fitting with offline verification, and frozen-model test evaluation under the frozen E1 decision rule. The application is not implemented. Neither reference reproduction nor validation selection establishes the history extension's held-out quality.
 
 ## Setup
 
@@ -56,7 +56,67 @@ uv run dlab verify e1-fit --run e1-fit
 
 Preparation fixes disjoint training/validation/test users and the training-only vocabulary. Within each user, every row of a timestamp group is featurized before any outcome in that group updates personal histories. Frozen test features are saved, but the fitting loader rejects test data and the prediction writer accepts validation users only.
 
-Fitting retains all four regularization candidates for each of the six trainable primary variants and both registered squared-loss sensitivities. The constant baseline is analytic; Leitner has no fitted parameters. Every lambda/start has the same registered 5,000-iteration cap; the grid remains [1e-6,1e-4,1e-2,1], and edge selections are explicitly marked without extending it. Each lambda gets the same three deterministic starts: zero, a training positive-median-lag intercept, and a training-only intercept search. Choose starts by training objective, not validation. Plateau/identifiable-recovery controls and training saturation diagnostics distinguish fit acceptance from solver success. Selection and a fresh, deterministic training-only refit never use test scores. `selection.json` contains validation losses, grid-boundary selection flags, acceptance, convergence and resource evidence; `validation_diagnostics.json` describes prediction distributions and loss contributions relative to the constant baseline without changing selection or inference; `feature_diagnostics.json` records training-only correlation/condition and static-component diagnostics without changing the design. These are predictive representations, not identified causal effects. ECE is descriptive only, never a population-calibration claim from percentile-bootstrap bounds; `freeze.json` binds data, reference code, features, user split, environment, configuration, protocol, source inventory and every selected model to actual SHA-256 hashes. Nonconvergence is a recorded blocker, not permission to change the budget. Independent review is required before any future test-scoring implementation.
+Fitting retains all four regularization candidates for each of the six trainable primary variants and both registered squared-loss sensitivities. The constant baseline is analytic; Leitner has no fitted parameters. Every lambda/start has the same registered 5,000-iteration cap; the grid remains [1e-6,1e-4,1e-2,1], and edge selections are explicitly marked without extending it. Each lambda gets the same three deterministic starts: zero, a training positive-median-lag intercept, and a training-only intercept search. Choose starts by training objective, not validation. Plateau/identifiable-recovery controls and training saturation diagnostics distinguish fit acceptance from solver success. Selection and a fresh, deterministic training-only refit never use test scores. `selection.json` contains validation losses, grid-boundary selection flags, acceptance, convergence and resource evidence; `validation_diagnostics.json` describes prediction distributions and loss contributions relative to the constant baseline without changing selection or inference; `feature_diagnostics.json` records training-only correlation/condition and static-component diagnostics without changing the design. These are predictive representations, not identified causal effects. ECE is descriptive only, never a population-calibration claim from percentile-bootstrap bounds; `freeze.json` binds data, reference code, features, user split, environment, configuration, protocol, source inventory and every selected model to actual SHA-256 hashes. Nonconvergence is a recorded blocker, not permission to change the budget. Independent review is required before opening final test scores.
+
+## Final E1 test evaluation
+
+After independent fit review, score the frozen fit **once**, without refitting or
+changing any model. Run from a clean, committed evaluator checkout. Set
+`E1_RUNS_ROOT` to the directory containing your historical input runs,
+`DUOLINGO_FILE` to the original compressed dataset, and `E1_FIT_CHECK_RUN` to the
+successful `e1-fit` verification run for this exact freeze:
+
+```powershell
+uv run dlab e1 evaluate --fit-run e1-fit-cap5000 --runs-root $env:E1_RUNS_ROOT --raw-file $env:DUOLINGO_FILE --fit-source d3bb85c --fit-check-run $env:E1_FIT_CHECK_RUN --reference-run e1-reference-full --run e1-test-cap5000
+```
+
+`--fit-source` identifies the Git snapshot whose **entire inventory** matches the
+fit's recorded source hashes. A fit made with uncommitted changes can have a
+recorded commit different from that snapshot; both are reported, not conflated.
+Every historical source byte must match the requested Git blob or its exact
+recorded CRLF checkout hash. Every `freeze.json` record (including the raw data,
+all ten selected models, features, and sensitivity masks) is SHA-256 verified
+before any model or feature is loaded. The successful independent fit verification
+must bind the same freeze and source inventory. Historical run inventories and
+manifests are also authenticated. This separate historical-reader path does not
+relax current-source provenance checks in `fit` or `verify`.
+
+Inputs are read-only, including the frozen fit; output goes to the evaluator
+checkout's **new** `runs/e1-test-cap5000/`. Existing output directories are refused.
+No data or generated results belong in Git. The evaluator records its own commit
+and inventory, the fit's recorded commit and inventory, the authenticated snapshot
+commit, and hashes identifying the exact input freeze and verification.
+
+The frozen E1 decision rule checks invalidity **before** guardrail or primary
+contrasts. Failed causal, user-isolation, row-count, numerical, reproducibility,
+or independent-metric checks produce **A**. With checks passed, `hlr_lex` must
+have a strictly negative upper 95% bound against **both** constant and Leitner;
+otherwise the result is **D**, retained, with dependent work stopped. If that
+guardrail holds, a strictly negative upper bound for `hlr_history - hlr_lex`
+produces **B**, otherwise **C**. An upper endpoint of zero is not improvement.
+For C with a strictly positive lower endpoint, the report states “the extension
+is worse.” Another variant never replaces `hlr_lex` through this rule. Counts
+outside expectations and reference MAE outside its investigation range are
+flagged for investigation, never tuning.
+
+Main artifacts:
+
+- `result.json`: classification, checks, provenance, model scores, all 28 primary-model pairwise log-loss contrasts and the squared-loss sensitivity contrast. Only `hlr_history - hlr_lex` is the primary scientific contrast; other ablation pairs are exploratory. The effect, relative change, and 0.002 practical reference are retained even if the guardrail fails.
+- `predictions.parquet`, `per_user_losses.parquet`, `bootstrap.npz`: every frozen model's predictions and per-user losses, full per-user differences, and the registered 5,000 shared PCG64 user-resample contrasts (seed 860281, linear 2.5/97.5 percentiles).
+- `metrics.json`: equal-user and row-micro log-loss/MAE/soft-target Brier, trial-weighted secondary scores, trial-mass AUC and single-trial AUC, with user-cluster CIs. AUC is recomputed from tied-score/user sufficient statistics in every replicate. An undefined replicate withholds the interval; none are silently discarded.
+- `independent_check.json`: scalar-logarithm per-user losses and independently interpolated contrast CIs from a separately written implementation reading saved predictions. Every per-user loss, difference, bootstrap draw and CI endpoint must agree within 1e-12; otherwise A.
+- `sensitivity.json`, `strata.json`: the frozen inconsistent-pair exclusion sensitivity (no refit/history recomputation), OOV, cold/observed lemma and combined aggregate history, and observed-window-age strata. These never change the decision.
+- `development_stress.json`: pre-result synthetic symmetric-null and rare-user-null diagnostics. A missing rare user type can yield a misleading empirical-bootstrap interval even at a population null; this limitation is reported, not used as a new veto or a post-result estimator choice.
+- `reliability.png` and per-model calibration bins: descriptive ten-bin equal-user ECE, signed residuals, user/row support, mass and empty bins. No ECE confidence interval or population-calibration claim.
+
+Intervals are approximate and conditional on the frozen fit, user panel,
+clustering and empirical support. Influence reports include sample SD, range,
+quantiles, zero-difference mass, maximum leave-one-user-out change and top 1%
+absolute-difference share; rare-tail coverage is not guaranteed. History features
+combine static and history-conditioned representation, not an identified causal
+effect of grammatical learning. Original-runtime reference parity remains
+explicitly unverified when that runtime was unavailable. Test outcomes never
+authorize retuning the frozen fit or reopening the same holdout for selection.
 
 ## Sources and licenses
 
