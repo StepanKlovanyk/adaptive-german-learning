@@ -1,0 +1,32 @@
+{
+  "schema_version": "1.0",
+  "dataset": "spacy",
+  "upstream_release": "spaCy 3.8.16 with de_core_news_md 3.8.0",
+  "path": "data/raw/linguistics/spacy",
+  "artifacts": [
+    {
+      "filename": "spacy-3.8.16-cp312-cp312-win_amd64.whl",
+      "url": "https://files.pythonhosted.org/packages/4e/c0/4122fa6c3670d504ad5a3094c9b512f0d0908f66cefeb8c8c3349f8c6a28/spacy-3.8.16-cp312-cp312-win_amd64.whl",
+      "bytes": 15180961,
+      "sha256": "5991c334e71c23b798c25e0d403295dde4d2d1fb58c2e075450b964db03c05ea",
+      "package": "spacy==3.8.16"
+    },
+    {
+      "filename": "de_core_news_md-3.8.0-py3-none-any.whl",
+      "url": "https://github.com/explosion/spacy-models/releases/download/de_core_news_md-3.8.0/de_core_news_md-3.8.0-py3-none-any.whl",
+      "bytes": 44398316,
+      "sha256": "b903f59220f1e76dd672acdaa7fa454d6703fe056c5ccd6457820e70874116d0",
+      "package": "de_core_news_md==3.8.0"
+    }
+  ],
+  "license_id": "MIT; TIGER source data commercially licensed by Explosion; WikiNER CC-BY-4.0",
+  "license_url": "https://spacy.io/models/de",
+  "license_evidence": "The German model metadata declares MIT; its source notices separately identify TIGER as commercially licensed by Explosion and WikiNER as CC BY 4.0.",
+  "attribution_policy": "Preserve model metadata and source notices when distributing model weights; do not redistribute any source data beyond the model artifact's declared terms.",
+  "metadata": {
+    "model_metadata": "https://github.com/explosion/spacy-models/blob/master/meta/de_core_news_md-3.8.0.json",
+    "model_card": "https://huggingface.co/spacy/de_core_news_md",
+    "python": "3.12",
+    "compatibility": "spacy>=3.8.0,<3.9.0"
+  }
+}

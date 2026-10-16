@@ -18,13 +18,23 @@ def parser() -> argparse.ArgumentParser:
     doctor.add_argument("--offline", action="store_true", required=True)
     doctor.add_argument("--run", default="doctor")
     verify = sub.add_parser("verify")
-    verify.add_argument("kind", choices=["bootstrap", "e1-audit", "e1-reference", "e1-audit-resolution"])
+    verify.add_argument("kind", choices=["bootstrap", "e1-audit", "e1-reference", "e1-audit-resolution", "resources"])
     verify.add_argument("--run", required=True)
     resources = sub.add_parser("resources").add_subparsers(dest="operation", required=True)
     freeze = resources.add_parser("freeze")
     freeze.add_argument("--only", required=True)
     freeze.add_argument("--from-file", type=Path)
     freeze.add_argument("--run", required=True)
+    linguistics = sub.add_parser("linguistics").add_subparsers(dest="operation", required=True)
+    build = linguistics.add_parser("build")
+    build.add_argument("--run", required=True)
+    languagetool = sub.add_parser("languagetool").add_subparsers(dest="operation", required=True)
+    serve = languagetool.add_parser("serve")
+    serve.add_argument("--java")
+    serve.add_argument("--port", type=int, default=8081)
+    smoke = languagetool.add_parser("smoke")
+    smoke.add_argument("--base-url", default="http://127.0.0.1:8081")
+    smoke.add_argument("--run", required=True)
     e1 = sub.add_parser("e1").add_subparsers(dest="operation", required=True)
     audit = e1.add_parser("audit")
     audit.add_argument("--run", required=True)
@@ -55,6 +65,14 @@ def run_operation(args: argparse.Namespace, run: Run) -> None:
     elif args.command == "resources":
         from delearn.data.fetch import freeze
         freeze(run, args.only.split(","), args.from_file)
+    elif args.command == "linguistics":
+        from delearn.linguistics.paradigms import build
+        build(run)
+    elif args.command == "languagetool" and args.operation == "smoke":
+        from delearn.linguistics.languagetool import smoke
+        result = smoke(args.base_url)
+        save_json(run.path / "smoke.json", result)
+        run.log(f"LanguageTool HTTP smoke passed: {result}")
     elif args.operation == "audit":
         from delearn.data.audit import audit
         audit(run)
@@ -71,6 +89,10 @@ def run_operation(args: argparse.Namespace, run: Run) -> None:
 
 def main() -> None:
     args = parser().parse_args()
+    if args.command == "languagetool" and args.operation == "serve":
+        from delearn.linguistics.languagetool import serve
+        serve(args.java, args.port)
+        return
     if args.command == "verify":
         from delearn.verify import bootstrap, verify_audit
         if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.-]{0,59}", args.run):
@@ -91,6 +113,9 @@ def main() -> None:
             elif args.kind == "e1-reference":
                 from delearn.reference.verification import verify_reference
                 result = verify_reference(path)
+            elif args.kind == "resources":
+                from delearn.linguistics.paradigms import verify_build_run
+                result = verify_build_run(path)
             else:
                 from delearn.reference.verification import verify_resolution
                 result = verify_resolution(path)
@@ -100,7 +125,7 @@ def main() -> None:
     kind = {"audit": "e1-audit", "resolve-audit": "e1-audit-resolution", "reference-parity": "e1-reference-parity", "reference": "e1-reference"}[args.operation] if args.command == "e1" else args.command
     # Never persist the import source's machine-local path.
     command = ["dlab", args.command]
-    if args.command in {"resources", "e1"}:
+    if args.command in {"resources", "e1", "linguistics", "languagetool"}:
         command += [args.operation]
     command += ["--run", args.run]
     if args.command == "doctor":
@@ -109,6 +134,8 @@ def main() -> None:
         command += ["--only", args.only]
         if args.from_file:
             command += ["--from-file", "<external-file>"]
+    if args.command == "languagetool" and args.operation == "smoke":
+        command += ["--base-url", args.base_url]
     if args.command == "e1" and args.operation == "resolve-audit":
         command += ["--audit-run", args.audit_run]
     elif args.command == "e1" and args.operation == "reference-parity":

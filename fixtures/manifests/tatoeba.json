@@ -1,0 +1,42 @@
+{
+  "schema_version": "1.0",
+  "dataset": "tatoeba",
+  "upstream_release": "German per-language exports; snapshots dated 2026-10-10",
+  "path": "data/raw/linguistics/tatoeba",
+  "artifacts": [
+    {
+      "filename": "deu_sentences_detailed.tsv.bz2",
+      "url": "https://downloads.tatoeba.org/exports/per_language/deu/deu_sentences_detailed.tsv.bz2",
+      "bytes": 17664205,
+      "sha256": "8f0dbeff78db97bbcd97eb1fd9e127431972a278cf3fb0335e8bdcc1335e8d19",
+      "last_modified": "2026-10-10T06:29:32Z",
+      "license_scope": "CC BY 2.0 France by default; join sentence IDs against the separate CC0 export."
+    },
+    {
+      "filename": "deu_sentences_CC0.tsv.bz2",
+      "url": "https://downloads.tatoeba.org/exports/per_language/deu/deu_sentences_CC0.tsv.bz2",
+      "bytes": 1852,
+      "sha256": "df8c16713e5715a0e1343bc1195004463e7facee08863d3cd709cbf123a74587",
+      "last_modified": "2026-10-10T06:30:51Z",
+      "license_scope": "CC0 1.0 sentence-ID subset."
+    },
+    {
+      "filename": "deu-ukr_links.tsv.bz2",
+      "url": "https://downloads.tatoeba.org/exports/per_language/deu/deu-ukr_links.tsv.bz2",
+      "bytes": 209499,
+      "sha256": "40283933ad707207e23cb48bd2adf6dff11538946288fe5e0cf2f09336658826",
+      "last_modified": "2026-10-10T06:40:18Z",
+      "license_scope": "Sentence-ID relation metadata; unresolved joins must be dropped and counted."
+    }
+  ],
+  "license_id": "CC-BY-2.0-FR; CC0-1.0 (per sentence ID)",
+  "license_url": "https://tatoeba.org/en/terms_of_use",
+  "license_evidence": "Tatoeba text exports are CC BY 2.0 France by default and a separate CC0 1.0 export identifies the public-domain subset.",
+  "attribution_policy": "For non-CC0 sentence text, preserve sentence ID, exact text, author username, license, source URL and snapshot hash. Drop and count any non-CC0 row without recoverable author attribution; never treat it as CC0. Do not commit sentence text or indexes.",
+  "metadata": {
+    "source_index": "https://downloads.tatoeba.org/exports/per_language/deu/",
+    "terms_url": "https://en.wiki.tatoeba.org/articles/show/using-the-tatoeba-corpus",
+    "sentence_url_template": "https://tatoeba.org/en/sentences/show/{sentence_id}",
+    "language_code": "deu"
+  }
+}

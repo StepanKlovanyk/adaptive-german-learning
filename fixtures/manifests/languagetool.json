@@ -1,0 +1,24 @@
+{
+  "schema_version": "1.0",
+  "dataset": "languagetool",
+  "upstream_release": "LanguageTool 6.6 standalone HTTP server; fixed-version ZIP release 2025-03-27",
+  "path": "data/raw/linguistics/languagetool",
+  "artifacts": [
+    {
+      "filename": "LanguageTool-6.6.zip",
+      "url": "https://languagetool.org/download/LanguageTool-6.6.zip",
+      "bytes": 251998221,
+      "sha256": "53600506b399bb5ffe1e4c8dec794fd378212f14aaf38ccef9b6f89314d11631"
+    }
+  ],
+  "license_id": "LGPL-2.1-or-later",
+  "license_url": "https://github.com/languagetool-org/languagetool/blob/master/COPYING.txt",
+  "license_evidence": "The LanguageTool core and local server are licensed under LGPL-2.1-or-later; the 6.6 standalone ZIP is the final fixed-version ZIP release.",
+  "attribution_policy": "Retain the distribution's copyright and third-party notices if redistributing it. The public product repository stores only this checksum-pinned recipe, not the server bundle.",
+  "metadata": {
+    "release_announcement": "https://forum.languagetool.org/t/ann-languagetool-6-6/11206",
+    "server_documentation": "https://dev.languagetool.org/http-server",
+    "minimum_java": "17",
+    "request_language": "de-DE"
+  }
+}
