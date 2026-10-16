@@ -6,7 +6,7 @@ Seven skills are in scope: noun gender, prepositional case, Perfekt auxiliary, P
 
 The intended scheduler maximizes expected retained items within a session time budget, with backlog-aware new/review allocation and repetition limits. Diagnosis projects one answer into unique assessed evidence; incidental grammar is not credited. Corpus retrieval precedes generated contexts, and analyzer, local grammar checker, and an independent model judge form the intended validation cascade. Situation filtering is a thin, unevaluated fixed-tag demo.
 
-The experiments separately address recall prediction, diagnosis, validation selectivity, and simulated scheduling. None establishes human learning efficacy. The current implementation stops at data acquisition and audit for recall prediction. No application or learner model is scaffolded prematurely.
+The experiments separately address recall prediction, diagnosis, validation selectivity, and simulated scheduling. None establishes human learning efficacy. Personal history coordinates are predictive representations with static unit components and correlated columns, not identified causal effects. ECE is descriptive only; percentile-bootstrap ECE bounds do not license population-calibration claims. The primary paired-user log-loss inference remains the registered analysis. The current implementation stops at training/validation recall-model selection and its pre-test freeze. Test evaluation, decision classification, deployment model choice and the application remain pending; validation results are not a final comparison.
 
 Module ownership:
 
@@ -15,7 +15,8 @@ Module ownership:
 | `delearn.data` | Source bytes, schemas, parsing, audit and provenance | Feature/model selection based on test results |
 | `delearn.repro` | Canonical hashes, seeds, environment and immutable evidence | Resource-specific filtering or model logic |
 | `delearn.verify` | Independent checks on saved evidence and original input | Silently regenerating missing research results |
-| Future knowledge package | Pure predictors, causal sufficient statistics, replay | Exercise selection |
+| `delearn.knowledge` | Pure float64 predictors, strict model artifacts and causal personal histories | Exercise selection, data downloads or fitting on held-out users |
+| `delearn.experiments` | Frozen feature preparation, training/validation selection, development controls and independent fit verification | Test scoring, decision classification or deployment selection |
 | Future storage/API | Strict contracts and durable evidence | Hidden model updates or network calls inside answer transactions |
 | Future LLM client | Portable compatible HTTP boundary | Provider authentication, authoritative answer keys or grading |
 

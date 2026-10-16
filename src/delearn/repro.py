@@ -60,7 +60,7 @@ def environment() -> dict:
         "os": platform.system(), "os_release": platform.release(), "architecture": platform.machine(),
         "cpu": platform.processor(), "cpu_logical": os.cpu_count(), "ram_bytes": psutil.virtual_memory().total,
         "gpu": {"status": "not_used"},
-        "thread_counts": {key: os.environ.get(key, "library_default") for key in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "POLARS_MAX_THREADS")},
+        "thread_counts": {key: os.environ.get(key, "library_default") for key in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "POLARS_MAX_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS")},
         "uv_lock_sha256": sha256(ROOT / "uv.lock"),
     }
 
@@ -133,6 +133,7 @@ class Run:
         self.inventory = source_inventory()
         self.messages: list[str] = []
         self.exclusions: dict = {}
+        self.split_hashes: list[str] = []
         save_json(self.path / "environment.json", self.env)
         save_json(self.path / "source_inventory.json", self.inventory)
         save_json(self.path / "preregistration.json", load_json(ROOT / "experiments/e1/protocol.json"))
@@ -160,7 +161,7 @@ class Run:
             run_id=self.run_id, experiment=self.kind, preregistration_hash=outputs["preregistration.json"],
             code_commit=commit.stdout.strip() if commit.returncode == 0 else None,
             source_inventory_hash=digest(self.inventory), uv_lock_hash=self.env["uv_lock_sha256"],
-            config_hash=digest(self.cfg), resource_manifest_hashes=resources, seeds=self.cfg["seeds"],
+            config_hash=digest(self.cfg), resource_manifest_hashes=resources, split_hashes=self.split_hashes, seeds=self.cfg["seeds"],
             environment_hash=digest(self.env), start=self.start, end=datetime.now(timezone.utc).isoformat(),
             status="completed" if exit_code == 0 else "failed", command=self.command,
             exit_code=exit_code, output_hashes=outputs, exclusions=exclusions or {},
@@ -173,9 +174,12 @@ class Run:
         })
 
 
-def verify_run(path: Path) -> RunManifest:
+def verify_run(path: Path, *, allow_failed: bool = False) -> RunManifest:
+    """Authenticate immutable bytes; failed-run access is diagnostic opt-in only."""
     m = RunManifest.model_validate(load_json(path / "manifest.json"))
-    if m.status != "completed" or m.exit_code != 0:
+    completed = m.status == "completed" and m.exit_code == 0
+    recorded_failure = allow_failed and m.status == "failed" and m.exit_code == 1
+    if not completed and not recorded_failure:
         raise ValueError("Run did not complete successfully")
     index = load_json(path / "artifact_index.json")["files"]
     actual = {p.relative_to(path).as_posix() for p in path.rglob("*") if p.is_file()} - {"artifact_index.json"}

@@ -2,7 +2,7 @@
 
 A reproducible Python research foundation for an adaptive German-learning system. The first experiment studies recall prediction with half-life regression (HLR), including strictly causal personal lemma and morphology histories. It tests predictive association on held-out users—not whether a scheduler improves human learning.
 
-**Current implementation:** resource acquisition, provenance, preregistration, full dataset audit and resolution, a memory-bounded source-port reference reproduction, and offline verification. Modern German models and the application are not implemented. A successful audit or reference run does not establish the proposed history extension's quality.
+**Current implementation:** resource acquisition, provenance, preregistration, full dataset audit and resolution, a memory-bounded source-port reference reproduction, strictly causal German features, and train/validation model fitting with offline verification. German test scoring and decision classification are deliberately unavailable pending independent review. The application is not implemented. Neither reference reproduction nor validation selection establishes the history extension's held-out quality.
 
 ## Setup
 
@@ -44,7 +44,19 @@ Reference input remains the complete compressed source in original order. The se
 - [`docs/research-scope.md`](docs/research-scope.md): intended scope and module boundaries.
 - [`fixtures/manifests/`](fixtures/manifests/): portable, content-addressed source recipes, not dataset content.
 
-Before the first test score, a future fitting workflow must freeze the data, reference, features, split, environment, and every fitted model hash. This repository intentionally does not invent hashes for artifacts that do not yet exist.
+## Causal features and validation selection
+
+After the audit limitations have been accepted and resolved:
+
+```powershell
+uv run dlab e1 prepare --seed 1729 --run e1-german-data
+uv run dlab e1 fit --data-run e1-german-data --config configs/e1.yaml --run e1-fit
+uv run dlab verify e1-fit --run e1-fit
+```
+
+Preparation fixes disjoint training/validation/test users and the training-only vocabulary. Within each user, every row of a timestamp group is featurized before any outcome in that group updates personal histories. Frozen test features are saved, but the fitting loader rejects test data and the prediction writer accepts validation users only.
+
+Fitting retains all four regularization candidates for each of the six trainable primary variants and both registered squared-loss sensitivities. The constant baseline is analytic; Leitner has no fitted parameters. Every lambda/start has the same registered 5,000-iteration cap; the grid remains [1e-6,1e-4,1e-2,1], and edge selections are explicitly marked without extending it. Each lambda gets the same three deterministic starts: zero, a training positive-median-lag intercept, and a training-only intercept search. Choose starts by training objective, not validation. Plateau/identifiable-recovery controls and training saturation diagnostics distinguish fit acceptance from solver success. Selection and a fresh, deterministic training-only refit never use test scores. `selection.json` contains validation losses, grid-boundary selection flags, acceptance, convergence and resource evidence; `validation_diagnostics.json` describes prediction distributions and loss contributions relative to the constant baseline without changing selection or inference; `feature_diagnostics.json` records training-only correlation/condition and static-component diagnostics without changing the design. These are predictive representations, not identified causal effects. ECE is descriptive only, never a population-calibration claim from percentile-bootstrap bounds; `freeze.json` binds data, reference code, features, user split, environment, configuration, protocol, source inventory and every selected model to actual SHA-256 hashes. Nonconvergence is a recorded blocker, not permission to change the budget. Independent review is required before any future test-scoring implementation.
 
 ## Sources and licenses
 

@@ -74,6 +74,24 @@ def test_failure_record_does_not_swallow_exception(isolated_root):
     assert (run.path / "stderr.log").read_text() == "ValueError"
     with pytest.raises(ValueError, match="did not complete"):
         repro.verify_run(run.path)
+    assert repro.verify_run(run.path, allow_failed=True).status == "failed"
+
+
+def test_blocked_fit_verification_saves_diagnostics_and_still_exits_nonzero(isolated_root, monkeypatch):
+    import sys
+    import delearn.cli as cli
+    import delearn.experiments.runtime as runtime
+    import delearn.experiments.verification as verification
+    monkeypatch.setattr(cli, "ROOT", isolated_root)
+    monkeypatch.setattr(runtime, "configure_threads", lambda: None)
+    monkeypatch.setattr(verification, "verify_fit", lambda path: {"status": "blocked_nonconvergence", "ready_for_test_scoring": False})
+    monkeypatch.setattr(sys, "argv", ["dlab", "verify", "e1-fit", "--run", "authored-blocked"])
+    with pytest.raises(RuntimeError, match="nonconvergence"):
+        cli.main()
+    evidence = list((isolated_root / "runs").glob("authored-blocked-verify-*"))
+    assert len(evidence) == 1
+    assert repro.load_json(evidence[0] / "verification.json")["status"] == "blocked_nonconvergence"
+    assert repro.load_json(evidence[0] / "manifest.json")["exit_code"] == 1
 
 
 def test_manifest_rejects_extra_fields(isolated_root):

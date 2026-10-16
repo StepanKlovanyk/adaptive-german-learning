@@ -18,7 +18,7 @@ def parser() -> argparse.ArgumentParser:
     doctor.add_argument("--offline", action="store_true", required=True)
     doctor.add_argument("--run", default="doctor")
     verify = sub.add_parser("verify")
-    verify.add_argument("kind", choices=["bootstrap", "e1-audit", "e1-reference", "e1-audit-resolution"])
+    verify.add_argument("kind", choices=["bootstrap", "e1-audit", "e1-reference", "e1-audit-resolution", "e1-fit"])
     verify.add_argument("--run", required=True)
     resources = sub.add_parser("resources").add_subparsers(dest="operation", required=True)
     freeze = resources.add_parser("freeze")
@@ -40,6 +40,15 @@ def parser() -> argparse.ArgumentParser:
     reference.add_argument("--seeds", default="1729,2718,31415")
     reference.add_argument("--parity-run", default="e1-reference-parity")
     reference.add_argument("--run", required=True)
+    prepare = e1.add_parser("prepare")
+    prepare.add_argument("--seed", type=int, choices=[1729], default=1729)
+    prepare.add_argument("--audit-run", default="e1-audit")
+    prepare.add_argument("--resolution-run", default="e1-audit-resolution")
+    prepare.add_argument("--run", required=True)
+    fit = e1.add_parser("fit")
+    fit.add_argument("--data-run", default="e1-german-data")
+    fit.add_argument("--config", choices=["configs/e1.yaml"], default="configs/e1.yaml")
+    fit.add_argument("--run", required=True)
     return cli
 
 
@@ -64,6 +73,12 @@ def run_operation(args: argparse.Namespace, run: Run) -> None:
     elif args.operation == "reference-parity":
         from delearn.reference.runner import parity
         parity(run, args.rows, args.seed)
+    elif args.operation == "prepare":
+        from delearn.experiments.features import prepare
+        prepare(run, args.seed, args.audit_run, args.resolution_run)
+    elif args.operation == "fit":
+        from delearn.experiments.fit import fit
+        fit(run, args.data_run, args.config)
     else:
         from delearn.reference.runner import full_reference
         full_reference(run, [int(seed) for seed in args.seeds.split(",")], args.parity_run)
@@ -71,6 +86,9 @@ def run_operation(args: argparse.Namespace, run: Run) -> None:
 
 def main() -> None:
     args = parser().parse_args()
+    if (args.command == "e1" and args.operation in {"prepare", "fit"}) or (args.command == "verify" and args.kind == "e1-fit"):
+        from delearn.experiments.runtime import configure_threads
+        configure_threads()
     if args.command == "verify":
         from delearn.verify import bootstrap, verify_audit
         if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.-]{0,59}", args.run):
@@ -91,13 +109,21 @@ def main() -> None:
             elif args.kind == "e1-reference":
                 from delearn.reference.verification import verify_reference
                 result = verify_reference(path)
+            elif args.kind == "e1-fit":
+                from delearn.experiments.verification import verify_fit
+                result = verify_fit(path)
             else:
                 from delearn.reference.verification import verify_resolution
                 result = verify_resolution(path)
             save_json(run.path / "verification.json", result)
-            run.log(f"{args.kind} verified: {result}")
+            if args.kind == "e1-fit":
+                run.log(f"e1-fit diagnostics: status={result['status']}; validation loss discrepancy={result.get('independent_loss_max_absolute_error')}; training audits={result.get('training_audits')}; test scores unopened")
+            else:
+                run.log(f"{args.kind} verified: {result}")
+            if args.kind == "e1-fit" and result["status"] in {"blocked_nonconvergence", "blocked_fit_acceptance"}:
+                raise RuntimeError("Fit diagnostics verified; nonconvergence or failed fit acceptance blocks test scoring")
         return
-    kind = {"audit": "e1-audit", "resolve-audit": "e1-audit-resolution", "reference-parity": "e1-reference-parity", "reference": "e1-reference"}[args.operation] if args.command == "e1" else args.command
+    kind = {"audit": "e1-audit", "resolve-audit": "e1-audit-resolution", "reference-parity": "e1-reference-parity", "reference": "e1-reference", "prepare": "e1-german-data", "fit": "e1-fit"}[args.operation] if args.command == "e1" else args.command
     # Never persist the import source's machine-local path.
     command = ["dlab", args.command]
     if args.command in {"resources", "e1"}:
@@ -115,6 +141,10 @@ def main() -> None:
         command += ["--rows", str(args.rows), "--seed", str(args.seed)]
     elif args.command == "e1" and args.operation == "reference":
         command += ["--full", "--seeds", args.seeds, "--parity-run", args.parity_run]
+    elif args.command == "e1" and args.operation == "prepare":
+        command += ["--seed", str(args.seed), "--audit-run", args.audit_run, "--resolution-run", args.resolution_run]
+    elif args.command == "e1" and args.operation == "fit":
+        command += ["--data-run", args.data_run, "--config", args.config]
     with Run(args.run, kind, command) as run:
         run_operation(args, run)
 

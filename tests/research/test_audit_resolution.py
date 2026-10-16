@@ -11,7 +11,8 @@ from delearn.repro import ROOT, digest, load_json, sha256
 
 def test_primary_registration_is_unchanged_by_the_sensitivity_addition():
     protocol = load_json(ROOT / "experiments/e1/protocol.json")
-    original = {k: v for k, v in protocol.items() if k != "additional_sensitivity_analyses"}
+    original = {k: v for k, v in protocol.items() if k not in {"additional_sensitivity_analyses", "optimizer_amendments", "reporting_amendments", "computational_amendments"}}
+    original["fit"] = {**original["fit"], "initialization": protocol["optimizer_amendments"][0]["replaced_initialization"], "max_iterations": protocol["computational_amendments"][0]["previous_max_iterations"]}
     assert digest(original) == "8cd9111c3caa4cebeda5fc870b2d6da5c487fb105a743a7182aaea7c4fc27962"
     analysis = protocol["additional_sensitivity_analyses"]
     assert len(analysis) == 1 and analysis[0]["registered_by"] == "maintainer"

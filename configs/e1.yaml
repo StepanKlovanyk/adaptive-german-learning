@@ -17,6 +17,24 @@ data:
     german_rows: 1452597
     german_lexemes: 3809
     german_users: 14383
+fit:
+  max_iterations: 5000
+  threads: 1
+  batch_rows: 65536
+  ftol: 1.0e-7
+  gtol: 1.0e-5
+  maxls: 50
+  maxcor: 10
+  starts: [zero, training_positive_median_lag, training_intercept_search]
+  start_interior_margin: 1.0e-6
+  intercept_search:
+    grid_points: 129
+    maxiter: 100
+    xatol: 1.0e-10
+  acceptance:
+    reference_objective_tolerance: 1.0e-6
+    plateau_loss_tolerance: 1.0e-3
+    identifiable_coefficient_tolerance: 1.0e-2
 reference:
   manifest: fixtures/manifests/hlr_reference.json
   directory: vendor/hlr_reference
