@@ -6,13 +6,16 @@ from pathlib import Path
 import polars as pl
 
 from delearn.repro import load_json, save_json, sha256
-from delearn.simulation.artifacts import finish, registration, verify
+from delearn.simulation.artifacts import finish, registration, require_registration, verify
 from delearn.simulation.inference import power_report, secondary_probes, select_interval, summarize, table
 from delearn.simulation.runner import run_panel
 
 
 def pilot(path: Path, fit_dir: Path, catalog_dir: Path):
     protocol = registration()
+    for dependency in (fit_dir, catalog_dir):
+        verify(dependency)
+        require_registration(dependency)
     scenario = {**protocol['scenarios'][0], 'name': 'independent_pilot', 'seed': protocol['pilot_seed']}
     learners = list(range(protocol['pilot_learners']))
     endpoint_by_interval, candidates = {}, []
@@ -45,6 +48,18 @@ def pilot(path: Path, fit_dir: Path, catalog_dir: Path):
 
 def registered(path: Path, fit_dir: Path, catalog_dir: Path, pilot_dir: Path, *, sensitivity: bool):
     verify(pilot_dir)
+    for dependency in (fit_dir, catalog_dir, pilot_dir):
+        verify(dependency)
+        require_registration(dependency)
+    expected_fit = sha256(fit_dir/'manifest.json')
+    expected_catalog = sha256(catalog_dir/'manifest.json')
+    panels = ['comparators', *(f'fixed-{i}' for i in registration()['fixed_candidates_days'])]
+    for name in panels:
+        resolved = load_json(pilot_dir/name/'resolved.json')
+        if (resolved['fit_manifest_sha256'] != expected_fit or resolved['catalog_manifest_sha256'] != expected_catalog
+                or resolved['days'] != 90 or resolved['learners'] != list(range(registration()['pilot_learners']))
+                or resolved['scenario']['seed'] != registration()['pilot_seed']):
+            raise ValueError('Pilot used different frozen artifacts, seed or learner panel')
     pilot_choice = load_json(pilot_dir/'pilot_choice.json')
     power = load_json(pilot_dir/'power_report.json')
     if not power['before_main_output_access'] or pilot_choice['learners'] != registration()['pilot_learners']:

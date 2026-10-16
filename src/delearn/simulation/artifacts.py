@@ -14,6 +14,11 @@ def registration() -> dict:
     return load_json(REGISTRATION)
 
 
+def require_registration(path: Path) -> None:
+    if digest(load_json(path/'preregistration.json')) != digest(registration()):
+        raise ValueError('Artifact preregistration differs from the registered scientific protocol')
+
+
 def create(run_id: str, operation: str) -> Path:
     import re
     if not re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9_.-]{0,79}', run_id):
@@ -47,7 +52,12 @@ def verify(path: Path) -> dict:
     manifest = load_json(path / 'manifest.json')
     if manifest['status'] != 'completed':
         raise ValueError('Incomplete simulation artifact')
-    for name, entry in load_json(path / 'artifact_index.json')['files'].items():
+    files = load_json(path / 'artifact_index.json')['files']
+    actual = {p.relative_to(path).as_posix() for p in path.rglob('*') if p.is_file() and p.name != 'artifact_index.json'}
+    required = {'manifest.json', 'preregistration.json', 'environment.json', 'source_inventory.json'}
+    if set(files) != actual or not required <= set(files):
+        raise ValueError('Incomplete or changed simulation artifact inventory')
+    for name, entry in files.items():
         if sha256(path / name) != entry['sha256']:
             raise ValueError('Simulation artifact hash mismatch: ' + name)
     return manifest

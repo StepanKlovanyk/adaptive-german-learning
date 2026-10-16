@@ -51,7 +51,13 @@ Each sensitivity has 200 learners. Sensitivities are separate conditions for
 300/1200-second budgets, all-cold initialization, a power-law curve, a fixed
 learner-specific lognormal half-life multiplier, variable durations, and a
 missed-practice block on session indices 31 through 37. The duration and missed
-block conditions are separate rather than conflated.
+block conditions are separate rather than conflated. The split namespace is 1729,
+the bootstrap namespace is 860281, and the primary scheduler namespace is
+20261016. Catalog, pilot and sensitivity seeds are the unsigned big-endian first
+four SHA-256 bytes of `<scheduler namespace>:<label>`; exact labels and values
+are frozen in the registration. Scientific catalog/pilot/main commands reject
+dependencies from another registration. Main panels also verify that the pilot
+used these exact model and catalog artifacts.
 
 Fitting opens **only** the original `train/rows.parquet`. It hash-ranks these
 users into two equal halves, then hash-ranks each half into 80/20 fit/validation
@@ -129,7 +135,9 @@ review-order experiment.
 
 Session indices are 0..89. Day-30/day-60 probes precede those sessions; the day-90
 probe has no following practice. Probes are read-only. This terminal endpoint is
-not the scheduler's seven-day session lookahead objective.
+not the scheduler's seven-day session lookahead objective. Missed sessions have
+zero available budget. Unused-time ledgers measure unused *available* session
+time, not a hypothetical allowance on missed days.
 
 Fixed costs are 35/60 seconds. Variable costs use a mean-parameterized lognormal
 with CV .35, clipped to [5,180] and quantized to milliseconds before selection.
@@ -144,8 +152,9 @@ compounded. Its theoretical mean is `exp(.045)`, not one.
 
 ## Inference and outputs
 
-The pilot evaluates all four intervals on separate 50-learner seeds, choosing the
-largest day-90 retained mean, exact ties toward the shorter interval. Its
+The pilot evaluates all four intervals on an independent 50-learner panel, using
+common encounters across intervals and choosing the largest day-90 retained mean,
+exact ties toward the shorter interval. Its
 additional proposed/Leitner trajectories support paired SD/correlation, a
 normal-approximation interval-width/detectability report for a one-item reference,
 and 5,000 pilot-bootstrap uncertainty draws **before** any registered main output.

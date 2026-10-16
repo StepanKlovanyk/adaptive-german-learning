@@ -8,7 +8,8 @@ import pytest
 from delearn.learning.forecast import binary_events
 from delearn.learning.probes import fixture
 from delearn.learning.state import initial
-from delearn.repro import digest, load_json, save_json
+from delearn.repro import digest, load_json, save_json, sha256
+from delearn.simulation.artifacts import registration, require_registration, verify
 from delearn.simulation.inference import secondary_probes, summarize
 from delearn.simulation.plots import figures, sensitivity_figure
 from delearn.simulation.workflow import registered
@@ -64,6 +65,26 @@ def test_secondary_probe_clocks_and_cumulative_ledgers(tmp_path):
     assert row['total_unused'] == row['actions'] == 30.
     assert load_json(tmp_path/'secondary_probes.json')['inference'] == 'exploratory'
     assert pl.read_csv(tmp_path/'T13_e4_primary.csv').height == 9
+
+
+def test_registration_mismatch_blocks_scientific_dependencies(tmp_path):
+    save_json(tmp_path/'preregistration.json', registration())
+    require_registration(tmp_path)
+    save_json(tmp_path/'preregistration.json', {**registration(), 'fit_seed': 0})
+    with pytest.raises(ValueError, match='preregistration differs'):
+        require_registration(tmp_path)
+
+
+def test_artifact_verification_requires_exact_inventory(tmp_path):
+    for name in ('preregistration.json', 'environment.json', 'source_inventory.json'):
+        save_json(tmp_path/name, {})
+    save_json(tmp_path/'manifest.json', {'status': 'completed'})
+    save_json(tmp_path/'artifact_index.json', {'files': {
+        p.name: {'sha256': sha256(p), 'bytes': p.stat().st_size} for p in tmp_path.iterdir()}})
+    assert verify(tmp_path)['status'] == 'completed'
+    save_json(tmp_path/'unindexed.json', {})
+    with pytest.raises(ValueError, match='inventory'):
+        verify(tmp_path)
 
 
 def test_missing_pilot_blocks_before_main_outputs(tmp_path):

@@ -16,7 +16,7 @@ from delearn.domain.contracts import AnswerKey, Constraint, Morph, Span, UnitRef
 from delearn.learning.forecast import Candidate
 from delearn.learning.predictor import FrozenHLR, UnitEncoding
 from delearn.repro import digest, load_json, save_json, sha256
-from delearn.simulation.artifacts import finish, registration, verify
+from delearn.simulation.artifacts import finish, registration, require_registration, verify
 
 DAY_MS = 86_400_000
 ORIGIN_MS = 10_000 * DAY_MS  # Abstract positive origin; warm observations precede day zero.
@@ -94,6 +94,7 @@ def round_robin(records: list[dict], count: int, seed: int) -> list[dict]:
 
 def build_catalog(path: Path, fit_dir: Path) -> None:
     verify(fit_dir)
+    require_registration(fit_dir)
     source = fit_dir / 'simulator' / 'train.parquet'
     frame = pl.read_parquet(source)
     tags = documented_tag_map()

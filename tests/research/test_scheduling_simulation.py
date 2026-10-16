@@ -57,6 +57,25 @@ def test_simulator_truth_inaccessible():
     assert list(inspect.signature(Baseline.choose).parameters) == ['self', 'session', 'checkpoint', 'now_ms', 'known_costs']
 
 
+def test_prescribed_seed_namespaces():
+    import hashlib
+    protocol = registration()
+    assert protocol['fit_seed'] == 1729
+    assert protocol['bootstrap_seed'] == 860281
+    assert protocol['scenarios'][0]['seed'] == protocol['scheduler_seed_namespace'] == 20261016
+    labels = [('catalog', protocol['catalog_seed']), ('pilot', protocol['pilot_seed'])]
+    labels.extend((s['name'], s['seed']) for s in protocol['scenarios'][1:])
+    for label, seed in labels:
+        assert seed == int.from_bytes(hashlib.sha256(f'20261016:{label}'.encode()).digest()[:4], 'big')
+
+
+def test_empty_policy_panel_rejected_before_opening_inputs(tmp_path):
+    from delearn.simulation.runner import run_panel
+    with pytest.raises(ValueError, match='Invalid learner panel'):
+        run_panel(tmp_path, tmp_path/'missing-fit', tmp_path/'missing-catalog', registration()['scenarios'][0],
+                  [0], interval=1., policies=[])
+
+
 def test_crn_key_stability():
     a = uniform(3, 2, 'unit', 1, 'response')
     _ = uniform(3, 2, 'other', 50, 'duration')

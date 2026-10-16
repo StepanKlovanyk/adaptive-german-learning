@@ -179,7 +179,7 @@ def simulate_policy(*, records, encodings, keys, candidates, predictor, coeffici
 
 def run_panel(path: Path, fit_dir: Path, catalog_dir: Path, scenario: dict, learners: list[int], *,
               interval: float, policies: list[str] | None = None, days: int = 90, finalize: bool = True):
-    selected_policies = policies or registration()['policies']
+    selected_policies = registration()['policies'] if policies is None else policies
     if (not learners or len(learners) != len(set(learners)) or min(learners) < 0
             or not selected_policies or len(selected_policies) != len(set(selected_policies))
             or not set(selected_policies) <= set(registration()['policies']) or interval not in (1., 3., 7., 14.)):
@@ -206,7 +206,7 @@ def run_panel(path: Path, fit_dir: Path, catalog_dir: Path, scenario: dict, lear
         learner_path.mkdir(parents=True)
         write_gzip(learner_path / 'initial.json.gz', dict(catalog_order=order, warm_events=warm, source_rows=sources))
         checks = []
-        for policy in policies or registration()['policies']:
+        for policy in selected_policies:
             t0 = time.perf_counter()
             daily, actions, probes, endpoint, checkpoint = simulate_policy(records=records, encodings=encodings, keys=keys,
                 candidates=candidates, predictor=predictor, coefficients=true_predictor.coefficients,
@@ -238,7 +238,7 @@ def run_panel(path: Path, fit_dir: Path, catalog_dir: Path, scenario: dict, lear
               'peak_rss_bytes': max((r['peak_rss_bytes'] for r in measurements), default=0),
               'warmup_excluded_from_action_count_but_included_in_wall_seconds': True})
     save_json(path / 'resolved.json', dict(scenario=scenario, learners=learners, days=days, fixed_interval=interval,
-                                         policies=policies or registration()['policies'], fit_manifest_sha256=sha256(fit_dir/'manifest.json'),
+                                         policies=selected_policies, fit_manifest_sha256=sha256(fit_dir/'manifest.json'),
                                          catalog_manifest_sha256=sha256(catalog_dir/'manifest.json'),
                                          simulator_model_sha256=sha256(fit_dir/'simulator/model.json'),
                                          scheduler_model_sha256=sha256(fit_dir/'scheduler/model.json'),
