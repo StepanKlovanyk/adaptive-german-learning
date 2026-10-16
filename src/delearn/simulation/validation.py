@@ -7,7 +7,6 @@ import json
 import polars as pl
 
 from delearn.repro import load_json
-from delearn.simulation.artifacts import registration
 
 
 def validate_saved(path: Path) -> dict:

@@ -12,7 +12,7 @@ from delearn.data.resolution import documented_tag_map
 from delearn.experiments.fit import optimize, select_regularization
 from delearn.knowledge.fitting import acceptance_controls, make_start_plan
 from delearn.knowledge.history import build_history, family_indices, fit_vocabulary
-from delearn.repro import ROOT, config, load_json, save_json, sha256
+from delearn.repro import config, load_json, save_json, sha256
 from delearn.simulation.artifacts import finish, registration
 
 

@@ -2,7 +2,6 @@
 from __future__ import annotations
 import hashlib
 import math
-from statistics import NormalDist
 
 VERSION = 'sha256-encounter-v1'
 
@@ -13,7 +12,7 @@ def uniform(seed: int, learner: int, unit: str, ordinal: int, channel: str) -> f
     import json
     key = json.dumps([VERSION, seed, learner, unit, ordinal, channel], ensure_ascii=False, separators=(',', ':'))
     bits = int.from_bytes(hashlib.sha256(key.encode()).digest()[:8], 'big') >> 11
-    return (bits + .5) / 2**53
+    return min(1.-2**-53, (bits + .5) / 2**53)
 
 
 def normal(seed: int, learner: int, unit: str, ordinal: int, channel: str) -> float:

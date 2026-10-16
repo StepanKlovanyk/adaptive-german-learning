@@ -15,7 +15,7 @@ import psutil
 from delearn.learning.forecast import binary_events
 from delearn.learning.policy import Scheduler
 from delearn.learning.state import Reducer, initial
-from delearn.repro import canonical, digest, load_json, save_json, sha256
+from delearn.repro import canonical, digest, save_json, sha256
 from delearn.simulation.artifacts import finish, registration, verify
 from delearn.simulation.catalog import DAY_MS, ORIGIN_MS, load_catalog, load_predictor, warm_observations
 from delearn.simulation.learner import Learner
@@ -102,7 +102,7 @@ def simulate_policy(*, records, encodings, keys, candidates, predictor, coeffici
         costs = known_costs()
         session = scheduler.start(checkpoint, session_id=f'learner-{learner_id}-{policy}-{day}', now_ms=now,
                                   budget_seconds=budget, format_scope='type_form', seed=seed, known_costs=costs)
-        failures = repeated = aging = blocked = 0
+        failures = repeated = aging = 0
         while session.remaining_seconds > 0:
             selected = scheduler.choose(session, checkpoint, now, costs)
             session = selected.session

@@ -3,12 +3,11 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import numpy as np
 import polars as pl
 
 from delearn.repro import load_json, save_json, sha256
-from delearn.simulation.artifacts import create, finish, registration, verify
-from delearn.simulation.inference import power_report, select_interval, summarize, table
+from delearn.simulation.artifacts import finish, registration, verify
+from delearn.simulation.inference import power_report, secondary_probes, select_interval, summarize, table
 from delearn.simulation.runner import run_panel
 
 
@@ -61,6 +60,7 @@ def registered(path: Path, fit_dir: Path, catalog_dir: Path, pilot_dir: Path, *,
         endpoints = run_panel(child, fit_dir, catalog_dir, scenario, list(range(n)),
                               interval=pilot_choice['chosen_interval_days'], finalize=False)
         summarize(child, pl.DataFrame(endpoints))
+        secondary_probes(child)
         from delearn.simulation.plots import figures
         figures(child)
     if sensitivity:

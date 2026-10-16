@@ -4,6 +4,7 @@ from __future__ import annotations
 import math
 from collections import OrderedDict
 from pathlib import Path
+from threading import RLock
 from typing import Annotated, Literal, Protocol
 
 import numpy as np
@@ -79,10 +80,14 @@ class FrozenHLR:
         TypeAdapter(Digest).validate_python(model_sha256)
         self.names, self.coefficients, self.calibration = feature_names, coefficients, calibration
         self._columns = {name: i for i, name in enumerate(feature_names)}
+        self._cache_lock = RLock()
         # Cache by the actual immutable numeric feature vector, not state revision
         # or wall time. Equivalent cloned counterfactual states share a half-life.
         # A bounded cache avoids retaining learner checkpoints or event histories.
         self._half_lives: OrderedDict[tuple, tuple[float, str]] = OrderedDict()
+        # ModelState is an immutable input to this API. Hold references so object
+        # identities cannot be recycled while indexed; bound retained snapshots.
+        self._state_views: OrderedDict[int, tuple[ModelState, dict, dict]] = OrderedDict()
         self.encodings = {e.unit.unit_id: e.model_copy(deep=True) for e in encodings}
         mapping = [e.model_dump(mode='json') for e in sorted(encodings, key=lambda e: e.unit.unit_id)]
         self.feature_schema_sha256 = digest({'names': feature_names, 'mapping': mapping, 'history': 'app_assessed_v1'})
@@ -114,9 +119,19 @@ class FrozenHLR:
     def _values(self, state: ModelState, unit_id: str) -> dict[str, float]:
         self._validate_state(state, unit_id)
         encoding = self.encodings[unit_id]
-        units = {u.unit_id: u for u in state.units}
+        identity = id(state)
+        with self._cache_lock:
+            view = self._state_views.get(identity)
+            if view is None:
+                units = {u.unit_id: u for u in state.units}
+                history = {(h.namespace, h.key): (h.successes, h.failures) for h in state.aggregate_history}
+                self._state_views[identity] = (state, units, history)
+                if len(self._state_views) > 8:
+                    self._state_views.popitem(last=False)
+            else:
+                self._state_views.move_to_end(identity)
+                _, units, history = view
         unit = units.get(unit_id)
-        history = {(h.namespace, h.key): (h.successes, h.failures) for h in state.aggregate_history}
         ls, lf = history.get(('lemma', encoding.unit.lemma_id), (0., 0.))
         values = {'bias': 1., 'unit_success': math.sqrt(1 + (unit.weighted_successes if unit else 0.)),
                   'unit_failure': math.sqrt(1 + (unit.weighted_failures if unit else 0.)),
@@ -140,16 +155,18 @@ class FrozenHLR:
         values = self._values(state, unit_id)
         coordinates = tuple(sorted((self._columns[name], value) for name, value in values.items()
                                    if name in self._columns and value != 0.))
-        cached = self._half_lives.get(coordinates)
-        if cached is not None:
-            self._half_lives.move_to_end(coordinates)
-            return cached
+        with self._cache_lock:
+            cached = self._half_lives.get(coordinates)
+            if cached is not None:
+                self._half_lives.move_to_end(coordinates)
+                return cached
         z = math.fsum(self.coefficients[index] * value for index, value in coordinates)
         result = (2 ** min(math.log2(H_MAX), max(math.log2(H_MIN), z)),
                   digest(tuple(values.get(name, 0.) for name in self.names)))
-        self._half_lives[coordinates] = result
-        if len(self._half_lives) > 16384:
-            self._half_lives.popitem(last=False)
+        with self._cache_lock:
+            self._half_lives[coordinates] = result
+            if len(self._half_lives) > 16384:
+                self._half_lives.popitem(last=False)
         return result
 
     def probability(self, state: ModelState, unit_id: str, at_ms: int) -> float:

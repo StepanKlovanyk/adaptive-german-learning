@@ -168,3 +168,38 @@ def summarize(path: Path, endpoints: pl.DataFrame) -> dict:
     table(path, 'T13_e4_primary' if endpoints['scenario'][0] == 'primary_nested_family' else 'T15_e4_sensitivity', point_rows)
     table(path, 'T14_e4_paired', contrasts)
     return result
+
+
+def secondary_probes(path: Path) -> list[dict]:
+    """Read-only pre-session day-30/day-60 estimates, explicitly exploratory."""
+    daily = pl.read_parquet(path/'trajectories.parquet')
+    primary = load_json(path/'metrics.json')['policy_results']
+    n = primary[0]['learners']
+    indices = resamples(n)
+    result = []
+    for original in primary:
+        policy_daily = daily.filter(pl.col('policy') == original['policy'])
+        for day in (30, 60):
+            probe = policy_daily.filter(pl.col('day') == day).sort('learner')
+            if probe.height != n or probe['learner'].n_unique() != n:
+                raise ValueError('Missing registered secondary probe')
+            values = probe['retained'].to_numpy()
+            low, high = np.quantile(values[indices].mean(axis=1), [.025, .975])
+            row = {**original, 'day': day, 'retained_mean': float(values.mean()),
+                   'retained_median': float(np.median(values)), 'ci95_low': float(low), 'ci95_high': float(high)}
+            for field in ('introduced', 'above_target', 'total_failures', 'backlog'):
+                row[field] = float(probe[field].mean())
+            row['review_seconds'] = float(probe['total_review_seconds'].mean())
+            row['new_seconds'] = float(probe['total_new_seconds'].mean())
+            row['total_used'] = row['review_seconds']+row['new_seconds']
+            row['total_unused'] = float(policy_daily.filter(pl.col('day') <= day).group_by('learner').agg(
+                pl.col('unused_seconds').sum())['unused_seconds'].mean())
+            row['actions'] = float(policy_daily.filter(pl.col('day') <= day).group_by('learner').agg(
+                pl.col('action_count').sum())['action_count'].mean())
+            result.append(row)
+    save_json(path/'secondary_probes.json', {'inference': 'exploratory', 'results': result})
+    table(path, 'secondary_probes', result)
+    name = 'T13_e4_primary' if primary[0]['scenario'] == 'primary_nested_family' else 'T15_e4_sensitivity'
+    table(path, name, [row for p in registration()['policies']
+                      for row in sorted([r for r in [*primary, *result] if r['policy'] == p], key=lambda r: r['day'])])
+    return result

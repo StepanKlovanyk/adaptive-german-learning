@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import math
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -50,7 +49,7 @@ def lexical_record(raw: str, tags: dict) -> dict | None:
     form_id = 'lexical.' + digest(raw)[:20] + '.v1'
     lemma_id = f'de:{pos}:{parsed.lemma}'
     unit = UnitRef(unit_id=lemma_id + '|' + form_id, lemma_id=lemma_id, lemma=parsed.lemma, form_id=form_id, form=morph)
-    mapping = {f'{TAG_VALUES[t][0]}:{TAG_VALUES[t][1]}': t if t in TAG_VALUES else t for t in parsed.known_morph_tags if t in TAG_VALUES}
+    mapping = {f'{TAG_VALUES[t][0]}:{TAG_VALUES[t][1]}': t for t in parsed.known_morph_tags if t in TAG_VALUES}
     mapping.update({'source_' + t: t for t in parsed.known_morph_tags if t not in TAG_VALUES})
     encoding = UnitEncoding(unit=unit, lexeme_key='de:' + raw,
                             model_lemma_id=json.dumps(['de', parsed.pos, parsed.lemma], ensure_ascii=False, separators=(',', ':')),
@@ -140,10 +139,15 @@ def load_predictor(fit_dir: Path, role: str, encodings: list[UnitEncoding]) -> F
     from delearn.knowledge.artifacts import OptimizerStatus
     directory = fit_dir / role
     model = load_json(directory / 'model.json')
+    expected_family = {'simulator': 'hlr_counts', 'scheduler': 'hlr_history'}.get(role)
+    if expected_family is None or model.get('schema') != 'simulation-hlr-v1' or model.get('role') != role or model.get('family') != expected_family:
+        raise ValueError('Simulation role and fitted feature family differ')
     status = OptimizerStatus.model_validate_json(json.dumps(model['optimizer']))
     if not status.accepted or not model['selected_on_validation'] or sha256(directory / 'coefficients.npy') != model['coefficients_sha256']:
         raise ValueError('Unaccepted or changed simulation coefficients')
     coefficients = np.load(directory / 'coefficients.npy', allow_pickle=False)
+    if coefficients.dtype != np.float64 or coefficients.shape != (len(model['feature_names']),):
+        raise ValueError('Invalid simulation parameter array')
     return FrozenHLR(tuple(model['feature_names']), tuple(float(x) for x in coefficients), encodings,
                      model_sha256=sha256(directory / 'model.json'))
 

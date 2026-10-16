@@ -2,7 +2,6 @@
 from __future__ import annotations
 import math
 
-import numpy as np
 import polars as pl
 import pytest
 
@@ -10,7 +9,7 @@ from delearn.learning.forecast import binary_events
 from delearn.learning.probes import fixture
 from delearn.learning.state import initial
 from delearn.repro import digest, load_json, save_json
-from delearn.simulation.inference import summarize
+from delearn.simulation.inference import secondary_probes, summarize
 from delearn.simulation.plots import figures, sensitivity_figure
 from delearn.simulation.workflow import registered
 
@@ -48,6 +47,25 @@ def test_saved_reporting_family_and_figures(tmp_path):
     assert (tmp_path/'F13_e4_sensitivity.svg').exists()
 
 
+def test_secondary_probe_clocks_and_cumulative_ledgers(tmp_path):
+    save_json(tmp_path/'resolved.json', dict(simulator_model_sha256='a'*64, scheduler_model_sha256='b'*64,
+              model_relation='authored control', scheduler_calibration='identity'))
+    summarize(tmp_path, authored_endpoints())
+    daily = pl.DataFrame([dict(learner=i, policy=p, day=day, retained=float(i+day), introduced=20,
+                              above_target=2, total_failures=day, backlog=1, total_review_seconds=float(4*day),
+                              total_new_seconds=float(day), unused_seconds=1., action_count=1)
+                         for i in range(4) for p in ('proposed', 'leitner', 'fixed') for day in range(1, 91)])
+    daily.write_parquet(tmp_path/'trajectories.parquet')
+    result = secondary_probes(tmp_path)
+    assert len(result) == 6
+    row = next(r for r in result if r['policy'] == 'proposed' and r['day'] == 30)
+    assert row['retained_mean'] == 31.5
+    assert row['total_used'] == 150.
+    assert row['total_unused'] == row['actions'] == 30.
+    assert load_json(tmp_path/'secondary_probes.json')['inference'] == 'exploratory'
+    assert pl.read_csv(tmp_path/'T13_e4_primary.csv').height == 9
+
+
 def test_missing_pilot_blocks_before_main_outputs(tmp_path):
     destination = tmp_path/'main'
     destination.mkdir()
@@ -68,6 +86,22 @@ def test_numeric_half_life_cache_matches_dense_feature_reference():
             assert reducer.predictor.half_life(checkpoint.model, item.unit_id) == expected
             assert reducer.predictor.half_life(checkpoint.model, item.unit_id) == expected
     assert len(reducer.predictor._half_lives) <= 16384
+
+
+def test_concurrent_bounded_snapshot_indexes():
+    from concurrent.futures import ThreadPoolExecutor
+    reducer, items = fixture(4)
+    checkpoint = initial(reducer.predictor)
+    states = []
+    for i in range(24):
+        checkpoint, _ = binary_events(reducer, checkpoint, items[i % 4], bool(i % 3), i*1000, f'indexed-{i}')
+        states.append(checkpoint.model)
+    queries = [(state, item.unit_id) for state in states for item in items]*3
+    expected = [reducer.predictor.half_life(state, unit) for state, unit in queries]
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        actual = list(pool.map(lambda pair: reducer.predictor.half_life(*pair), queries))
+    assert actual == expected
+    assert len(reducer.predictor._state_views) <= 8
 
 
 def test_incremental_checkpoint_matches_fresh_strict_validation():

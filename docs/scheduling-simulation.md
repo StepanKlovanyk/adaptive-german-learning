@@ -83,8 +83,12 @@ left-truncated source lemma/morphology aggregates are **not** asserted to have
 been recovered. Their only replacement is the explicitly saved replay history.
 Excluded rows and their reasons are counted. Source attempt cap, independent
 per-unit sampling and constructed timing limit external representativeness.
-All-cold initialization skips warm observations. An abstract positive time origin
-allows nonnegative app timestamps while keeping warm events before session zero.
+Warm outcomes condition the initialization; they are replayed rather than sampled
+from a cold simulator. A first warm observation can therefore be correct. The
+zero-unaided-recall introduction rule applies to new actions in the experiment,
+not to the conditioned historical observations. All-cold initialization skips
+warm observations. An abstract positive time origin allows nonnegative app
+timestamps while keeping warm events before session zero.
 
 `policies.py` imports no hidden learner implementation. It receives only app
 checkpoints, observed feedback and the known candidate cost map. Hidden counts,
@@ -106,8 +110,10 @@ and invokes both ordinary reducer branches. It omits unrelated units and past
 delivery indexes that cannot affect that unit's probability. Full spillover
 forecasts retain the full state. Tests compare this projection to full-state
 branch enumeration. The predictor caches bounded numeric feature-vector
-half-lives/hashes, never mutable learner state or time-dependent recall.
-Incremental reduction reuses immutable unchanged scalar records and strictly
+half-lives/hashes and at most eight indexed immutable ModelState snapshots, never
+hidden learner state or time-dependent recall. Inputs must not be mutated in place;
+state changes produce new snapshots. Cache access is synchronized for concurrent
+readers. Incremental reduction reuses immutable unchanged scalar records and strictly
 validates replacements; it does not revalidate the entire past delivery index on
 every append. Tests compare resulting checkpoints to fresh strict validation.
 

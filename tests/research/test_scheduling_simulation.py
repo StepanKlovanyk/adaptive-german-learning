@@ -4,7 +4,6 @@ from __future__ import annotations
 from dataclasses import asdict
 import inspect
 import math
-from pathlib import Path
 
 import numpy as np
 import pytest
@@ -14,7 +13,7 @@ from delearn.learning.probes import fixture
 from delearn.learning.state import initial
 from delearn.repro import canonical
 from delearn.simulation.artifacts import registration
-from delearn.simulation.catalog import DAY_MS, ORIGIN_MS, lexical_record
+from delearn.simulation.catalog import DAY_MS, ORIGIN_MS
 from delearn.simulation.fitting import partition
 from delearn.simulation.inference import paired, power_report, resamples, select_interval
 from delearn.simulation.learner import Learner
@@ -64,6 +63,15 @@ def test_crn_key_stability():
     assert a == uniform(3, 2, 'unit', 1, 'response')
     assert a != uniform(3, 2, 'unit', 2, 'response')
     assert a != uniform(3, 2, 'unit', 1, 'duration')
+
+
+def test_uniform_rounding_keeps_open_interval(monkeypatch):
+    import hashlib
+    class MaximumDigest:
+        def digest(self):
+            return b'\xff'*32
+    monkeypatch.setattr(hashlib, 'sha256', lambda _: MaximumDigest())
+    assert 0 < uniform(1, 0, 'unit', 1, 'response') < 1
 
 
 def test_cost_draw_not_retried_until_fit():
