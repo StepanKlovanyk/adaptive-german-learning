@@ -323,6 +323,21 @@ def test_input_verification_uses_nested_resource_manifest(tmp_path):
         _verify_inputs(config, {**paths, "bundle": paths["corpus_index"]})
 
 
+def test_offline_subprocesses_drop_unrelated_host_credentials():
+    from tests.conftest import _drop_external_credentials
+
+    environ = {
+        "PATH": "/local/tools",
+        "MODEL_API_KEY": "not-a-real-key",
+        "ACCESS_TOKEN": "not-a-real-token",
+        "APP_SECRET": "not-a-real-secret",
+        "PASSWORD": "not-a-real-password",
+        "OMP_NUM_THREADS": "1",
+    }
+    _drop_external_credentials(environ)
+    assert environ == {"PATH": "/local/tools", "OMP_NUM_THREADS": "1"}
+
+
 def test_load_config_returns_resolved_path_map(tmp_path):
     config_path = tmp_path / "config.json"
     raw = {

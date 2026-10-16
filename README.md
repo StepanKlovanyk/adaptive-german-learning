@@ -26,7 +26,7 @@ uv run pytest -q
 uv run dlab verify bootstrap --run bootstrap
 ```
 
-Commands run from the repository root. Downloaded data, environments, processed tables, and immutable run evidence are ignored by Git. Tests disable network access; local-resource tests skip explicitly when their frozen inputs are absent.
+Commands run from the repository root. Downloaded data, environments, processed tables, and immutable run evidence are ignored by Git. Tests disable network access and remove inherited credential-like environment variables before offline helpers run; local-resource tests skip explicitly when their frozen inputs are absent.
 
 ## Data acquisition and audit
 
