@@ -93,7 +93,7 @@ def test_perfect_requires_positive_anti_state_evidence(sources):
     assert p['grammar'] == 'invalid'
 
 
-@pytest.mark.parametrize(('lemma', 'past', 'bad'), [('bringen', 'brachte', 'bringte'), ('denken', 'dachte', 'denkte'), ('kennen', 'kannte', 'kennte'), ('wissen', 'wusste', 'wisste')])
+@pytest.mark.parametrize(('lemma', 'past', 'bad'), [('bringen', 'brachte', 'bringte'), ('denken', 'dachte', 'denkte'), ('wissen', 'wusste', 'wisste')])
 def test_non_regular_preterite_scope(sources, lemma, past, bad):
     _, lex, _ = sources
     append_entries(lex, [{'word': lemma, 'pos': 'verb', 'forms': [
@@ -102,6 +102,17 @@ def test_non_regular_preterite_scope(sources, lemma, past, bad):
     assert p['bad'] == bad
     assert dict(p['facts'])['skill_scope'] == 'non_regular_preterite'
     synthetic.certify(p)
+
+
+def test_listed_subjunctive_collision_is_not_a_past_negative(sources):
+    # Kennte is standard Konjunktiv II, not a secure grammar-negative spelling.
+    _, lex, _ = sources
+    append_entries(lex, [{'word': 'kennen', 'pos': 'verb', 'forms': [
+        {'form': 'kannte', 'tags': ['past'], 'pronouns': ['ich']},
+        {'form': 'kennte', 'tags': ['subjunctive-ii'], 'pronouns': ['ich']}]}])
+    ps, excluded = proposed('Ich kannte den Brief.', lex)
+    assert not any(p['skill'] == 'praeteritum_strong' for p in ps)
+    assert any(r['reason'] == 'regularization_collides_with_listed_verb_surface' for r in excluded)
 
 
 @pytest.mark.parametrize(('lemma', 'forms'), [('wenden', ['wandte', 'wendete']), ('senden', ['sandte', 'sendete'])])
