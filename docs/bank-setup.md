@@ -73,6 +73,12 @@ Multiple-choice availability is derived only from current certificates validated
 
 The configured SQLite database is the application database: point the app at this same file. The bundle contains every active ready item in that database that has app material, not pending or quarantined items. `setup-model` can consume the exported bundle directly.
 
+Generation keeps failed drafts for audit in that database. Only revisions with
+atomically published app material enter the learner's key catalog; unadmitted
+drafts do not require model encodings. Published revisions keep their catalog
+membership after flagging or retirement so existing evidence still replays.
+Missing model coverage for an admitted revision remains a startup error.
+
 The JSON report includes per-skill distinct-context coverage, threshold shortfalls, stored and available format counts, retrieval-filter counts, pending reasons, reservation expansion, ledger results, and actual cost records where known. A partial build still exports only validated ready entries and reports the gaps; inspect the report before installing the model or serving the bank.
 
 No source corpus, dictionary dump, private runtime config, cache, database, index, or generated bundle belongs in version control.

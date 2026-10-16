@@ -57,7 +57,13 @@ class Application:
         with base.connection() as db:
             keys = [
                 TaskBankItem.model_validate_json(r[0]).answer_key
-                for r in db.execute("SELECT body FROM items ORDER BY item_id,revision")
+                # Generation retains rejected drafts in the same database. Only
+                # atomically published app material admits a key to the learner
+                # catalog; retain it after flagging for historical replay.
+                for r in db.execute(
+                    "SELECT i.body FROM items i JOIN app_materials m USING(item_id,revision) "
+                    "ORDER BY i.item_id,i.revision"
+                )
             ]
         return AppStore(self.path, Reducer(self.predictor, keys), **kwargs)
 
