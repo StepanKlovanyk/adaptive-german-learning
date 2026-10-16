@@ -2,7 +2,7 @@
 
 A reproducible Python research foundation for an adaptive German-learning system. The first experiment studies recall prediction with half-life regression (HLR), including strictly causal personal lemma and morphology histories. It tests predictive association on held-out users—not whether a scheduler improves human learning.
 
-**Current implementation:** resource acquisition, provenance, preregistration, full dataset audit, and offline verification. Reference reproduction, fitting, test scoring, and the application are not implemented. No results or model-quality claims are implied by a successful data audit.
+**Current implementation:** resource acquisition, provenance, preregistration, full dataset audit and resolution, a memory-bounded source-port reference reproduction, and offline verification. Modern German models and the application are not implemented. A successful audit or reference run does not establish the proposed history extension's quality.
 
 ## Setup
 
@@ -34,7 +34,7 @@ Set `DUOLINGO_FILE` in the shell to your own source file when using the import o
 
 The audit reads **every original row**, checks the 12-column schema, bounds, targets, identities, timestamps, duplicate records, language distribution, and German cumulative-history transitions. It prints 20 reproducible German raw records alongside their parsed forms, including wildcard and missing-surface cases. Large evidence tables live in `runs/<run-id>/`; the materialized German input and its manifest live in `data/processed/e1/`.
 
-Reference input remains the complete compressed source in original order. The separate modern input excludes only invalid numeric/count rows and later exact duplicate raw records under the registered rule. Nonidentical conflicts are retained. Findings may block later model claims even when the audit itself verifies successfully; read `findings.json`, not just the exit code.
+Reference input remains the complete compressed source in original order. The separate modern input excludes only invalid numeric/count rows and later exact duplicate raw records under the registered rule. Nonidentical conflicts are retained. Audit findings and their accepted resolutions are explicit; read `findings.json`, not just the exit code. The accepted counter inconsistencies do not change the primary input; a separately registered pair-filtered final-comparison sensitivity is required. See the reproducibility guide for sourced tag revisions and reference commands.
 
 ## Research contracts
 

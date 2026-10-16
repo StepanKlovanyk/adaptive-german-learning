@@ -169,7 +169,7 @@ class Run:
         save_json(self.path / "manifest.json", manifest.model_dump())
         save_json(self.path / "artifact_index.json", {
             "files": {p.relative_to(self.path).as_posix(): {"sha256": sha256(p), "bytes": p.stat().st_size} for p in sorted(self.path.rglob("*")) if p.is_file()},
-            "not_applicable": {"predictions.parquet": "No prediction or fitting executed.", "metrics.json": "No model scored.", "bootstrap.npz": "No inference executed.", "stage_results.parquet": "No content validation executed.", "trajectories.parquet": "No simulation executed.", "llm_calls.parquet": "No LLM calls made."},
+            "not_applicable": {name: reason for name, reason in {"predictions.parquet": "No final prediction table for this artifact kind.", "metrics.json": "No final model metrics for this artifact kind.", "bootstrap.npz": "No bootstrap inference executed.", "stage_results.parquet": "No content validation executed.", "trajectories.parquet": "No simulation executed.", "llm_calls.parquet": "No LLM calls made."}.items() if not any(p.name == name for p in self.path.rglob("*"))},
         })
 
 

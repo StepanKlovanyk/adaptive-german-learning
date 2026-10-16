@@ -1,0 +1,27 @@
+{
+  "schema_version": "1.0",
+  "version": "duolingo-apertium-v2",
+  "extends": "vendor/hlr_reference/lexeme_reference.txt",
+  "source": {
+    "repository": "https://github.com/apertium/apertium-deu",
+    "commit": "69e04192704a10e83d20c1f6008ef1544e542328",
+    "file": "apertium-deu.deu.dix",
+    "sha256": "c46978a2a7d9d81828eece63780e977163085c18f319e0368e39171433b4d101",
+    "url": "https://raw.githubusercontent.com/apertium/apertium-deu/69e04192704a10e83d20c1f6008ef1544e542328/apertium-deu.deu.dix",
+    "selector": "dictionary/sdefs/sdef; exact n attribute and c description",
+    "documentation": "https://wiki.apertium.org/w/index.php?title=List_of_symbols&oldid=75686"
+  },
+  "mappings": {
+    "acc": {"coordinate": "case:acc", "description": "Accusative", "selector": "sdef[@n='acc']"},
+    "dat": {"coordinate": "case:dat", "description": "Dative", "selector": "sdef[@n='dat']"},
+    "nom": {"coordinate": "case:nom", "description": "Nominative", "selector": "sdef[@n='nom']"},
+    "pst": {"coordinate": "degree:pst", "description": "Positive", "selector": "sdef[@n='pst']"},
+    "st": {"coordinate": "inflection:st", "description": "Strong inflection", "selector": "sdef[@n='st']"},
+    "mix": {"coordinate": "inflection:mix", "description": "Mixed inflection", "selector": "sdef[@n='mix']"},
+    "sw": {"coordinate": "inflection:sw", "description": "Weak inflection", "selector": "sdef[@n='sw']"},
+    "attr": {"coordinate": "adjective_function:attr", "description": "Attributive", "selector": "sdef[@n='attr']"},
+    "pred": {"coordinate": "adjective_function:pred", "description": "Predicative", "selector": "sdef[@n='pred']"},
+    "pprep": {"coordinate": "pos:pprep", "description": "Postposition", "selector": "sdef[@n='pprep']"}
+  },
+  "unmapped_policy": "Keep unsupported tags omitted. Exact Duolingo @-prefixed extensions are not equated to similar Apertium names. The suff tag was not found in the cited German declarations or symbol list and remains unmapped. Wildcards stay missing; no-surface and unknown_lemma rules are unchanged."
+}

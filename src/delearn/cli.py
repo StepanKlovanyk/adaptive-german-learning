@@ -18,7 +18,7 @@ def parser() -> argparse.ArgumentParser:
     doctor.add_argument("--offline", action="store_true", required=True)
     doctor.add_argument("--run", default="doctor")
     verify = sub.add_parser("verify")
-    verify.add_argument("kind", choices=["bootstrap", "e1-audit"])
+    verify.add_argument("kind", choices=["bootstrap", "e1-audit", "e1-reference", "e1-audit-resolution"])
     verify.add_argument("--run", required=True)
     resources = sub.add_parser("resources").add_subparsers(dest="operation", required=True)
     freeze = resources.add_parser("freeze")
@@ -28,6 +28,18 @@ def parser() -> argparse.ArgumentParser:
     e1 = sub.add_parser("e1").add_subparsers(dest="operation", required=True)
     audit = e1.add_parser("audit")
     audit.add_argument("--run", required=True)
+    resolution = e1.add_parser("resolve-audit")
+    resolution.add_argument("--audit-run", default="e1-audit")
+    resolution.add_argument("--run", required=True)
+    parity = e1.add_parser("reference-parity")
+    parity.add_argument("--rows", type=int, default=10000)
+    parity.add_argument("--seed", type=int, default=1729)
+    parity.add_argument("--run", required=True)
+    reference = e1.add_parser("reference")
+    reference.add_argument("--full", action="store_true", required=True)
+    reference.add_argument("--seeds", default="1729,2718,31415")
+    reference.add_argument("--parity-run", default="e1-reference-parity")
+    reference.add_argument("--run", required=True)
     return cli
 
 
@@ -43,9 +55,18 @@ def run_operation(args: argparse.Namespace, run: Run) -> None:
     elif args.command == "resources":
         from delearn.data.fetch import freeze
         freeze(run, args.only.split(","), args.from_file)
-    else:
+    elif args.operation == "audit":
         from delearn.data.audit import audit
         audit(run)
+    elif args.operation == "resolve-audit":
+        from delearn.data.resolution import resolve_audit
+        resolve_audit(run, args.audit_run)
+    elif args.operation == "reference-parity":
+        from delearn.reference.runner import parity
+        parity(run, args.rows, args.seed)
+    else:
+        from delearn.reference.runner import full_reference
+        full_reference(run, [int(seed) for seed in args.seeds.split(",")], args.parity_run)
 
 
 def main() -> None:
@@ -65,12 +86,18 @@ def main() -> None:
                 if manifest.experiment != "bootstrap":
                     raise ValueError("Not a bootstrap run")
                 result = {"artifact_kind": "bootstrap", "verified": args.run, "checks": ["artifact inventory", "source", "environment", "configuration", "seeds", "preregistration"]}
-            else:
+            elif args.kind == "e1-audit":
                 result = verify_audit(path)
+            elif args.kind == "e1-reference":
+                from delearn.reference.verification import verify_reference
+                result = verify_reference(path)
+            else:
+                from delearn.reference.verification import verify_resolution
+                result = verify_resolution(path)
             save_json(run.path / "verification.json", result)
             run.log(f"{args.kind} verified: {result}")
         return
-    kind = "e1-audit" if args.command == "e1" else args.command
+    kind = {"audit": "e1-audit", "resolve-audit": "e1-audit-resolution", "reference-parity": "e1-reference-parity", "reference": "e1-reference"}[args.operation] if args.command == "e1" else args.command
     # Never persist the import source's machine-local path.
     command = ["dlab", args.command]
     if args.command in {"resources", "e1"}:
@@ -82,6 +109,12 @@ def main() -> None:
         command += ["--only", args.only]
         if args.from_file:
             command += ["--from-file", "<external-file>"]
+    if args.command == "e1" and args.operation == "resolve-audit":
+        command += ["--audit-run", args.audit_run]
+    elif args.command == "e1" and args.operation == "reference-parity":
+        command += ["--rows", str(args.rows), "--seed", str(args.seed)]
+    elif args.command == "e1" and args.operation == "reference":
+        command += ["--full", "--seeds", args.seeds, "--parity-run", args.parity_run]
     with Run(args.run, kind, command) as run:
         run_operation(args, run)
 

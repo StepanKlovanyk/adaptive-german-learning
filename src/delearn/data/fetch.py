@@ -46,7 +46,7 @@ def import_file(source: Path, target: Path, metadata: dict, expected_sha256: str
 
 
 def freeze(run: Run, only: list[str], from_file: Path | None = None) -> None:
-    if len(set(only)) != len(only) or set(only) - {"duolingo", "hlr_reference"}:
+    if len(set(only)) != len(only) or set(only) - {"duolingo", "hlr_reference", "apertium_tags"}:
         raise ValueError("Unknown or duplicate resource selection")
     manifests = ROOT / "fixtures/manifests"
     if "duolingo" in only:
@@ -81,6 +81,15 @@ def freeze(run: Run, only: list[str], from_file: Path | None = None) -> None:
         save_json(run.path / "duolingo.resource.json", frozen)
         save_json(acquisition / "resource.json", frozen)
         run.log(f"duolingo: {raw.stat().st_size} bytes; SHA-256 {sha256(raw)}; upstream MD5 verified")
+    if "apertium_tags" in only:
+        revision = load_json(ROOT / "configs/duolingo-tags-v2.json")
+        target = ROOT / "data/tag-sources/apertium-deu.deu.dix"
+        if not target.exists():
+            download(revision["source"]["url"], target)
+        if sha256(target) != revision["source"]["sha256"]:
+            raise ValueError("Primary tag documentation checksum differs")
+        save_json(run.path / "apertium-tags.resource.json", {"source": revision["source"], "verified_at": run.start, "redistribution": "Dictionary stays in ignored local resources; only sourced symbol meanings are recorded publicly."})
+        run.log(f"apertium_tags: primary German dictionary {revision['source']['commit']}; SHA-256 verified")
     if "hlr_reference" in only:
         recipe = load_json(manifests / "hlr_reference.json")
         if recipe["commit"] != REFERENCE or recipe["license"] != "MIT":

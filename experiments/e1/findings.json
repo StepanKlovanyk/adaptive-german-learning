@@ -1,0 +1,36 @@
+{
+  "schema_version": "1.1",
+  "approved_by": "maintainer",
+  "approved_at": "2026-10-16T08:55:01Z",
+  "model_claims_status": "unblocked",
+  "findings": [
+    {
+      "check": "cumulative_history_transitions",
+      "count": 19913,
+      "approved_by": "maintainer",
+      "approved_at": "2026-10-16T08:55:01Z",
+      "model_claims_status": "unblocked",
+      "resolution": "The dataset is a sample of traces. Increments larger than the preceding session can reflect activity outside the sample; smaller increments or decreasing counters are source inconsistencies. The primary analysis retains all otherwise eligible rows and uses source counters unchanged, exactly as the reference does. Do not repair counters or synthesize activity. A separately reported registered sensitivity excludes every user-lexeme pair with any inconsistent chronological transition from the final held-out prediction comparison."
+    },
+    {
+      "check": "unmapped_tags",
+      "count": 958540,
+      "approved_by": "maintainer",
+      "approved_at": "2026-10-16T08:55:01Z",
+      "resolution": "Revise the documented map before feature freeze using exact primary Apertium declarations. The versioned map cites the dictionary file, commit and URL. Tags without a matching source remain unmapped and omitted; report row coverage after revision."
+    },
+    {
+      "check": "compound_or_malformed_lexemes",
+      "count": 2936,
+      "approved_by": "maintainer",
+      "approved_at": "2026-10-16T08:55:01Z",
+      "resolution": "Accept the explicit unknown_lemma stratum. Retain these rows with base interaction information and do not fabricate linguistic coordinates."
+    },
+    {
+      "check": "line_endings",
+      "approved_by": "maintainer",
+      "approved_at": "2026-10-16T08:55:01Z",
+      "resolution": "Keep archival vendor bytes untransformed with -text attributes; use LF for source text and an explicit CRLF exception for the already-checksummed JSON recipes. Preserve every registered hash. Verify a temporary clone with automatic newline conversion enabled."
+    }
+  ]
+}

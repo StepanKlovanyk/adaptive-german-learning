@@ -15,6 +15,17 @@
   "primary_contrast": {"difference": "hlr_history - hlr_lex", "metric": "user_macro_log_loss", "better": "negative", "practical_reference": 0.002},
   "models": ["constant", "leitner", "hlr_counts", "hlr_lex", "hlr_lemma_history", "hlr_morph_history", "hlr_history", "hlr_global_indicators"],
   "sensitivity_models": ["hlr_lex_squared", "hlr_history_squared"],
+  "additional_sensitivity_analyses": [
+    {
+      "id": "consistent_user_lexeme_pairs",
+      "registered_by": "maintainer",
+      "registered_at": "2026-10-16T08:55:01Z",
+      "eligibility": "Sort raw German rows by user_id, lexeme_id, timestamp and source_row_id. At strictly increasing timestamps, flag the user-lexeme pair if history_seen or history_correct is less than its preceding counter plus preceding session count. Same-timestamp rows have no inferred internal ordering. Exclude every held-out prediction row for any flagged pair, not only the transition row.",
+      "execution": "Evaluation-only sensitivity on the frozen final test predictions: no refitting, new selection, primary feature changes or history recomputation. Report the primary model comparison again on eligible prediction rows next to the unchanged primary result. Freeze the full-data pair mask and its hash before model fitting.",
+      "statistics": "Recompute per-user mean losses on retained prediction rows; omit users with no eligible rows with explicit counts. Use the same primary contrast, metrics, 5000 paired user resamples, seed and percentile endpoints as the primary analysis. Report removed pairs, rows and users and retained denominators.",
+      "decision_policy": "Sensitivity only. Does not change or replace the primary analysis, estimand, metrics, model selection, or decision rule."
+    }
+  ],
   "model_definitions": {
     "constant": "Equal-user weighted training mean recall; analytic fit.",
     "leitner": "h = clip(2^(history_correct - (history_seen-history_correct)), h_min, h_max).",
