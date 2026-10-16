@@ -1,0 +1,39 @@
+{
+  "cap_usd": "3.00",
+  "generator": {
+    "alias": "generator",
+    "actual_model": "configure-actual-generator-model",
+    "family": "configure-generator-family",
+    "max_input_tokens": 8000,
+    "max_output_tokens": 512,
+    "hard_output_limit": false,
+    "endpoint_max_attempts": 1,
+    "tariff": {
+      "snapshot_id": "illustrative-not-a-provider-quote",
+      "billing_kind": "metered_api",
+      "rates": {"input_uncached": "1", "input_cache_read": "1", "output_total": "2"}
+    }
+  },
+  "judge": {
+    "alias": "judge",
+    "actual_model": "configure-actual-judge-model",
+    "family": "configure-different-judge-family",
+    "max_input_tokens": 8000,
+    "max_output_tokens": 512,
+    "hard_output_limit": false,
+    "endpoint_max_attempts": 1,
+    "tariff": {
+      "snapshot_id": "illustrative-not-a-provider-quote",
+      "billing_kind": "included_plan",
+      "rates": {"input_uncached": "1", "output_total": "2"}
+    }
+  },
+  "languagetool_url": "http://127.0.0.1:8081",
+  "languagetool_policy": {
+    "server_version": "6.6",
+    "blocking_rules": [],
+    "blocking_categories": ["GRAMMAR", "TYPOS"],
+    "nonblocking_rules": [],
+    "nonblocking_categories": ["STYLE"]
+  }
+}
