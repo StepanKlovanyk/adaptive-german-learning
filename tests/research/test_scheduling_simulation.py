@@ -12,7 +12,7 @@ from delearn.learning.forecast import binary_events, expected_gain
 from delearn.learning.probes import fixture
 from delearn.learning.state import initial
 from delearn.repro import canonical
-from delearn.simulation.artifacts import registration
+from delearn.simulation.artifacts import development_scenario, registration
 from delearn.simulation.catalog import DAY_MS, ORIGIN_MS
 from delearn.simulation.fitting import partition
 from delearn.simulation.inference import paired, power_report, resamples, select_interval
@@ -67,6 +67,17 @@ def test_prescribed_seed_namespaces():
     labels.extend((s['name'], s['seed']) for s in protocol['scenarios'][1:])
     for label, seed in labels:
         assert seed == int.from_bytes(hashlib.sha256(f'20261016:{label}'.encode()).digest()[:4], 'big')
+
+
+def test_engineering_panel_does_not_open_registered_encounters():
+    protocol = registration()
+    reserved = {s['seed'] for s in protocol['scenarios']} | {protocol['pilot_seed']}
+    for original in protocol['scenarios']:
+        scenario = development_scenario(original['name'])
+        assert scenario == development_scenario(original['name'])
+        assert scenario['name'].startswith('engineering_')
+        assert scenario['seed'] not in reserved
+    assert protocol == registration()
 
 
 def test_empty_policy_panel_rejected_before_opening_inputs(tmp_path):

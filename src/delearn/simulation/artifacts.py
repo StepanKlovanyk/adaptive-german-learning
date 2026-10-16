@@ -1,6 +1,7 @@
 """Portable immutable experiment records, with no wall-clock-dependent numeric data."""
 from __future__ import annotations
 
+import hashlib
 import subprocess
 import sys
 from pathlib import Path
@@ -12,6 +13,14 @@ REGISTRATION = Path(__file__).with_name('registration.json')
 
 def registration() -> dict:
     return load_json(REGISTRATION)
+
+
+def development_scenario(name: str) -> dict:
+    protocol = registration()
+    base = next(s for s in protocol['scenarios'] if s['name'] == name)
+    label = f'{protocol["scheduler_seed_namespace"]}:smoke/{name}'
+    return {**base, 'name': 'engineering_'+name,
+            'seed': int.from_bytes(hashlib.sha256(label.encode()).digest()[:4], 'big')}
 
 
 def require_registration(path: Path) -> None:

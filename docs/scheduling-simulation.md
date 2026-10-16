@@ -40,7 +40,10 @@ uv run pytest -q
 A command implementation is not evidence that the corresponding scientific run
 completed. Consult the saved manifest, progress, ledger validation and numerical
 outputs. Incomplete panels cannot be treated as a completed-case policy ranking.
-Do not extrapolate a short smoke outcome to the day-90 endpoint.
+Do not extrapolate a short smoke outcome to the day-90 endpoint. Engineering
+panels derive a distinct seed from `<scheduler namespace>:smoke/<scenario>` and
+record an `engineering_` name, so even early registered-panel encounters remain
+unopened before the independent pilot.
 
 ## Frozen inputs and boundaries
 

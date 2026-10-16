@@ -39,7 +39,7 @@ def main():
     check = sub.add_parser('verify')
     check.add_argument('--source', type=Path, required=True)
     args = parser.parse_args()
-    from delearn.simulation.artifacts import create, registration
+    from delearn.simulation.artifacts import create, development_scenario
     if args.operation == 'fit':
         from delearn.simulation.fitting import fit_models
         fit_models(create(args.run, args.operation), args.data_dir)
@@ -72,7 +72,7 @@ def main():
         print(validate_saved(args.source))
     elif args.operation == 'panel':
         from delearn.simulation.runner import run_panel
-        scenario = next(s for s in registration()['scenarios'] if s['name'] == args.scenario)
+        scenario = development_scenario(args.scenario)
         if args.learners < 1 or not 1 <= args.days <= 7:
             parser.error('Engineering panels require positive learners and 1..7 days; use pilot-gated commands for full endpoints')
         run_panel(create(args.run, 'development_panel'), args.fit_dir, args.catalog_dir, scenario,
