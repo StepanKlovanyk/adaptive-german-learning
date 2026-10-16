@@ -68,6 +68,14 @@ def test_missing_usage_unresolved_not_zero_and_unknown_tariff_rejected(tmp_path)
     with pytest.raises(ValueError): Tariff(snapshot_id='unknown',rates={'input_uncached':'1','output_total':'1','unknown_fee':'2'})
 
 
+def test_baseline_prompt_exposes_cross_field_validator_contract():
+    from delearn.evaluation.transport import BASELINE_TASK
+    assert 'correct => task_compatibility=compatible and violated_skills=[]' in BASELINE_TASK
+    assert 'incorrect => task_compatibility=incompatible and nonempty supported violated_skills' in BASELINE_TASK
+    assert 'unknown or ambiguous => task_compatibility=undetermined and violated_skills=[]' in BASELINE_TASK
+    assert '240 characters' in BASELINE_TASK
+
+
 def test_transport_retries_three_initial_plus_three_repair_no_nested_loop(tmp_path):
     budget=Budget(tmp_path/'budget.sqlite','3'); budget.reserve_panel('panel',{},0)
     calls=[]
@@ -168,7 +176,7 @@ def test_difficult_responses_never_change_attempted_panel_or_prompts():
 
 
 def test_price_projection_is_not_pilot_or_reservation_mean():
-    p=projection()
+    p=projection(608,61)
     assert p['kind']=='projection_not_measured'
     d=p['components']['diagnosis_baseline']; j=p['components']['judge']
     assert Decimal(d['projected_first_pass_usd'])==Decimal('.343830')

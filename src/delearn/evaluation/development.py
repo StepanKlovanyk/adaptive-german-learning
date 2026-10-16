@@ -190,7 +190,7 @@ def run_pilot(data,selection,out,route,budget_db,*,pilot_cap='3',total_cap='40',
     return summary
 
 
-def measured_projection(pilot_run,route,panel_items,repeat_items,*,total_cap_usd='40',merlin_pilot_run=None,merlin_items=126,merlin_repeat_items=13):
+def measured_projection(pilot_run,route,panel_items,repeat_items,*,total_cap_usd='40',merlin_pilot_run=None,merlin_items=None,merlin_repeat_items=None):
     verify_artifacts(pilot_run)
     require(panel_items>0 and repeat_items>=0, 'Positive projected panel required')
     pilot=json.loads((pilot_run/'pilot-summary.json').read_text(encoding='utf8'))
@@ -218,6 +218,7 @@ def measured_projection(pilot_run,route,panel_items,repeat_items,*,total_cap_usd
                   caveat='Measured initial-attempt means are planning proxies, not enforceable bounds or expected retry-inclusive logical-call costs; both judge populations reserved, no cache discount assumed. Test panel counts remain unselected assumptions.')
     result['scope']='synthetic_only'
     if merlin_pilot_run is not None:
+        require(merlin_items is not None and merlin_repeat_items is not None, 'Explicit MERLIN count assumptions required')
         other=measured_projection(merlin_pilot_run,route,merlin_items,merlin_repeat_items,total_cap_usd=total_cap_usd)
         result['descriptive_merlin']=other
         prior=max(result['prior_global_accrued_micro_usd'],other['prior_global_accrued_micro_usd'])

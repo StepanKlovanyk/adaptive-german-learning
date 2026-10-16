@@ -356,3 +356,49 @@ it is neither a reservation bound nor an expected retry-inclusive cost. Actual
 held-out panel counts must be frozen only after independent acceptance.
 A validated LanguageTool endpoint and policy remain separate prerequisites;
 the development LanguageTool fixtures are not a tuned policy.
+
+### Second route freeze and residual contract failures
+
+A separately retained second route explicitly disabled thinking and requested
+JSON-object mode, keeping the 4,096/1,024 bounds. The same 40 logical development
+tasks produced 52 physical attempts: synthetic baseline 8/14 and judge 14/14
+schema-valid; MERLIN baseline 3/6 and judge 6/6. Final validity was **31/40
+(77.5%)**, below the 90% engineering target. All completions stopped normally and
+were JSON objects; this is not equivalent to satisfying the strict task contract.
+Twenty physical outputs violated the baseline cross-field compatibility validator;
+one judge note exceeded its schema length limit. Raw failures remain failures.
+This observation does not establish that 90% is unattainable with a revised prompt.
+
+Typed cost was USD 0.007992252; conservative ledger charges were USD 0.008017.
+The two pilots together charged USD 0.054063. Input tokens were 23,773 (11,392
+cached, 12,381 uncached), output 3,508. Reasoning usage was absent in the provider
+responses, so it is unknown rather than measured zero. With the same explicitly
+unselected count assumptions above, complete trees plus both pilot charges total
+USD 36.894567, within USD 40. No design reduction is needed on those assumptions;
+actual authorized selection still must be repriced.
+
+The baseline prompt now states the complete outcome/compatibility/label contract
+explicitly, including the distinction between slot compatibility and sentence
+grammaticality. This is a **subsequent, unmeasured prompt revision**, not a claimed
+improvement to the frozen second pilot. No saved response is rewritten or given
+a new success status. A further paid measurement needs an explicit development
+decision; this route/prompt combination is not endorsed for held-out execution.
+
+### Dictionary retrieval and conservative coverage
+
+On the original synthetic development population, dictionary full seven-class
+macro-F1 was 0.3352793995 and exact accuracy 820/1202, whereas the tag-only spaCy
+baseline scored 0.7012603545 and 893/1202. These are different metrics, not a
+scoring discrepancy: 382 of 601 error variants received dictionary abstentions.
+Partial observed verb paradigms do not certify an exhaustive competitor set.
+Observed surface absence does not prove an invalid form. Neither development
+labels nor tagger predictions are used to fabricate coverage certificates.
+
+`paradigm_sets_v2` adds scoped, case-only lexical candidate retrieval after an
+empty exact lookup. It uses lowercase, not casefold, and preserves answer text,
+offsets, explicit normalization aliases and dictionary bytes. Retrieved case-only
+analyses **always remain unscoreable unknown**, even with an affirmative tuple,
+a grammatical alternative, or an enumerated inventory. They explain an abstention
+without licensing answer capitalization or proving a negative diagnosis. Existing
+exact lookups and approved explicit aliases retain their behavior. Old version-1
+durable records remain readable under the same strict scoring-axis validation.

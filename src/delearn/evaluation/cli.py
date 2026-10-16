@@ -83,11 +83,11 @@ def register(sub):
     projection_parser.add_argument('--out',type=Path,required=True)
     projection_parser.add_argument('--pilot-run',type=Path)
     projection_parser.add_argument('--config',type=Path)
-    projection_parser.add_argument('--panel-items',type=int,default=608)
-    projection_parser.add_argument('--repeat-items',type=int,default=61)
+    projection_parser.add_argument('--panel-items',type=int,required=True)
+    projection_parser.add_argument('--repeat-items',type=int,required=True)
     projection_parser.add_argument('--merlin-pilot-run',type=Path)
-    projection_parser.add_argument('--merlin-items',type=int,default=126)
-    projection_parser.add_argument('--merlin-repeat-items',type=int,default=13)
+    projection_parser.add_argument('--merlin-items',type=int)
+    projection_parser.add_argument('--merlin-repeat-items',type=int)
 
 
 def load(path): return json.loads(path.read_text(encoding='utf8'))

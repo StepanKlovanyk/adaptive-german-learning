@@ -19,8 +19,13 @@ from .records import BaselineOutput, baseline_input, safe_facts, accepted_answer
 BASELINE_TASK = ('Diagnose the learner slot using all supplied facts, not an assumed task-focus label. '
                  'Distinguish grammatical alternatives from construction mismatch. '
                  'Permitted violated_skills: noun_gender, prep_case, perfekt_aux, partizip_ii, '
-                 'praeteritum_strong, praesens_form, passive_aux. Correct and abstained outputs '
-                 'have no violated_skills. Incorrect requires supported labels. '
+                 'praeteritum_strong, praesens_form, passive_aux. Required cross-field contract: '
+                 'correct => task_compatibility=compatible and violated_skills=[]; '
+                 'incorrect => task_compatibility=incompatible and nonempty supported violated_skills; '
+                 'unknown or ambiguous => task_compatibility=undetermined and violated_skills=[]. '
+                 'Compatibility refers to the complete assessed slot tuple, not merely fitting the broad construction. '
+                 'Grammaticality is a separate whole-sentence axis: a grammatical alternative may be task-incompatible. '
+                 'Keep reason within 240 characters. If evidence is insufficient, abstain rather than invent a violation. '
                  'Do not infer an error from a requested construction alone.')
 
 
@@ -236,8 +241,9 @@ def tree_commitment(route: Route, logical_requests: int, *, live=True):
     return logical_requests * 6 * route.maximum if live and route.tariff.billing_kind == 'metered_api' else 0
 
 
-def projection(panel_items=608, repeat_items=61):
-    """Published peak tariff, illustrative token model; not a measured pilot."""
+def projection(panel_items, repeat_items):
+    """Published peak tariff, explicit count assumptions; not a measured pilot."""
+    require(type(panel_items) is int and panel_items>0 and type(repeat_items) is int and repeat_items>=0, 'Explicit positive panel and nonnegative repeat counts required')
     rates = Tariff(snapshot_id='deepseek-flash-published-peak', rates={'input_uncached': '0.30', 'input_cache_read': '0.006', 'output_total': '1.20'})
     output = {}
     for component, i, o, requests in [('diagnosis_baseline',850,180,panel_items+2*repeat_items), ('judge',750,120,2*panel_items+2*repeat_items)]:

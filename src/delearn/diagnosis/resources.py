@@ -99,6 +99,17 @@ class FrozenLexicon:
                              coverage_certificate_sha256=coverage,
                              resource_manifest_sha256=self.manifest_sha256)
 
+    def case_candidates(self, surface: str, lemma_ids: list[str],
+                        normalization: NormalizationPolicy = DEFAULT_POLICY) -> list[FormCell]:
+        """Retrieve scoped case-only analyses, not a spelling/coverage license.
+
+        The exact lookup contract remains unchanged. Callers may use these only
+        for descriptive evidence and abstention, never affirmative/negative
+        grading. Lowercasing deliberately does not conflate German ß with ss.
+        """
+        return [c for c in self.cells(lemma_ids)
+                if normalize_answer(c.surface, normalization)[0].lower() == surface.lower()]
+
     def license(self, constraint: Constraint, context_sha256: str | None = None) -> SlotLicense:
         license_id = constraint.auxiliary_license_id or constraint.government_rule_id or constraint.constraint_id
         require(license_id in self._licenses, 'Missing joint slot license')

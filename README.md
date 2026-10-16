@@ -43,7 +43,7 @@ are registered before test access. Example offline entry points:
 ```powershell
 uv run dlab e2 --help
 uv run dlab e3 --help
-uv run dlab evaluation cost-projection --out runs/cost-projection.json
+uv run dlab evaluation cost-projection --panel-items 600 --repeat-items 60 --out runs/cost-projection.json
 ```
 
 A projection or fixture run is not measured provider quality or scientific test
