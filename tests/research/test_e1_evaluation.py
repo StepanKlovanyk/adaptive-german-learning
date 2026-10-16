@@ -1,12 +1,13 @@
 """Authored E1 decision, paired inference, independent arithmetic and IO checks."""
 from itertools import combinations
+from types import SimpleNamespace
 
 import numpy as np
 import polars as pl
 import pytest
 
 from delearn.cli import parser
-from delearn.experiments.evaluate import classify, test_predictions as predict_test
+from delearn.experiments.evaluate import classify, load_frozen_model, test_predictions as predict_test
 from delearn.experiments.evaluation_metrics import auc_bootstrap, calibration, contrasts, development_stress, resample_counts, score_models
 from delearn.experiments.evaluation_provenance import authenticate_freeze, git_bytes, portable
 from delearn.experiments.independent_evaluation import recompute
@@ -138,6 +139,27 @@ def test_evaluator_refuses_hash_mismatch_before_loading(tmp_path):
     blob.write_bytes(b"broken")
     with pytest.raises(ValueError, match="hash mismatch"):
         authenticate_freeze(fit, tmp_path / "runs", tmp_path / "unused", "HEAD")
+
+
+def test_frozen_model_loads_strict_serialized_datetime(tmp_path):
+    from delearn.experiments.fit import model_artifact
+    from delearn.repro import config
+
+    data = tmp_path / "prepared"
+    (data / "train").mkdir(parents=True)
+    for name in ("vocabulary.json", "users.parquet", "train/rows.parquet"):
+        (data / name).write_bytes(b"authored provenance")
+    run = SimpleNamespace(path=tmp_path / "fit", run_id="authored-fit", cfg=config())
+    directory = run.path / "models" / "constant"
+    coefficients = np.array([.7], dtype=np.float64)
+    indices = np.empty(0, dtype=np.int32)
+    model_artifact(run, directory, "constant", coefficients, indices, {"names": []}, data, None, "log_loss", {"success": True, "status": "analytic", "iterations": 0, "parameter": .7}, True)
+    before = {p.name: sha256(p) for p in directory.iterdir()}
+    artifact, actual_coefficients, actual_indices = load_frozen_model(directory)
+    assert artifact.created_at.tzinfo is not None
+    np.testing.assert_array_equal(actual_coefficients, coefficients)
+    np.testing.assert_array_equal(actual_indices, indices)
+    assert before == {p.name: sha256(p) for p in directory.iterdir()}
 
 
 def test_refusal_to_overwrite_run(tmp_path, monkeypatch):

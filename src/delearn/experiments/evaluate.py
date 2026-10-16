@@ -49,6 +49,14 @@ def test_predictions(model, coefficients, indices, x, rows):
     return predict_z(np.asarray(x[:, indices] @ coefficients), rows["delta_days"].to_numpy())[0]
 
 
+def load_frozen_model(directory: Path):
+    # Strict datetime fields accept serialized timestamps in JSON mode only.
+    artifact = ModelArtifact.model_validate_json((directory / "model.json").read_text(encoding="utf-8"))
+    coefficients = np.load(directory / "coefficients.npy", allow_pickle=False)
+    indices = np.load(directory / "feature_indices.npy", allow_pickle=False)
+    return artifact, coefficients, indices
+
+
 def evaluator_source() -> dict:
     commit = subprocess.check_output(["git", "-c", "core.autocrlf=false", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     status = subprocess.check_output(["git", "-c", "core.autocrlf=false", "status", "--porcelain", "--untracked-files=normal"], cwd=ROOT, text=True)
@@ -182,9 +190,7 @@ def evaluate(run: Run, *, runs_root: Path, fit_run: str, raw_file: Path, fit_sou
     probabilities = {}
     for model in models:
         directory = fit / "models" / model
-        artifact = ModelArtifact.model_validate(load_json(directory / "model.json"))
-        coefficients = np.load(directory / "coefficients.npy", allow_pickle=False)
-        indices = np.load(directory / "feature_indices.npy", allow_pickle=False)
+        artifact, coefficients, indices = load_frozen_model(directory)
         if coefficients.dtype != np.float64 or not np.isfinite(coefficients).all() or artifact.model_id != model:
             raise ValueError("Invalid frozen coefficients")
         if model not in {"constant", "leitner"} and not np.array_equal(indices, family_indices(vocabulary, model)):
