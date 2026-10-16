@@ -172,7 +172,8 @@ class Scheduler:
         return None
 
     def feasible(self, session: Session, checkpoint: Checkpoint, now_ms: int,
-                 known_costs: dict[str, float] | None = None) -> tuple[Session, list[FeasibleAction], list[str]]:
+                 known_costs: dict[str, float] | None = None, *,
+                 evaluate_gains: bool = True) -> tuple[Session, list[FeasibleAction], list[str]]:
         require(now_ms >= max(session.start_at_ms, checkpoint.effective_at_ms,
                               session.completed[-1].ended_at_ms if session.completed else 0), 'Session clock moved backwards')
         if now_ms > session.horizon_at_ms:
@@ -220,7 +221,8 @@ class Scheduler:
             if reason:
                 reasons.append(f'{candidate.item_id}:{reason}')
                 continue
-            gain = expected_gain(self.reducer, checkpoint, candidate, now_ms, cost, session.horizon_at_ms)
+            gain = (expected_gain(self.reducer, checkpoint, candidate, now_ms, cost, session.horizon_at_ms)
+                    if evaluate_gains else 0.)
             result.append(FeasibleAction(candidate=candidate, cost_seconds=cost, action_kind=kind,
                                          due_at_ms=due if math.isfinite(due) else None,
                                          was_due=kind == 'review' and due <= now_ms, gain=gain))

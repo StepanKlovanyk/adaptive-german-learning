@@ -213,7 +213,9 @@ class Reducer:
         units = {u.unit_id: u.model_dump() for u in state.units}
         skills = {s.skill: s for s in state.skills}
         history = {(h.namespace, h.key): h.model_dump() for h in state.aggregate_history}
-        answers = {k: v.model_copy(deep=True) for k, v in previous.answers.items()}
+        # ScoredAnswer records are frozen and replaced, never mutated. Copy the
+        # index, not every historical value on every incremental transition.
+        answers = dict(previous.answers)
         pending = set(state.pending_feedback_answer_ids)
         exposures = set(event.exposure_unit_ids)
         changed_histories: set[tuple[str, str]] = set()

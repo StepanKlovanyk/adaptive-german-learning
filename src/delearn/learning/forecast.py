@@ -104,9 +104,25 @@ def expected_gain(reducer: Reducer, checkpoint: Checkpoint, item: Candidate, now
     targets = sorted(reducer.predictor.encodings) if include_spillover else [item.unit_id]
     base = sum(reducer.predictor.probability(checkpoint.model, j, horizon_ms) for j in targets)
     p = branch_probability(reducer, checkpoint, item, now_ms)
+    # A direct forecast only queries this unit. Preserve its complete feature
+    # dependencies, skills and immutable cursor, but do not copy unrelated units
+    # or historical delivery indexes into each hypothetical branch. The ordinary
+    # reducer still validates and performs both transitions. This is not valid for
+    # spillover forecasts, whose target set is the complete catalog.
+    context = checkpoint
+    if not include_spillover:
+        encoding = reducer.predictor.encodings[item.unit_id]
+        model = checkpoint.model.model_copy(update={
+            'units': [u for u in checkpoint.model.units if u.unit_id == item.unit_id],
+            'aggregate_history': [h for h in checkpoint.model.aggregate_history
+                                  if (h.namespace == 'lemma' and h.key == encoding.unit.lemma_id)
+                                  or (h.namespace == 'morph' and h.key in encoding.tags)],
+            'pending_feedback_answer_ids': [],
+        })
+        context = Checkpoint(model=model, effective_at_ms=now_ms)
     values = []
     for success in (False, True):
-        branch, _ = binary_events(reducer, checkpoint, item, success, end_ms,
+        branch, _ = binary_events(reducer, context, item, success, end_ms,
                                   digest(['forecast', checkpoint.model.event_prefix_sha256, item.identity, end_ms, success]))
         values.append(sum(reducer.predictor.probability(branch.model, j, horizon_ms) for j in targets))
     return (1 - p) * values[0] + p * values[1] - base

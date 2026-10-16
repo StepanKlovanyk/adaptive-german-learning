@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import math
+from collections import OrderedDict
 from pathlib import Path
 from typing import Annotated, Literal, Protocol
 
@@ -77,6 +78,11 @@ class FrozenHLR:
         from pydantic import TypeAdapter
         TypeAdapter(Digest).validate_python(model_sha256)
         self.names, self.coefficients, self.calibration = feature_names, coefficients, calibration
+        self._columns = {name: i for i, name in enumerate(feature_names)}
+        # Cache by the actual immutable numeric feature vector, not state revision
+        # or wall time. Equivalent cloned counterfactual states share a half-life.
+        # A bounded cache avoids retaining learner checkpoints or event histories.
+        self._half_lives: OrderedDict[tuple, tuple[float, str]] = OrderedDict()
         self.encodings = {e.unit.unit_id: e.model_copy(deep=True) for e in encodings}
         mapping = [e.model_dump(mode='json') for e in sorted(encodings, key=lambda e: e.unit.unit_id)]
         self.feature_schema_sha256 = digest({'names': feature_names, 'mapping': mapping, 'history': 'app_assessed_v1'})
@@ -105,7 +111,7 @@ class FrozenHLR:
         require(state.model_artifact_sha256 == self.artifact_sha256
                 and state.feature_schema_sha256 == self.feature_schema_sha256, 'State uses another predictor artifact')
 
-    def features(self, state: ModelState, unit_id: str) -> tuple[float, ...]:
+    def _values(self, state: ModelState, unit_id: str) -> dict[str, float]:
         self._validate_state(state, unit_id)
         encoding = self.encodings[unit_id]
         units = {u.unit_id: u for u in state.units}
@@ -124,12 +130,27 @@ class FrozenHLR:
             values['morph_history_success|' + mapped] = math.sqrt(1 + s)
             values['morph_history_failure|' + mapped] = math.sqrt(1 + f)
             values['morph_indicator|' + mapped] = 1.
+        return values
+
+    def features(self, state: ModelState, unit_id: str) -> tuple[float, ...]:
+        values = self._values(state, unit_id)
         return tuple(values.get(name, 0.) for name in self.names)
 
     def half_life(self, state: ModelState, unit_id: str) -> tuple[float, str]:
-        features = self.features(state, unit_id)
-        z = math.fsum(c * x for c, x in zip(self.coefficients, features, strict=True))
-        return 2 ** min(math.log2(H_MAX), max(math.log2(H_MIN), z)), digest(features)
+        values = self._values(state, unit_id)
+        coordinates = tuple(sorted((self._columns[name], value) for name, value in values.items()
+                                   if name in self._columns and value != 0.))
+        cached = self._half_lives.get(coordinates)
+        if cached is not None:
+            self._half_lives.move_to_end(coordinates)
+            return cached
+        z = math.fsum(self.coefficients[index] * value for index, value in coordinates)
+        result = (2 ** min(math.log2(H_MAX), max(math.log2(H_MIN), z)),
+                  digest(tuple(values.get(name, 0.) for name in self.names)))
+        self._half_lives[coordinates] = result
+        if len(self._half_lives) > 16384:
+            self._half_lives.popitem(last=False)
+        return result
 
     def probability(self, state: ModelState, unit_id: str, at_ms: int) -> float:
         self._validate_state(state, unit_id)
