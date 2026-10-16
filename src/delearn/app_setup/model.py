@@ -124,9 +124,9 @@ def setup_model(
             and {e.unit.unit_id: e.unit for e in encodings} == expected,
             "Reviewed encodings must cover the exact bank unit catalog",
         )
-    # The serialized all-validation artifact and the documented product literal
-    # differ by one float64 ULP. Authenticate the original bytes, record both,
-    # and preserve the explicitly configured product literal.
+    # The original artifact uses a shorter decimal spelling. It and the
+    # documented product literal parse to the same float64 value. Authenticate
+    # the original bytes and record the source and configured values.
     calibration = Calibration(kind="logit_temperature", parameter=DEFAULT_TEMPERATURE)
     predictor = FrozenHLR.load(
         model_directory,

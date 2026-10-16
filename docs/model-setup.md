@@ -33,10 +33,11 @@ The default requires `hlr_history`, an accepted optimizer record, selected-on-
 validation status, exact coefficient/index hashes, the complete validation-panel
 support (1,438 users and 141,861 rows), and the frozen map
 `T=2.5030548448775112`. It rejects a different map rather than silently choosing a
-new engineering default. The original map's serialized temperature differs from
-that documented literal by one float64 ULP; setup accepts only numerical agreement
-within `1e-15`, authenticates the original map bytes and records both values while
-preserving the documented product literal. The map's `parameter` is inverse temperature; the app
+new engineering default. The source JSON spells the temperature
+`2.503054844877511`; that decimal and the documented product literal parse to the
+same float64 value. Setup accepts only numerical agreement within `1e-15`,
+authenticates the original map bytes and records the source and configured values.
+The map's `parameter` is inverse temperature; the app
 receives `temperature`, not that inverse. `setup.json` records the model JSON,
 coefficient/index, complete calibration artifact, bank and unit-encoding hashes,
 as well as the deployed predictor identity. No test-set metric is computed.

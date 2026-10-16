@@ -93,9 +93,7 @@ def test_setup_rejects_wrong_or_unaccepted_map(tmp_path, inputs, invalid):
         setup_model(directory, maps, bank, tmp_path / "installed")
 
 
-def test_setup_preserves_product_literal_and_records_original_rounding(
-    tmp_path, inputs
-):
+def test_setup_records_equivalent_source_and_product_float(tmp_path, inputs):
     directory, maps, bank = inputs
     raw = load_json(maps)
     raw["fits"][0]["temperature"] = 2.503054844877511
@@ -103,6 +101,7 @@ def test_setup_preserves_product_literal_and_records_original_rounding(
     result = setup_model(directory, maps, bank, tmp_path / "installed")
     assert result["temperature"] == DEFAULT_TEMPERATURE
     assert result["artifact_temperature"] == 2.503054844877511
+    assert float("2.503054844877511") == DEFAULT_TEMPERATURE
 
 
 def test_catalog_only_maps_supported_assessed_tags():
