@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hmac
 import os
 from pathlib import Path
 
@@ -24,6 +23,7 @@ from delearn.api.service import Application
 from delearn.domain.contracts import require
 from delearn.learning.predictor import FrozenHLR
 from delearn.storage.repository import Conflict, StalePresentation
+from delearn.web import PUBLIC, authenticated, mount_ui
 
 
 def create_app(application: Application, secret: str, *, allowed_origins=()):
@@ -50,13 +50,13 @@ def create_app(application: Application, secret: str, *, allowed_origins=()):
             return JSONResponse(
                 {"code": "request_too_large", "message": "Завеликий запит."}, 413
             )
-        if request.url.path != "/health":
-            authorization = request.headers.get("authorization", "")
-            expected = "Bearer " + secret
-            if not hmac.compare_digest(authorization.encode(), expected.encode()):
-                return JSONResponse(
-                    {"code": "unauthorized", "message": "Потрібна авторизація."}, 401
-                )
+        path = request.url.path
+        public = path in PUBLIC or path.startswith("/static/")
+        if not public and not authenticated(request, secret):
+            return JSONResponse(
+                {"code": "unauthorized", "message": "Потрібна авторизація."}, 401
+            )
+        if path != "/health":
             origin = request.headers.get("origin")
             same_origin = str(request.base_url).rstrip("/")
             if (
@@ -69,6 +69,12 @@ def create_app(application: Application, secret: str, *, allowed_origins=()):
         response = await call_next(request)
         response.headers["Cache-Control"] = "no-store"
         response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+            "connect-src 'self'; img-src 'self'; frame-ancestors 'none'; "
+            "base-uri 'none'; form-action 'self'"
+        )
         return response
 
     @app.exception_handler(RequestValidationError)
@@ -240,6 +246,7 @@ def create_app(application: Application, secret: str, *, allowed_origins=()):
     def replay():
         return application.store().verify_replay()
 
+    mount_ui(app, secret)
     return app
 
 

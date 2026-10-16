@@ -1,0 +1,64 @@
+/* Design tokens. Browser tests verify WCAG contrast; keep names stable. */
+:root {
+  /* Surfaces and ink */
+  --color-bg: #F6F5F1;
+  --color-surface: #FFFFFF;
+  --color-ink: #1B1A17;
+  --color-muted: #55524B;
+  --color-placeholder: #6E6A61;
+
+  /* Lines. --color-border identifies controls (non-text, 3:1). --color-border-soft is decorative only. */
+  --color-border: #8D897F;
+  --color-border-soft: #DEDBD3;
+
+  /* Accent: primary action, focus, selection, progress */
+  --color-accent: #1D4E7A;
+  --color-accent-tint: #E7EEF5;
+  --color-on-accent: #FFFFFF;
+  --color-focus: #1D4E7A;
+  --color-band: #6F8DA8;
+
+  /* State colors carry meaning only */
+  --color-correct: #1F6B34;
+  --color-correct-tint: #E5F2E8;
+  --color-incorrect: #9A2F1E;
+  --color-incorrect-tint: #F9E6E1;
+  --color-warn: #7A4E00;
+  --color-warn-tint: #FBF0D9;
+
+  /* Disabled controls are exempt from contrast rules but stay legible */
+  --color-disabled-bg: #E6E3DC;
+  --color-disabled-ink: #5F5C55;
+
+  /* System stack: Segoe UI covers Cyrillic and German umlauts/eszett. Self-host a font before release. */
+  --font-sans: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+
+  --text-xs: 0.8125rem;
+  --text-sm: 0.9375rem;
+  --text-base: 1.0625rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.5rem;
+  --text-2xl: 1.875rem;
+  --text-exercise: 1.75rem;
+
+  --leading-tight: 1.2;
+  --leading-body: 1.55;
+  --leading-exercise: 1.5;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-pill: 999px;
+
+  --measure: 40rem;
+  --wrap: 60rem;
+}
