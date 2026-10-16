@@ -216,10 +216,14 @@ Finite stem allomorphs come only from the same lexical paradigm and lemma, so
 `woll -> will` and `müss -> muss` are finite inflection errors, not arbitrary
 vowel/spelling normalization. The source inventory additionally retains active
 indicative pronoun-wrapped table cells such as `wir sind`, with raw cell and line
-references. These source-only witnesses do not expand target keys, synthetic
-finite-clause evidence or the synthetic alternative-reading index. Used learner
-finite witnesses are included in MERLIN certificates. Unlisted participle
-changes still require an explicit affix transformation. No silent casefold or
+references. Wrapped indicative/subjunctive readings are also checked for the
+actual controller: `er/sie/es brauche` or `ich sei` must not become negatives
+merely because an incompatible imperative reading was discarded. Only indicative
+cells supply new finite-stem witnesses. These source-only inventories do not
+expand target keys, synthetic finite-clause evidence or the synthetic
+alternative-reading index. Used learner finite witnesses are included in MERLIN
+certificates as competing-cell evidence, separate from target cells. Unlisted
+participle changes still require an explicit affix transformation. No silent casefold or
 spelling correction of the learner input is allowed. Unsupported decompositions
 remain excluded rather than being forced into an inflection family.
 

@@ -137,6 +137,20 @@ def test_wrapped_finite_cells_license_source_without_expanding_keys(sources):
     assert mapped is not None and mapped[2].person == 3
 
 
+@pytest.mark.parametrize(('host', 'original', 'key', 'sentence', 'pronoun', 'wrapped'), [
+    ('brauchen', 'brauche', 'braucht', 'Man braucht Zeit.', 'er', 'er/sie/es brauche'),
+    ('sein', 'sei', 'bin', 'Ich bin hier.', 'ich', 'ich sei'),
+])
+def test_bound_subject_still_preserves_wrapped_subjunctive_alternative(sources, host, original, key, sentence, pronoun, wrapped):
+    append_entries(sources[1], [{'word': host, 'pos': 'verb', 'forms': [
+        {'form': key, 'tags': ['present'], 'pronouns': [pronoun]},
+        {'form': original + '!', 'tags': ['imperative', 'singular'], 'pronouns': ['du']},
+        {'form': wrapped, 'tags': ['active', 'subjunctive-i', 'present', 'singular']}]}])
+    nouns, verbs, _ = synthetic.load_lexicon(sources[1], all_verbs=True)
+    assert any(pronoun in c['pronouns'] for c in verbs[host]['source_finite_readings'] if c['surface'] == original)
+    assert merlin.map_edit({'ann': {'EA_category': 'G_Agr'}}, original, key, sentence, verbs, nouns, sentence.index(key)) is None
+
+
 @pytest.mark.parametrize(('host', 'raw', 'key'), [('wollen', 'wöl', 'will'), ('müssen', 'müs', 'muss')])
 def test_modal_stem_license_does_not_normalize_arbitrary_spelling(host, raw, key):
     verbs = {host: {'surfaces': {key}, 'cells': [{'surface': key, 'pronouns': ['ich']}]}}
@@ -196,6 +210,14 @@ def test_real_frozen_records_and_rebuilt_dispositions():
         assert 'composite' not in (decisions[source]['reason'] or '')
     assert decisions['1023_0109649:317849']['reason'] == 'participle_construction_or_annotation_scope_unresolved'
     assert decisions['1071_0248311:429161']['reason'] == 'dependent_repair_cluster_outside_single_slot_scope'
+    assert decisions['1061_0120855:361476']['reason'] == 'finite_subject_mood_or_annotation_scope_unresolved'
+    certificates = {c['pair_id']: c for c in common.rows(new / 'merlin-final/gold/certificates.jsonl')}
+    for source in ('1061_0120877:179342', '1023_0109030:376425', '1031_0003384:116188'):
+        label = next(x for x in rebuilt if x['source_record_id'] == source and x['variant'] == 'corrupted')
+        cert = certificates[label['pair_id']]
+        witnesses = {c for c in cert['competing_cells'] if c.startswith('kaikki:')}
+        assert witnesses and not witnesses.intersection(cert['original_cells'])
+        assert witnesses <= {f['name'] for f in cert['source_references']}
     assert all(x['grammaticality'] == 'unknown' for x in rebuilt if x['variant'] == 'clean')
     assert {'1023_0103841:58907', '1023_0103841:58911'} <= {x['source_record_id'] for x in rebuilt}
     rebuilt_complete = list(common.rows(new / 'merlin-final/schema_review_ten_texts.jsonl'))
