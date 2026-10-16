@@ -420,7 +420,11 @@ def build(relannis: Path, metadata: Path, text_archive: Path, kaikki: Path, outp
             target_hosts = {host for host, c in index[0].get(key, ()) if c['pronouns'] or 'participle-2' in c['tags']}
             # A genuine auxiliary-selection edit crosses the haben/sein
             # paradigms. The group mapper checks that construction separately.
-            if original not in index[0] and target_hosts and all(composite_verb_edit(original, key, host, 'Part' if any('participle-2' in c['tags'] for h, c in index[0].get(key, ()) if h == host) else 'Fin', verbs) for host in target_hosts):
+            # A homograph such as possessive meine is not a verb repair merely
+            # because meinen has that surface. Scope the decomposition to the
+            # actual target predicate before assigning a verb-family reason.
+            target_token = syntax.at(syntax.parse(corrected), a) if target_hosts else None
+            if original not in index[0] and target_token is not None and target_token.pos_ in {'VERB', 'AUX'} and target_hosts and all(composite_verb_edit(original, key, host, 'Part' if any('participle-2' in c['tags'] for h, c in index[0].get(key, ()) if h == host) else 'Fin', verbs) for host in target_hosts):
                 exclusions.append({'text_id': doc, 'diff_id': diff['id'], 'reason': 'composite_or_unsupported_raw_verb_repair'}); continue
             unit = by_anchor.get(exact_target[0]['id'])
             if unit and unit.get('dependency_evidence') == 'unresolved_reconstruction':

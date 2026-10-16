@@ -125,6 +125,10 @@ def test_real_frozen_records_and_rebuilt_dispositions():
     assert not any(x['source_record_id'] in {'1091_0000148:349067', '1071_0024841:86184'} for x in rebuilt)
     assert all(x['grammaticality'] == 'unknown' for x in rebuilt if x['variant'] == 'clean')
     assert {'1023_0103841:58907', '1023_0103841:58911'} <= {x['source_record_id'] for x in rebuilt}
+    rebuilt_complete = list(common.rows(new / 'merlin-final/schema_review_ten_texts.jsonl'))
+    career = next(r for r in rebuilt_complete if r['text_id'] == '1023_0103827')
+    possessive = next(e for e in career['edit_ledger'] if e['target_anchor_id'] == '175947')
+    assert possessive['reason'] == 'dependent_repair_cluster_outside_single_slot_scope'
     complete = list(common.rows(old / 'merlin-final/schema_review_ten_texts.jsonl'))
     for row in complete:
         _, by = repair_clusters(row['original'], row['target_anchors'] + row['source_annotations'])
