@@ -2,7 +2,18 @@
 
 A reproducible Python research foundation for an adaptive German-learning system. The first experiment studies recall prediction with half-life regression (HLR), including strictly causal personal lemma and morphology histories. It tests predictive association on held-out users—not whether a scheduler improves human learning.
 
-**Current implementation:** resource acquisition, provenance, preregistration, full dataset audit and resolution, a memory-bounded source-port reference reproduction, strictly causal German features, train/validation fitting with offline verification, frozen-model test evaluation under the frozen E1 decision rule, strict domain contracts, durable SQLite evidence, and linguistic resources. The application and learning algorithms are not implemented. Neither reference reproduction nor validation selection establishes the history extension's held-out quality.
+**Current implementation:** resource acquisition, provenance, preregistration, full dataset audit and resolution, a memory-bounded source-port reference reproduction, strictly causal German features, train/validation fitting with offline verification, frozen-model test evaluation under the frozen E1 decision rule, strict domain contracts, durable SQLite evidence, linguistic resources, and pure learning-state/scheduler algorithms. The end-to-end application is not implemented. Neither reference reproduction nor validation selection establishes the history extension's held-out quality.
+
+[Learning state and scheduling](docs/learning.md) documents the frozen HLR/calibration adapter, decayed skill priors, evidence replay, feedback clocks, constrained direct-gain policy, duration reservations and small exact adaptive oracle. Its offline control commands are:
+
+```powershell
+uv run dlab state replay-check --events 10000 --seed 2718 --run state-replay
+uv run dlab scheduler constraint-check --sessions 1000 --seed 2718 --run scheduler-constraints
+uv run dlab scheduler oracle-check --max-units 8 --run scheduler-oracle
+uv run dlab verify learning --run state-replay,scheduler-constraints,scheduler-oracle
+```
+
+These use authored mathematical fixtures, not a final deployed model or human-learning evidence. Final diagnosis integration and multi-learner policy evaluation remain separate.
 
 ## Setup
 
