@@ -1,7 +1,8 @@
 """MERLIN relANNIS adapter using source character anchors and TH1 only.
 
 Literal table positions are checked against the actual legacy export. No XML
-parser, network, TH2, production tagger or diagnosis method is involved.
+parser, network, TH2, production tagger adapter or diagnosis method is involved.
+A pinned dependency parser supplies construction structure, not grammar gold.
 """
 from __future__ import annotations
 
@@ -17,6 +18,7 @@ from zipfile import ZipFile
 from delearn.domain.contracts import Morph, Span
 from .common import TOKEN, cluster_sentences, digest, file_hash, jsonl, new_output, nfc_offsets, order, save, write_dataset
 from .records import Certificate, Fact, Label
+from . import syntax
 from .policy import RULE_VERSION, alternate_verb_reading, repair_clusters, review_quarantine
 from .audit import export_audit
 from .synthetic import ARTICLES, AUX_FORMS, PREPS, SUBJECTS, load_lexicon
@@ -167,6 +169,12 @@ def map_edit(event, original: str, key: str, sentence: str, verbs, nouns, key_st
             if ix > 0 and ts[ix - 1].group().lower() in PREPS:
                 case = PREPS[ts[ix - 1].group().lower()]
                 possibilities = [(g, c) for g, c in possibilities if c == case]
+            elif (token := syntax.at(syntax.parse(sentence), key_start)) is not None and token.head.text == noun and token.dep_ == 'nk' and token.head.dep_ == 'oa' and token.head.head.lemma_ == 'haben':
+                possibilities = [(g, c) for g, c in possibilities if c == 'Acc']
+            elif ix > 0 and ts[ix - 1].group().lower() == 'an' and ix > 1 and ts[ix - 2].group().lower() == 'interesse':
+                # Lexical government of Interesse an + dative; no global
+                # two-way-preposition heuristic or edited noun dependency.
+                possibilities = [(g, c) for g, c in possibilities if c == 'Dat']
             elif ix == 0 and ix + 2 < len(ts) and ts[ix + 2].group() in {'ist', 'war', 'hat', 'wird', 'bleibt'}:
                 possibilities = [(g, c) for g, c in possibilities if c == 'Nom']
             else:
@@ -187,8 +195,9 @@ def map_edit(event, original: str, key: str, sentence: str, verbs, nouns, key_st
                 dst = 'sein' if src == 'haben' else 'haben'
                 if a == AUX_FORMS[src][pronoun] and b == AUX_FORMS[dst][pronoun]:
                     pairs.append((pronoun, dst))
-        words = local_words
-        hosts = {lemma for word in words for lemma in participles_by_surface.get(word, ())}
+        doc = syntax.parse(sentence)
+        aux_token = syntax.at(doc, key_start)
+        hosts = {lemma for part in doc if syntax.verbal_complement(aux_token, part) for lemma in participles_by_surface.get(part.text, ()) if part.lemma_ == lemma}
         hosts = {lemma for lemma in hosts if len(verbs[lemma]['aux']) == 1}
         if pairs and len(hosts) == 1:
             pronoun, auxiliary = pairs[0]
@@ -203,11 +212,19 @@ def map_edit(event, original: str, key: str, sentence: str, verbs, nouns, key_st
     if cat == 'G_Verb_compl' and ann.get('G_Verb_compl_type') != 'ch':
         return None
     matches = []
+    doc = syntax.parse(sentence)
+    key_token = syntax.at(doc, key_start)
+    particles = [t.text.lower() for t in doc if t.head == key_token and t.dep_ == 'svp']
     for lemma, c in cells_by_surface.get(key, ()):
+        if c.get('particle'):
+            if particles != [c['particle']]:
+                continue
+        elif particles:
+            continue
         tags = set(c['tags'])
         if 'participle-2' in tags and key not in {lemma, 'worden'}:
             # A participle homograph does not by itself establish a perfect.
-            auxiliaries = {aux for aux, forms in AUX_FORMS.items() if any(w.lower() in set(forms.values()) for w in local_words)}
+            auxiliaries = {aux for aux, forms in AUX_FORMS.items() if key_token is not None and syntax.verbal_complement(key_token.head, key_token) and key_token.head.text.lower() in set(forms.values())}
             supported_aux = auxiliaries & verbs[lemma]['aux']
             if not supported_aux or (supported_aux == {'sein'} and key in verbs[lemma].get('adjective_surfaces', set())):
                 continue
@@ -246,15 +263,73 @@ def map_edit(event, original: str, key: str, sentence: str, verbs, nouns, key_st
             if cat == 'G_Verb_compl' and form != 'Part':
                 return None
             host = matches[0][0]
-            if form == 'Fin' and alternate_verb_reading(verbs[host], original, next(pr for pr, p, n in SUBJECTS.values() if (p, n) == (person, number)), main_clause=True, observed=nouns.verb_readings.get(original)):
-                return None
+            if form == 'Fin':
+                controllers = [t for t in doc if t.head == key_token and t.dep_ == 'sb' and t.text.lower() in subject_map]
+                bound_subject = len(controllers) == 1 and subject_map[controllers[0].text.lower()] == (person, number)
+                if not listed_verb_surface(original, verbs[host]) and finite_decompositions(original, host, verbs) == {''} and not bound_subject:
+                    # Missing endings need a real target-clause controller,
+                    # not merely a pronoun in the punctuation window.
+                    return None
+                readings = nouns.verb_readings.get(original)
+                wrapped = [c for c in verbs[host].get('source_finite_readings', ()) if c['surface'] == original]
+                if wrapped:
+                    readings = [*(readings if readings is not None else verbs[host].get('readings', verbs[host]['cells'])), *wrapped]
+                if bound_subject and person != 2:
+                    # A second-person command is not an alternative reading
+                    # of a finite predicate with explicit ich/er/man/wir.
+                    readings = [c for c in readings if 'imperative' not in c['tags']] if readings is not None else [c for c in verbs[host].get('readings', verbs[host]['cells']) if 'imperative' not in c['tags']]
+                if alternate_verb_reading(verbs[host], original, next(pr for pr, p, n in SUBJECTS.values() if (p, n) == (person, number)), main_clause=True, observed=readings):
+                    return None
             pos, auxiliary = 'VERB', None
             if form == 'Fin' and host in AUX_FORMS:
-                linked = {lemma for word in local_words for lemma in participles_by_surface.get(word, ()) if host in verbs[lemma]['aux']}
+                linked = {lemma for part in doc if syntax.verbal_complement(key_token, part) for lemma in participles_by_surface.get(part.text, ()) if host in verbs[lemma]['aux'] and part.lemma_ == lemma}
                 if linked:
                     pos, auxiliary = 'AUX', host
+            if composite_verb_edit(original, key, host, form, verbs):
+                return None
             return 'verb_form', 'annotation_and_target_paradigm_cell', Morph(pos=pos, auxiliary=auxiliary, verb_form=form, tense=tense, person=person, number=number), host
     return None
+
+
+def listed_verb_surface(surface, entry):
+    return surface in entry['surfaces'] or any(c['surface'] == surface for c in entry.get('source_finite_cells', ()))
+
+
+def finite_decompositions(surface, host, verbs):
+    """Declared endings after lemma/observed finite stem allomorphs.
+
+    Empty endings include missing inflection, not an arbitrary spelling edit.
+    Modal vowel alternation is licensed only by the same lexical paradigm:
+    woll-/will- and müss-/muss- are not generalized vowel substitutions.
+    """
+    endings = {'e', 'st', 't', 'en', 'et', 'est', 'te', 'test', 'ten', 'tet'}
+    stems = {host[:-2] if host.endswith('en') else host[:-1]}
+    for cell in [*verbs[host]['cells'], *verbs[host].get('source_finite_cells', ())]:
+        if cell['pronouns']:
+            stems.add(cell['surface'])
+            stems.update(cell['surface'][:-len(e)] for e in endings if cell['surface'].endswith(e))
+    return {surface[len(stem):] for stem in stems if stem and surface.startswith(stem) and surface[len(stem):] in endings | {''}}
+
+
+def composite_verb_edit(original, key, host, form, verbs):
+    """Separate raw case/stem repairs from dictionary-supported inflection.
+
+    Known same-paradigm cells and declared endings (including zero) support
+    finite substitutions. A bare allomorph still needs subject licensing in
+    the mapper; first-person final-e apocope is excluded separately. Approved
+    participial affix transformations establish the narrower malformed-form
+    family without treating arbitrary stem spelling as inflection.
+    """
+    if original[:1].isupper() != key[:1].isupper():
+        return True
+    if listed_verb_surface(original, verbs[host]):
+        return False
+    if form == 'Part':
+        alternatives = {key[2:] if key.startswith('ge') else '',
+                        key[:-2] + 't' if key.endswith('en') else '',
+                        key[:-1] + 'en' if key.endswith('t') else ''}
+        return original not in alternatives
+    return not finite_decompositions(original, host, verbs)
 
 
 def register_variant(original, key, verbs, sentence, key_start, index=None):
@@ -300,7 +375,7 @@ def build(relannis: Path, metadata: Path, text_archive: Path, kaikki: Path, outp
     nouns, verbs, _ = load_lexicon(kaikki, all_verbs=True)
     index = target_index(verbs)
     sources = {'release': '1.2', 'relannis_sha256': file_hash(relannis), 'metadata_sha256': file_hash(metadata), 'text_archive_sha256': file_hash(text_archive), 'kaikki_sha256': file_hash(kaikki), 'license': 'CC BY-SA 4.0', 'split_seed': 1729, 'sampling_seed': 161803}
-    sources.update(rule_version=RULE_VERSION, review_verdicts_sha256=review_hash)
+    sources.update(rule_version=RULE_VERSION, review_verdicts_sha256=review_hash, dependency_parser=syntax.provenance())
     schema['official_th1_texts'] = len(official_th1)
     schema['th1_crosscheck'] = 'Every retained corrected sentence must uniquely match a contiguous token subsequence in the official text export TH1 section.'
     schema['metadata_fields'] = sorted(next(iter(meta.values())))
@@ -372,7 +447,18 @@ def build(relannis: Path, metadata: Path, text_archive: Path, kaikki: Path, outp
             counts['official_th1_context_verified'] += 1
             if register_variant(original, key, verbs, corrected, a, index):
                 exclusions.append({'text_id': doc, 'diff_id': diff['id'], 'reason': 'register_only_final_e_normalization'}); continue
+            target_hosts = {host for host, c in index[0].get(key, ()) if c['pronouns'] or 'participle-2' in c['tags']}
+            # A genuine auxiliary-selection edit crosses the haben/sein
+            # paradigms. The group mapper checks that construction separately.
+            # A homograph such as possessive meine is not a verb repair merely
+            # because meinen has that surface. Scope the decomposition to the
+            # actual target predicate before assigning a verb-family reason.
+            target_token = syntax.at(syntax.parse(corrected), a) if target_hosts else None
+            if original not in index[0] and target_token is not None and target_token.pos_ in {'VERB', 'AUX'} and target_hosts and all(composite_verb_edit(original, key, host, 'Part' if any('participle-2' in c['tags'] for h, c in index[0].get(key, ()) if h == host) else 'Fin', verbs) for host in target_hosts):
+                exclusions.append({'text_id': doc, 'diff_id': diff['id'], 'reason': 'composite_or_unsupported_raw_verb_repair'}); continue
             unit = by_anchor.get(exact_target[0]['id'])
+            if unit and unit.get('dependency_evidence') == 'unresolved_reconstruction':
+                exclusions.append({'text_id': doc, 'diff_id': diff['id'], 'reason': 'repair_dependency_reconstruction_unresolved'}); continue
             if unit and len(unit['anchor_ids']) > 1:
                 exclusions.append({'text_id': doc, 'diff_id': diff['id'], 'reason': 'dependent_repair_cluster_outside_single_slot_scope', 'repair_unit_id': unit['repair_unit_id']}); continue
             if doc + ':' + diff['id'] in quarantine:
@@ -404,6 +490,8 @@ def build(relannis: Path, metadata: Path, text_archive: Path, kaikki: Path, outp
             candidate = unicodedata.normalize('NFC', original)
             pair = digest([doc, diff['id'], group])
             source_cells = [c for g, c in nouns.get((lemma, morph.case), ())] if group == 'article_case' else [c for host, c in index[0].get(key, ()) if host == (morph.auxiliary if group == 'auxiliary' else lemma)]
+            if group == 'verb_form':
+                source_cells += [c for c in verbs[lemma].get('source_finite_cells', ()) if c['surface'] == original]
             candidates.append({'id': pair, 'doc': doc, 'group': group, 'rule': rule, 'event': event, 'clean': clean, 'original': raw[s['left']:s['right']], 'surface': candidate, 'key': unicodedata.normalize('NFC', key), 'start': start, 'end': end, 'source_start': diff['left'] - s['left'], 'source_end': diff['right'] - s['left'], 'morph': morph, 'lemma': lemma, 'source_cells': source_cells, 'annotation_ids': sorted(e['id'] for e, _ in supported), 'repair_unit_id': unit['repair_unit_id'] if unit else digest([doc, diff['id']]), 'diff_id': diff['id'], 'cefr': meta[doc].get('_rating_fair_cefr', ''), 'l1': meta[doc].get('_author_L1', ''), 'other_edit_count': sum(overlaps(d, s) and d['id'] != diff['id'] for d in diffs)})
     # Stable CEFR/L1 round-robin before text caps. No artificial balancing of
     # rare groups and no duplicate filling. Save every supported excluded pair.
@@ -440,7 +528,7 @@ def build(relannis: Path, metadata: Path, text_archive: Path, kaikki: Path, outp
         s = 'development' if p['doc'] in dev_docs else 'test'
         start, end = p['start'], p['end']; clean = p['clean']; pair = p['id']
         annotation = p['event']['ann']
-        cert = Certificate(pair_id=pair, rule_id=p['rule'], template='source_anchored_TH1_edit', subtype=p['group'], source_references=[Fact(name='EA_category', value=json.dumps(annotation, ensure_ascii=False, sort_keys=True), source='relannis:node:' + p['event']['id']), Fact(name='TH1Diff', value=p['diff_id'], source='MERLIN 1.2'), Fact(name='source_annotation_ids', value=json.dumps(p['annotation_ids']), source='resolved_repair_identity'), Fact(name='repair_unit_id', value=p['repair_unit_id'], source=RULE_VERSION)] + [Fact(name=c['ref'], value=json.dumps(c['raw'], ensure_ascii=False, sort_keys=True), source=c['line_hash']) for c in p['source_cells']], original_cells=[c['ref'] for c in p['source_cells']] or [p['key']], competing_cells=[p['surface']], transformation=[Fact(name='source_text', value=p['doc'], source='MERLIN 1.2'), Fact(name='CEFR', value=p['cefr'], source='_rating_fair_cefr'), Fact(name='L1', value=p['l1'] or 'unavailable', source='_author_L1'), Fact(name='other_source_edits', value=str(p['other_edit_count']), source='TH1Diff')], raw_sentence=p['original'], raw_to_nfc_offsets=nfc_offsets(p['original']), original_span=Span(start=p['source_start'], end=p['source_end']), changed_surface=p['surface'], gold_outcome='incorrect', gold_skills=[], coverage_note='Source annotation supplies the broad group only; no fine skill label inferred. Original learner context retained for sensitivity. TH1 background is reconstructed from source anchors.')
+        cert = Certificate(pair_id=pair, rule_id=p['rule'], template='source_anchored_TH1_edit', subtype=p['group'], source_references=[Fact(name='EA_category', value=json.dumps(annotation, ensure_ascii=False, sort_keys=True), source='relannis:node:' + p['event']['id']), Fact(name='TH1Diff', value=p['diff_id'], source='MERLIN 1.2'), Fact(name='source_annotation_ids', value=json.dumps(p['annotation_ids']), source='resolved_repair_identity'), Fact(name='repair_unit_id', value=p['repair_unit_id'], source=RULE_VERSION)] + [Fact(name=c['ref'], value=json.dumps(c['raw'], ensure_ascii=False, sort_keys=True), source=c['line_hash']) for c in p['source_cells']], original_cells=[c['ref'] for c in p['source_cells'] if p['group'] != 'verb_form' or c['surface'] != p['surface']] or [p['key']], competing_cells=[p['surface']] + [c['ref'] for c in p['source_cells'] if p['group'] == 'verb_form' and c['surface'] == p['surface']], transformation=[Fact(name='source_text', value=p['doc'], source='MERLIN 1.2'), Fact(name='CEFR', value=p['cefr'], source='_rating_fair_cefr'), Fact(name='L1', value=p['l1'] or 'unavailable', source='_author_L1'), Fact(name='other_source_edits', value=str(p['other_edit_count']), source='TH1Diff')], raw_sentence=p['original'], raw_to_nfc_offsets=nfc_offsets(p['original']), original_span=Span(start=p['source_start'], end=p['source_end']), changed_surface=p['surface'], gold_outcome='incorrect', gold_skills=[], coverage_note='Source annotation supplies the broad group only; no fine skill label inferred. Original learner context retained for sensitivity. TH1 background is reconstructed from source anchors.')
         certificates.append(cert)
         construction = {'article_case': 'nominal', 'auxiliary': 'perfect', 'verb_form': 'perfect' if p['morph'].verb_form == 'Part' or p['morph'].pos == 'AUX' else 'preterite' if p['morph'].tense == 'Past' else 'present'}[p['group']]
         for variant, surface in [('clean', p['key']), ('corrupted', p['surface'])]:

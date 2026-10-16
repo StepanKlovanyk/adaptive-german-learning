@@ -193,7 +193,7 @@ def test_auxiliary_participle_and_subject_dependencies():
     nodes = [anchor(raw, 'Er', 'Ich', 'subject'), anchor(raw, 'ist', 'habe', 'auxiliary'), anchor(raw, 'geschriebt', 'geschrieben', 'participle')]
     units, _ = repair_clusters(raw, nodes, {'habe'}, {'geschrieben'})
     assert len(units) == 1 and len(units[0]['anchor_ids']) == 3
-    assert all(e['reason'] == 'possible_subject_or_auxiliary_dependency' for e in units[0]['dependency_edges'])
+    assert {e['reason'] for e in units[0]['dependency_edges']} == {'subject_finite_agreement', 'auxiliary_verbal_complement'}
 
 
 def test_mapping_changes_when_another_subject_repair_supplies_the_license(sources):

@@ -2,8 +2,8 @@
 
 The FastAPI application connects the dictionary checker, conservative credit,
 learning reducer, constrained scheduler, bank and portable completion client.
-It is a **single local user** service, not an Internet-facing deployment. No UI
-or provider adapter is included. All learner messages and explanation templates
+It is a **single local user** service, not an Internet-facing deployment. The
+same-origin static learner UI is included; no provider adapter is included. All learner messages and explanation templates
 are Ukrainian. German forms and stable protocol codes remain unchanged.
 
 ## Setup and startup
@@ -33,9 +33,9 @@ automatically load `.env`):
 - `APP_DB`: database filename, default `runs/app.sqlite`.
 - `APP_PREDICTOR_CONFIG`: private/local JSON matching `PredictorConfig`.
 - Optionally `APP_ALLOWED_ORIGINS`: comma-separated exact trusted origins for the
-  request-origin guard. This is not a CORS grant. Serve the future browser UI
-  through a same-origin development/reverse proxy; cross-origin browser preflight
-  support is not implemented. No wildcard CORS is enabled.
+  request-origin guard. This is not a CORS grant. The included browser UI is served
+  directly at `/`; no development/reverse proxy is needed. Cross-origin browser
+  preflight support is not implemented. No wildcard CORS is enabled.
 
 `configs/predictor.example.json` is a **template**, not runnable weights: replace
 the zero model hash and supply the reviewed `UnitEncoding` catalog. The model
@@ -65,12 +65,19 @@ uv run dlab app serve --port 8000
 
 The server binds **127.0.0.1**, one worker, and disables access logs and interactive
 API documentation. Supply `Authorization: Bearer <local application secret>` on
-every request except `/health`. The secret is not a provider credential. Never
+every API request except `/health`, or enter it privately at the browser login
+form to receive a purpose-bound HttpOnly, SameSite=Strict cookie. `/`, `/static/`
+and `/ui/login` are public but still reject cross-site browser requests. The
+secret is not a provider credential. Never
 put either secret in a URL, browser bundle, committed config or log. Origin and
 `Sec-Fetch-Site` checks reject cross-site browser requests, including stateful
 `GET .../next`. Successful application responses use `Cache-Control: no-store`.
 Hostnames are restricted
 to loopback (and the in-memory test hostname). This is not multi-user auth or TLS.
+
+The UI is available at **http://127.0.0.1:8000/** after the same serve command.
+There is no asset build and no external font/CDN request. See [browser
+interface](browser.md) for recovery, keyboard controls and browser verification.
 
 ## HTTP contracts
 
