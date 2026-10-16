@@ -326,6 +326,46 @@ and failures remain in the denominator. Policy selection and its development
 metrics are engineering results, not independent acceptance or test evidence.
 Use fresh output directories and retain each candidate policy/version.
 
+### Pinned standalone installation
+
+The development service uses the official [LanguageTool 6.6 ZIP](https://languagetool.org/download/LanguageTool-6.6.zip)
+(251,998,221 bytes), SHA-256
+`53600506b399bb5ffe1e4c8dec794fd378212f14aaf38ccef9b6f89314d11631`.
+This is a locally computed byte pin, not a claim of a publisher signature.
+The official [standalone README](https://languagetool.org/download/README.md)
+requires Java 17 or newer. The measured setup reused an existing Temurin
+21.0.12.1 LTS runtime; it did not need another Java installation. Download and
+extract outside the checkout and set `LT_HOME` to the directory containing
+`languagetool-server.jar`. Verify the ZIP hash before extraction.
+
+Create a server properties file outside the checkout:
+
+```properties
+maxCheckThreads=4
+maxTextCheckerThreads=4
+textCheckerQueueSize=8
+```
+
+Start the loopback-only service (do not add `--public`):
+
+```powershell
+java -Xms128m -Xmx768m -XX:ActiveProcessorCount=4 -Dfile.encoding=UTF-8 -cp "$env:LT_HOME/languagetool-server.jar" org.languagetool.server.HTTPServer --config "$env:LT_CONFIG" --port 8081
+```
+
+The heap cap is not a cap on total JVM memory. Apply the host's low-priority and
+worker limits when running a local study. Readiness is `GET /v2/languages`;
+`POST /v2/check` must identify `software.version=6.6` and `language.code=de-DE`.
+The freeze is `configs/languagetool-6.6.json`. Copy its complete object into the
+E3 configuration's `languagetool_policy` field and set
+`languagetool_url` to `http://localhost:8081`, preserving the separately frozen
+route and generator-family fields. The component-study `--policy` argument
+accepts the policy file directly.
+
+This policy blocks observed grammar, spelling and casing categories, explicitly
+nonblocks style, typography and recommended spelling variants, and abstains on
+unclassified categories. It is a development engineering choice, not a claim
+that every blocked match is correct or that every admitted sentence is grammatical.
+
 ## Measured development pilot: engineering finding
 
 The bounded DeepSeek Flash pilot used 4,096 input / 1,024 output token bounds,

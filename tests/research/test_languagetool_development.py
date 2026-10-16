@@ -48,6 +48,22 @@ def test_local_lt_capture_and_policy_replay_keep_all_development_ids(tmp_path,mo
     assert json.loads((original/'responses.json').read_text())==json.loads((replay/'responses.json').read_text())
 
 
+@pytest.mark.parametrize('category,expected', [('GRAMMAR','fail'),('TYPOS','fail'),('CASING','fail'),
+    ('STYLE','pass'),('TYPOGRAPHY','pass'),('EMPFOHLENE_RECHTSCHREIBUNG','pass'),('UNSEEN_CATEGORY','abstain')])
+def test_repository_lt_policy_freeze_and_unclassified_match(category,expected):
+    from delearn.generation.checks import LanguageToolCheck, RulePolicy
+    from delearn.evaluation.adapters import prepare
+    items,_,resources=development_fixture()
+    item=items[0]
+    key,_,target=prepare(item,resources)
+    config=json.loads(Path('configs/languagetool-6.6.json').read_text())
+    policy=RulePolicy(**{k:frozenset(v) if k!='server_version' else v for k,v in config.items()})
+    checker=LanguageToolCheck(policy,transport=lambda fields: {'software':{'version':'6.6'},
+        'language':{'code':'de-DE'},'matches':[{'rule':{'id':'RULE','category':{'id':category}},'offset':0,'length':1}]})
+    result=checker.evaluate(target,key,candidate_sentence=item.candidate_sentence,candidate_span=item.candidate_span)
+    assert result.result==expected
+
+
 def test_lt_study_rejects_forbidden_gold_before_hashing_or_endpoint(tmp_path,monkeypatch):
     def forbidden(*a,**k): raise AssertionError('Forbidden path accessed')
     monkeypatch.setattr(Path,'read_text',forbidden)
