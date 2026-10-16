@@ -291,6 +291,41 @@ and scoring commits. It has no test split option. Forbidden mixed/test artifact
 names are rejected before even hashing them. All development tables/plots
 are labeled development engineering outputs, not independent scientific evidence.
 
+## Explicit route parameters and local LanguageTool development
+
+A route can freeze `thinking: {"type": "disabled"}` and
+`response_format: {"type": "json_object"}`. Both generation and evaluation clients
+send these typed endpoint options unchanged; unsupported options must be rejected
+by the configured endpoint, not silently ignored. JSON-object mode does **not**
+guarantee the task schema: the same strict local validation and one-repair limit
+remain in force. The complete parameter set is recorded in evaluation attempts.
+Absent options preserve legacy request payloads. Reasoning/output bounds and
+provider support must be verified before freezing a new route version.
+
+LanguageTool runs as a separate official local Java HTTP service, not as an app
+library or a hosted fallback. Set `languagetool_url` in the E3 configuration and
+supply `languagetool_policy` with an exact `server_version`, blocking/nonblocking
+rule and category lists. Every response must report that exact version and
+`de-DE`; unclassified matches abstain and server failures are technical errors.
+With fixture LLM responses, real local LT use requires the explicit
+`--languagetool-live` flag; it cannot be combined with LT fixture files.
+
+A development-only component study measures all candidate sentences without
+making any LLM calls:
+
+```bash
+uv run dlab evaluation languagetool-development --data <development-data> --resources <resources.json> --gold <development-gold.jsonl> --policy <policy.json> --url http://127.0.0.1:8081 --out <fresh-lt-run>
+uv run dlab evaluation languagetool-development --data <development-data> --resources <resources.json> --gold <development-gold.jsonl> --policy <revised-policy.json> --from-run <saved-real-lt-run> --out <fresh-policy-replay>
+```
+
+The first command saves actual server responses before development gold is
+opened. The second verifies the original artifact index and exact split/source
+identity, then replays only saved real responses through the production policy
+adapter. It never contacts LT or an LLM. All attempted IDs, unknown grammar gold
+and failures remain in the denominator. Policy selection and its development
+metrics are engineering results, not independent acceptance or test evidence.
+Use fresh output directories and retain each candidate policy/version.
+
 ## Measured development pilot: engineering finding
 
 The bounded DeepSeek Flash pilot used 4,096 input / 1,024 output token bounds,

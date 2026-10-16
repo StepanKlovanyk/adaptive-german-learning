@@ -10,6 +10,7 @@ import polars as pl
 
 from delearn.domain.contracts import require
 from delearn.generation.ledger import money
+from delearn.generation.llm import Route
 from delearn.repro import digest, save_json, sha256
 from .io import Artifacts, check_gold_path, read_inputs, verify_artifacts
 from .records import Prediction, Stage
@@ -136,6 +137,9 @@ def run_pilot(data,selection,out,route,budget_db,*,pilot_cap='3',total_cap='40',
           'prompt_hashes':{i.example_id:{c:digest(prompt(c,i)[0]) for c in ('diagnosis_baseline','judge')} for i in selected}}
     save_json(out/'attempted_panel.json',plan)
     budget=Budget(budget_db,total_cap)
+    available=budget.available(cohort='development_pilot',cohort_cap_usd=pilot_cap)
+    print(json.dumps({'remaining_before_dispatch':available},sort_keys=True),flush=True)
+    require(estimate['full_tree_micro_usd']<=min(available.values()), 'Pilot exceeds remaining shared budget; no dispatch')
     require(budget.reserve_panel(out.name,plan,estimate['full_tree_micro_usd'],cohort='development_pilot',cohort_cap_usd=pilot_cap), 'Total evaluation cap cannot fund pilot; no dispatch')
     client=None; terminal=[]
     try:
@@ -173,7 +177,13 @@ def run_pilot(data,selection,out,route,budget_db,*,pilot_cap='3',total_cap='40',
                 'outcomes':dict(Counter(r['outcome'] for r in group)),
                 'latency_ms':distribution(r['latency_ms'] for r in group),
                 **{k:distribution((r.get('usage') or {}).get(k) for r in group) for k in ('input_total','input_cached','input_uncached','output_total','output_reasoning')}}
-        summary['all_logical_outputs_valid']=all(r['outcome']=='completed' for r in terminal)
+        completed=sum(r['outcome']=='completed' for r in terminal)
+        planned=2*len(selected)
+        summary['logical_output_validity']={'numerator':completed,'denominator':planned,'value':completed/planned}
+        summary['initial_output_validity']={'numerator':sum(r['outcome']=='completed' and r['physical_attempt']==1 and r.get('repair_of') is None for r in rows),'denominator':planned}
+        summary['target_schema_validity']=.9
+        summary['meets_schema_validity_target']=completed/planned>=.9
+        summary['all_logical_outputs_valid']=len(terminal)==planned and completed==planned
         success=len(terminal)==2*len(selected) and not report['unresolved_attempts'] and all(r.get('returned_model')==route.actual_model for r in rows)
         save_json(out/'pilot-summary.json',summary)
         artifacts.finish({'pilot':summary},{'scientific_evidence':False,'scope':'development_route_engineering_only','no_gold_read':True},status='completed' if success else 'blocked')
@@ -186,7 +196,7 @@ def measured_projection(pilot_run,route,panel_items,repeat_items,*,total_cap_usd
     pilot=json.loads((pilot_run/'pilot-summary.json').read_text(encoding='utf8'))
     import yaml
     config=yaml.safe_load((pilot_run/'config.resolved.yaml').read_text(encoding='utf8'))
-    require(config['route']==route.model_dump(mode='json'), 'Projection route differs from measured pilot')
+    require(Route.model_validate(config['route'])==route, 'Projection route differs from measured pilot')
     result={'kind':'development_measured_projection_not_test_selection','panel_items_assumption':panel_items,
             'repeat_items_assumption':repeat_items,'route_sha256':digest(route.model_dump(mode='json')),
             'pilot_index_sha256':sha256(pilot_run/'artifact_index.json'),'total_cap_usd':total_cap_usd,'components':{}}

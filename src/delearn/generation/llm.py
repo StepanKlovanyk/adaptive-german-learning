@@ -49,6 +49,14 @@ class ExplanationOutput(Strict):
     explanation_uk: Annotated[str, Field(min_length=1, max_length=600)]
 
 
+class ThinkingOptions(Strict):
+    type: Literal['enabled', 'disabled']
+
+
+class ResponseFormatOptions(Strict):
+    type: Literal['json_object']
+
+
 class Route(Strict):
     alias: str
     actual_model: str
@@ -59,6 +67,9 @@ class Route(Strict):
     hard_output_limit: bool = False
     endpoint_max_attempts: Literal[1] = 1
     capability_snapshot: dict = Field(default_factory=dict)
+    # Explicit endpoint extensions, frozen with the route; no provider SDK.
+    thinking: ThinkingOptions | None = None
+    response_format: ResponseFormatOptions | None = None
 
     @model_validator(mode='after')
     def identity(self):
@@ -68,6 +79,16 @@ class Route(Strict):
     @property
     def maximum(self) -> int:
         return self.tariff.reserve(self.max_input_tokens, self.max_output_tokens)
+
+    def payload(self, message: str) -> dict:
+        result = {'model': self.alias, 'messages': [{'role': 'user', 'content': message}], 'stream': False}
+        if self.hard_output_limit:
+            result['max_tokens'] = self.max_output_tokens
+        for name in ('thinking', 'response_format'):
+            option = getattr(self, name)
+            if option is not None:
+                result[name] = option.model_dump(mode='json')
+        return result
 
 
 def render(component: str, data: dict) -> tuple[str, type[Strict]]:
@@ -162,9 +183,7 @@ class PortableClient:
         for repair in (False, True):
             logical_id = str(uuid4()) if repair else initial_logical_id
             message = prompt if not repair else prompt + '\nThe preceding request had a schema-invalid output. Return a fresh object matching the original schema only.'
-            payload = {'model': route.alias, 'messages': [{'role': 'user', 'content': message}], 'stream': False}
-            if route.hard_output_limit:
-                payload['max_tokens'] = route.max_output_tokens
+            payload = route.payload(message)
             # UTF-8 bytes plus conservative envelope allowance upper-bound portable text
             # tokenization operationally. Unknown tokenizers cannot provide invoice guarantees.
             require(len(message.encode('utf-8')) + 128 <= route.max_input_tokens, 'Prompt exceeds configured input commitment')

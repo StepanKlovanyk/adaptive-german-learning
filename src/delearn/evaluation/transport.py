@@ -85,6 +85,22 @@ class Budget:
             db.execute('INSERT INTO panels(id,unspent,plan,cohort) VALUES(?,?,?,?)', (panel_id, amount, canonical(plan).decode(),cohort))
             return True
 
+    def available(self, *, cohort=None, cohort_cap_usd=None):
+        """Pre-dispatch snapshot; atomic reservation remains authoritative."""
+        with self.connection() as db:
+            cap,accrued=db.execute('SELECT cap,accrued FROM budget').fetchone()
+            result={'global_remaining_micro_usd':cap-accrued-self.liability(db)}
+            if cohort is not None:
+                require(cohort_cap_usd is not None,'Cohort cap required')
+                limit=money(cohort_cap_usd)
+                row=db.execute('SELECT cap,accrued FROM cohort_budgets WHERE id=?',(cohort,)).fetchone()
+                if row: require(row['cap']==limit,'Immutable cohort cap')
+                spent=row['accrued'] if row else 0
+                parents=db.execute('SELECT COALESCE(SUM(unspent),0) FROM panels WHERE cohort=?',(cohort,)).fetchone()[0]
+                children=db.execute("SELECT COALESCE(SUM(a.liability),0) FROM attempts a JOIN panels p ON a.panel=p.id WHERE p.cohort=? AND a.status IN ('active','unresolved')",(cohort,)).fetchone()[0]
+                result['cohort_remaining_micro_usd']=limit-spent-parents-children
+            return result
+
     def allocate(self, panel_id, maximum, request):
         with self.connection() as db:
             db.execute('BEGIN IMMEDIATE')
@@ -165,11 +181,11 @@ class EvaluationClient:
             message = text + ('\nReturn a fresh object matching the original schema. The prior output was schema-invalid.' if repair else '')
             require(len(message.encode('utf8')) + 128 <= route.max_input_tokens, 'Prompt exceeds committed input bound')
             for attempt in range(1, 4):
-                payload = {'model': route.alias, 'messages': [{'role': 'user', 'content': message}], 'stream': False}
-                if route.hard_output_limit: payload['max_tokens'] = route.max_output_tokens
+                payload = route.payload(message)
                 metadata = {'example_id': item.example_id, 'component': component, 'replicate': replicate,
                             'logical_request_id': logical, 'repair_of': initial if repair else None, 'physical_attempt': attempt,
-                            'input_sha256': digest(payload), 'prompt_template_sha256': digest([ENVELOPE, BASELINE_TASK if component == 'diagnosis_baseline' else 'judge-v1']),
+                            'input_sha256': digest(payload),
+                            'effective_parameters': {k:v for k,v in payload.items() if k!='messages'}, 'prompt_template_sha256': digest([ENVELOPE, BASELINE_TASK if component == 'diagnosis_baseline' else 'judge-v1']),
                             'schema_sha256': digest(schema.model_json_schema()), 'route_sha256': digest(route.model_dump(mode='json')),
                             'expected_model': route.actual_model, 'model_family': route.family,
                             'price_snapshot_id': route.tariff.snapshot_id, 'billing_kind': route.tariff.billing_kind,

@@ -33,11 +33,18 @@ def register(sub):
         run.add_argument('--fixture-dir',type=Path)
         run.add_argument('--languagetool-fixtures',type=Path)
         run.add_argument('--budget-db',type=Path)
+        if name=='e3': run.add_argument('--languagetool-live',action='store_true',help='Explicit local server use, including with fixture LLM responses')
         for action in ('verify','recompute','figures'):
             command=commands.add_parser(action); command.add_argument('--out',type=Path,required=True)
     commands=sub.add_parser('evaluation').add_subparsers(dest='operation',required=True)
     for action in ('figures','audit-calls'):
         command=commands.add_parser(action); command.add_argument('--out',type=Path,required=True)
+    lt=commands.add_parser('languagetool-development')
+    for name in ('data','resources','policy','gold','out'):
+        lt.add_argument('--'+name,type=Path,required=True)
+    source=lt.add_mutually_exclusive_group(required=True)
+    source.add_argument('--url',help='Real local LanguageTool base URL')
+    source.add_argument('--from-run',type=Path,help='Verified saved real-response development run')
     resources=commands.add_parser('resources')
     resources.add_argument('--data',type=Path,required=True)
     resources.add_argument('--kaikki',type=Path,required=True)
@@ -99,7 +106,10 @@ def authorize(data,split,approval_path):
 
 def execute(args):
     if args.command=='evaluation':
-        if args.operation=='figures':
+        if args.operation=='languagetool-development':
+            from .languagetool_development import run
+            run(args.data,args.resources,args.policy,args.gold,args.out,base_url=args.url,from_run=args.from_run)
+        elif args.operation=='figures':
             from .figures import render
             render(args.out)
         elif args.operation=='audit-calls':
@@ -229,7 +239,9 @@ def execute(args):
                 body=fixture[digest(fields)]
                 require(body['input_sha256']==digest(fields),'LanguageTool recording mismatch')
                 return body['response']
-            require(args.mode!='fixtures' or fixture is not None,'Offline cascade needs LanguageTool transport recordings')
+            require(not (fixture is not None and args.languagetool_live),'Choose LanguageTool recordings or explicit local server, not both')
+            require(args.mode!='fixtures' or fixture is not None or args.languagetool_live,'Offline cascade needs LanguageTool recordings or explicit local server opt-in')
+            if args.languagetool_live: require('languagetool_url' in cfg,'Explicit local LanguageTool URL required')
             lt=LanguageToolCheck(policy,cfg.get('languagetool_url','http://127.0.0.1:8081'),transport=lt_transport if fixture is not None else None)
             stages=e3_stages(items,resources,SpacyAnalyzer(),lt,client,route)
             repeats=[]
