@@ -104,8 +104,12 @@ TH2 is never used. Token boundary repair prevents source whitespace anchors for
 inserted words from gluing adjacent TH1 words together.
 
 Broad groups derive from source morphology/article/agreement/verb-complement
-annotations plus independently checked target cells and local context. A learner
-POS tag alone never establishes Partizip II. Finite verb-form edits require an
+annotations plus independently checked target cells and local context. MERLIN
+uses all German verb entries in the supplied extraction, not the smaller
+synthetic construction whitelist. Surface/participle indexes avoid a repeated
+full-dictionary scan. Used target cells retain raw form data, line/form indices
+and line hashes in the certificates. A learner POS tag alone never establishes
+Partizip II. Finite verb-form edits require an
 overt unambiguous nominative pronoun in the punctuation-bounded local clause,
 so imperative or mood-ambiguous target forms are not guessed to be present-form
 agreement errors. Fine skill labels are not invented for MERLIN. Selection

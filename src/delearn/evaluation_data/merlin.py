@@ -126,11 +126,25 @@ def reconstruct(raw: str, left: int, right: int, nodes: list[dict]):
     return ''.join(chunks), offsets
 
 
-def map_edit(event, original: str, key: str, sentence: str, verbs, nouns, key_start):
+def target_index(verbs):
+    cells, participles = defaultdict(list), defaultdict(set)
+    for lemma, entry in verbs.items():
+        for c in entry['cells']:
+            cells[c['surface']].append((lemma, c))
+            if 'participle-2' in c['tags'] and c['surface'] not in {lemma, 'worden'}:
+                participles[c['surface']].add(lemma)
+    return cells, participles
+
+
+def map_edit(event, original: str, key: str, sentence: str, verbs, nouns, key_start, index=None):
     """Annotation + independent source-cell scope check, never predicted gold."""
+    if index is None:
+        index = target_index(verbs)
+    cells_by_surface, participles_by_surface = index
     ann = event['ann']; cat = ann.get('EA_category', '')
     a, b = original.lower(), key.lower()
-    if cat == 'G_Morphol_Wrong' and ann.get('G_Morphol_Wrong_type') in {'gend', 'case'} or cat == 'G_Art' and ann.get('G_Art_type') == 'ch':
+    article_annotation = (cat == 'G_Morphol_Wrong' and ann.get('G_Morphol_Wrong_type') in {'gend', 'case'}) or (cat == 'G_Art' and ann.get('G_Art_type') == 'ch') or (cat == 'G_Agr' and a in DEFINITE and b in DEFINITE)
+    if article_annotation:
         if (a in DEFINITE and b in DEFINITE) or (a in INDEFINITE and b in INDEFINITE):
             ts = list(TOKEN.finditer(sentence))
             ix = next((i for i, t in enumerate(ts) if t.start() == key_start), None)
@@ -164,7 +178,7 @@ def map_edit(event, original: str, key: str, sentence: str, verbs, nouns, key_st
                 if a == AUX_FORMS[src][pronoun] and b == AUX_FORMS[dst][pronoun]:
                     pairs.append((pronoun, dst))
         words = TOKEN.findall(sentence)
-        hosts = {lemma for lemma, v in verbs.items() for c in v['cells'] if 'participle-2' in c['tags'] and c['surface'] in words}
+        hosts = {lemma for word in words for lemma in participles_by_surface.get(word, ())}
         if pairs and len(hosts) == 1:
             pronoun, auxiliary = pairs[0]
             _, person, number = next(v for v in SUBJECTS.values() if v[0] == pronoun)
@@ -176,19 +190,16 @@ def map_edit(event, original: str, key: str, sentence: str, verbs, nouns, key_st
     if cat == 'G_Verb_compl' and ann.get('G_Verb_compl_type') != 'ch':
         return None
     matches = []
-    for lemma, entry in verbs.items():
-        for c in entry['cells']:
-            if c['surface'] != key:
-                continue
-            tags = set(c['tags'])
-            if 'participle-2' in tags and key not in {lemma, 'worden'}:
-                matches.append((lemma, 'Part', None))
-            elif c['pronouns'] and 'present' in tags:
-                matches.append((lemma, 'Fin', 'Pres'))
-            elif c['pronouns'] and 'past' in tags:
-                stem = lemma[:-2] if lemma.endswith('en') else lemma[:-1]
-                if not key.startswith(stem):
-                    matches.append((lemma, 'Fin', 'Past'))
+    for lemma, c in cells_by_surface.get(key, ()):
+        tags = set(c['tags'])
+        if 'participle-2' in tags and key not in {lemma, 'worden'}:
+            matches.append((lemma, 'Part', None))
+        elif c['pronouns'] and 'present' in tags:
+            matches.append((lemma, 'Fin', 'Pres'))
+        elif c['pronouns'] and 'past' in tags:
+            stem = lemma[:-2] if lemma.endswith('en') else lemma[:-1]
+            if not key.startswith(stem):
+                matches.append((lemma, 'Fin', 'Past'))
     # An infinitival complement correction is not one of the seven skills.
     # Neither learner POS alone nor edit distance creates a participle label.
     if matches:
@@ -227,7 +238,8 @@ def build(relannis: Path, metadata: Path, text_archive: Path, kaikki: Path, outp
     official_th1 = load_official_th1(text_archive)
     if set(meta) != set(texts):
         raise ValueError('German metadata IDs do not match source text IDs')
-    nouns, verbs, _ = load_lexicon(kaikki)
+    nouns, verbs, _ = load_lexicon(kaikki, all_verbs=True)
+    index = target_index(verbs)
     sources = {'release': '1.2', 'relannis_sha256': file_hash(relannis), 'metadata_sha256': file_hash(metadata), 'text_archive_sha256': file_hash(text_archive), 'kaikki_sha256': file_hash(kaikki), 'license': 'CC BY-SA 4.0', 'split_seed': 1729, 'sampling_seed': 161803}
     schema['official_th1_texts'] = len(official_th1)
     schema['th1_crosscheck'] = 'Every retained corrected sentence must uniquely match a contiguous token subsequence in the official text export TH1 section.'
@@ -287,7 +299,7 @@ def build(relannis: Path, metadata: Path, text_archive: Path, kaikki: Path, outp
                 exclusions.append({'text_id': doc, 'diff_id': diff['id'], 'reason': 'corrected_context_not_unique_in_official_th1'}); continue
             counts['official_th1_context_verified'] += 1
             events = [n for n in nodes if 'EA_category' in n['ann'] and overlaps(n, diff)]
-            mapped = [(e, map_edit(e, original, key, corrected, verbs, nouns, a)) for e in events]
+            mapped = [(e, map_edit(e, original, key, corrected, verbs, nouns, a, index)) for e in events]
             supported = [(e, m) for e, m in mapped if m]
             groups = {m[0] for _, m in supported}
             # Annotation spans must identify this edit, not a larger multi-cause
@@ -304,7 +316,8 @@ def build(relannis: Path, metadata: Path, text_archive: Path, kaikki: Path, outp
             clean = unicodedata.normalize('NFC', corrected)
             candidate = unicodedata.normalize('NFC', original)
             pair = digest([doc, diff['id'], group])
-            candidates.append({'id': pair, 'doc': doc, 'group': group, 'rule': rule, 'event': event, 'clean': clean, 'original': raw[s['left']:s['right']], 'surface': candidate, 'key': unicodedata.normalize('NFC', key), 'start': start, 'end': end, 'source_start': diff['left'] - s['left'], 'source_end': diff['right'] - s['left'], 'morph': morph, 'lemma': lemma, 'diff_id': diff['id'], 'cefr': meta[doc].get('_rating_fair_cefr', ''), 'l1': meta[doc].get('_author_L1', ''), 'other_edit_count': sum(overlaps(d, s) and d['id'] != diff['id'] for d in diffs)})
+            source_cells = [c for g, c in nouns.get((lemma, morph.case), ())] if group == 'article_case' else [c for host, c in index[0].get(key, ()) if host == (morph.auxiliary if group == 'auxiliary' else lemma)]
+            candidates.append({'id': pair, 'doc': doc, 'group': group, 'rule': rule, 'event': event, 'clean': clean, 'original': raw[s['left']:s['right']], 'surface': candidate, 'key': unicodedata.normalize('NFC', key), 'start': start, 'end': end, 'source_start': diff['left'] - s['left'], 'source_end': diff['right'] - s['left'], 'morph': morph, 'lemma': lemma, 'source_cells': source_cells, 'diff_id': diff['id'], 'cefr': meta[doc].get('_rating_fair_cefr', ''), 'l1': meta[doc].get('_author_L1', ''), 'other_edit_count': sum(overlaps(d, s) and d['id'] != diff['id'] for d in diffs)})
     jsonl(output / 'schema_review_ten_texts.jsonl', complete)
     # Stable CEFR/L1 round-robin before text caps. No artificial balancing of
     # rare groups and no duplicate filling. Save every supported excluded pair.
@@ -340,7 +353,7 @@ def build(relannis: Path, metadata: Path, text_archive: Path, kaikki: Path, outp
         s = 'development' if p['doc'] in dev_docs else 'test'
         start, end = p['start'], p['end']; clean = p['clean']; pair = p['id']
         annotation = p['event']['ann']
-        cert = Certificate(pair_id=pair, rule_id=p['rule'], template='source_anchored_TH1_edit', subtype=p['group'], source_references=[Fact(name='EA_category', value=json.dumps(annotation, ensure_ascii=False, sort_keys=True), source='relannis:node:' + p['event']['id']), Fact(name='TH1Diff', value=p['diff_id'], source='MERLIN 1.2')], original_cells=[p['key']], competing_cells=[p['surface']], transformation=[Fact(name='source_text', value=p['doc'], source='MERLIN 1.2'), Fact(name='CEFR', value=p['cefr'], source='_rating_fair_cefr'), Fact(name='L1', value=p['l1'] or 'unavailable', source='_author_L1'), Fact(name='other_source_edits', value=str(p['other_edit_count']), source='TH1Diff')], raw_sentence=p['original'], raw_to_nfc_offsets=nfc_offsets(p['original']), original_span=Span(start=p['source_start'], end=p['source_end']), changed_surface=p['surface'], gold_outcome='incorrect', gold_skills=[], coverage_note='Source annotation supplies the broad group only; no fine skill label inferred. Original learner context retained for sensitivity. TH1 background is reconstructed from source anchors.')
+        cert = Certificate(pair_id=pair, rule_id=p['rule'], template='source_anchored_TH1_edit', subtype=p['group'], source_references=[Fact(name='EA_category', value=json.dumps(annotation, ensure_ascii=False, sort_keys=True), source='relannis:node:' + p['event']['id']), Fact(name='TH1Diff', value=p['diff_id'], source='MERLIN 1.2')] + [Fact(name=c['ref'], value=json.dumps(c['raw'], ensure_ascii=False, sort_keys=True), source=c['line_hash']) for c in p['source_cells']], original_cells=[c['ref'] for c in p['source_cells']] or [p['key']], competing_cells=[p['surface']], transformation=[Fact(name='source_text', value=p['doc'], source='MERLIN 1.2'), Fact(name='CEFR', value=p['cefr'], source='_rating_fair_cefr'), Fact(name='L1', value=p['l1'] or 'unavailable', source='_author_L1'), Fact(name='other_source_edits', value=str(p['other_edit_count']), source='TH1Diff')], raw_sentence=p['original'], raw_to_nfc_offsets=nfc_offsets(p['original']), original_span=Span(start=p['source_start'], end=p['source_end']), changed_surface=p['surface'], gold_outcome='incorrect', gold_skills=[], coverage_note='Source annotation supplies the broad group only; no fine skill label inferred. Original learner context retained for sensitivity. TH1 background is reconstructed from source anchors.')
         certificates.append(cert)
         construction = {'article_case': 'nominal', 'auxiliary': 'perfect', 'verb_form': 'perfect' if p['morph'].verb_form == 'Part' else 'preterite' if p['morph'].tense == 'Past' else 'present'}[p['group']]
         for variant, surface in [('clean', p['key']), ('corrupted', p['surface'])]:

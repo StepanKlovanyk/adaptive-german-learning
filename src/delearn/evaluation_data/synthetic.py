@@ -30,7 +30,7 @@ STATE_PARTS = {'geöffnet', 'geschlossen', 'repariert', 'bearbeitet', 'bezahlt',
 SIMPLE_STATE_SUBJECTS = {'Tür', 'Fenster', 'Auto', 'Rechnung', 'Antrag', 'Zimmer'}
 
 
-def load_lexicon(path: Path):
+def load_lexicon(path: Path, *, all_verbs: bool = False):
     nouns, verbs = defaultdict(list), defaultdict(list)
     determiners = []
     global_verb_surfaces = set()
@@ -43,7 +43,7 @@ def load_lexicon(path: Path):
             if pos == 'verb':
                 global_verb_surfaces.add(word)
                 global_verb_surfaces.update(c['form'] for c in r.get('forms', []) if isinstance(c.get('form'), str) and c['form'].isalpha())
-            if pos != 'noun' and not (pos == 'verb' and word in VERBS) and not (word == 'ein' and pos == 'det'):
+            if pos != 'noun' and not (pos == 'verb' and (all_verbs or word in VERBS)) and not (word == 'ein' and pos == 'det'):
                 continue
             refs = []
             line_hash = hashlib.sha256(line.rstrip('\r\n').encode('utf-8')).hexdigest()

@@ -101,6 +101,39 @@ def test_target_cell_must_support_inferred_subject(sources):
     assert merlin.map_edit(event, 'schreiben', 'schreibt', 'Meine Frau schreibt und ich auch.', verbs, nouns, 11) is None
 
 
+def test_agreement_annotation_can_license_article_group(sources):
+    _, lex, _ = sources
+    nouns, verbs, _ = synthetic.load_lexicon(lex)
+    event = {'ann': {'EA_category': 'G_Agr'}}
+    mapped = merlin.map_edit(event, 'Das', 'Der', 'Der Bus ist sauber.', verbs, nouns, 0)
+    assert mapped[0] == 'article_case' and mapped[3] == 'Bus'
+    assert merlin.map_edit(event, 'dem', 'der', 'Teile der Tür.', verbs, nouns, 6) is None
+
+
+def test_merlin_uses_full_verb_catalog_not_synthetic_whitelist(tmp_path):
+    import gzip
+    import json
+    lex = tmp_path / 'lex.jsonl.gz'
+    entry = {'lang_code': 'de', 'word': 'testen', 'pos': 'verb', 'forms': [{'form': 'teste', 'tags': ['present'], 'pronouns': ['ich']}]}
+    with gzip.open(lex, 'wt', encoding='utf-8') as f:
+        f.write(json.dumps(entry) + '\n')
+    assert 'testen' not in synthetic.load_lexicon(lex)[1]
+    nouns, verbs, _ = synthetic.load_lexicon(lex, all_verbs=True)
+    index = merlin.target_index(verbs)
+    mapped = merlin.map_edit({'ann': {'EA_category': 'G_Agr'}}, 'testest', 'teste', 'Ich teste.', verbs, nouns, 4, index)
+    assert mapped[0] == 'verb_form' and mapped[3] == 'testen'
+    assert index[0]['teste'][0][1]['ref'] == 'kaikki:1:0'
+
+
+def test_merlin_index_ignores_ersatzinfinitive(sources):
+    _, lex, _ = sources
+    _, verbs, _ = synthetic.load_lexicon(lex)
+    verbs['öffnen']['cells'].extend([{'surface': 'öffnen', 'tags': ['participle-2']}, {'surface': 'worden', 'tags': ['participle-2']}])
+    _, participles = merlin.target_index(verbs)
+    assert not participles.get('öffnen') and not participles.get('worden')
+    assert participles['geöffnet'] == {'öffnen'}
+
+
 def test_heldout_lemmas_and_reservations(sources, tmp_path):
     import json
     corpus, lex, _ = sources
