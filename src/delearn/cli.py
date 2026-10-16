@@ -18,7 +18,7 @@ def parser() -> argparse.ArgumentParser:
     doctor.add_argument("--offline", action="store_true", required=True)
     doctor.add_argument("--run", default="doctor")
     verify = sub.add_parser("verify")
-    verify.add_argument("kind", choices=["bootstrap", "e1-audit", "e1-reference", "e1-audit-resolution", "e1-fit", "storage", "resources"])
+    verify.add_argument("kind", choices=["bootstrap", "e1-audit", "e1-reference", "e1-audit-resolution", "e1-fit", "storage", "resources", "learning"])
     verify.add_argument("--run", required=True)
     resources = sub.add_parser("resources").add_subparsers(dest="operation", required=True)
     freeze = resources.add_parser("freeze")
@@ -79,6 +79,8 @@ def parser() -> argparse.ArgumentParser:
     database = sub.add_parser("db").add_subparsers(dest="operation", required=True)
     migration = database.add_parser("migrate")
     migration.add_argument("--db", type=Path, required=True)
+    from delearn.learning.commands import add_parsers
+    add_parsers(sub)
     return cli
 
 
@@ -127,6 +129,10 @@ def run_operation(args: argparse.Namespace, run: Run) -> None:
 
 def main() -> None:
     args = parser().parse_args()
+    if args.command in {'state', 'scheduler'} or (args.command == 'verify' and args.kind == 'learning'):
+        from delearn.learning.commands import execute
+        execute(args)
+        return
     if (args.command == "e1" and args.operation in {"prepare", "fit", "evaluate", "calibrate"}) or (args.command == "verify" and args.kind == "e1-fit"):
         from delearn.experiments.runtime import configure_threads
         configure_threads()
