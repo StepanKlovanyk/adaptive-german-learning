@@ -1,0 +1,133 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "attribution_policy": {
+      "title": "Attribution Policy",
+      "type": "string"
+    },
+    "byte_sizes": {
+      "items": {
+        "minimum": 0,
+        "type": "integer"
+      },
+      "title": "Byte Sizes",
+      "type": "array"
+    },
+    "dataset": {
+      "title": "Dataset",
+      "type": "string"
+    },
+    "downloaded_at": {
+      "title": "Downloaded At",
+      "type": "string"
+    },
+    "filtering_counts_by_reason": {
+      "additionalProperties": {
+        "type": "integer"
+      },
+      "title": "Filtering Counts By Reason",
+      "type": "object"
+    },
+    "license_id": {
+      "title": "License Id",
+      "type": "string"
+    },
+    "license_text_hash": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "License Text Hash",
+      "type": "string"
+    },
+    "parent_manifest_hash": {
+      "anyOf": [
+        {
+          "pattern": "^[a-f0-9]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Parent Manifest Hash"
+    },
+    "parser_sha256": {
+      "anyOf": [
+        {
+          "pattern": "^[a-f0-9]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Parser Sha256"
+    },
+    "provenance": {
+      "additionalProperties": true,
+      "title": "Provenance",
+      "type": "object"
+    },
+    "row_counts": {
+      "additionalProperties": {
+        "type": "integer"
+      },
+      "title": "Row Counts",
+      "type": "object"
+    },
+    "schema_map_hash": {
+      "anyOf": [
+        {
+          "pattern": "^[a-f0-9]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Schema Map Hash"
+    },
+    "schema_version": {
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "sha256s": {
+      "items": {
+        "pattern": "^[a-f0-9]{64}$",
+        "type": "string"
+      },
+      "title": "Sha256S",
+      "type": "array"
+    },
+    "upstream_release": {
+      "title": "Upstream Release",
+      "type": "string"
+    },
+    "urls": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Urls",
+      "type": "array"
+    }
+  },
+  "required": [
+    "dataset",
+    "upstream_release",
+    "downloaded_at",
+    "urls",
+    "sha256s",
+    "byte_sizes",
+    "license_id",
+    "license_text_hash",
+    "attribution_policy",
+    "parser_sha256",
+    "row_counts",
+    "filtering_counts_by_reason",
+    "schema_map_hash",
+    "provenance"
+  ],
+  "title": "ResourceManifest",
+  "type": "object"
+}

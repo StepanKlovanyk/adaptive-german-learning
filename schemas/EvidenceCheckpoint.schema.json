@@ -1,0 +1,105 @@
+{
+  "$defs": {
+    "UnitEvidence": {
+      "additionalProperties": false,
+      "properties": {
+        "failures": {
+          "minimum": 0,
+          "title": "Failures",
+          "type": "number"
+        },
+        "last_exposure_at_ms": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Last Exposure At Ms"
+        },
+        "successes": {
+          "minimum": 0,
+          "title": "Successes",
+          "type": "number"
+        },
+        "unit_id": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Unit Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "unit_id",
+        "successes",
+        "failures",
+        "last_exposure_at_ms"
+      ],
+      "title": "UnitEvidence",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "event_prefix_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Event Prefix Sha256",
+      "type": "string"
+    },
+    "last_event_sequence": {
+      "minimum": 0,
+      "title": "Last Event Sequence",
+      "type": "integer"
+    },
+    "pending_feedback_answer_ids": {
+      "items": {
+        "maxLength": 200,
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Pending Feedback Answer Ids",
+      "type": "array"
+    },
+    "projection_version": {
+      "const": "evidence_index_v1",
+      "default": "evidence_index_v1",
+      "title": "Projection Version",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "units": {
+      "items": {
+        "$ref": "#/$defs/UnitEvidence"
+      },
+      "title": "Units",
+      "type": "array"
+    },
+    "voided_event_ids": {
+      "items": {
+        "maxLength": 200,
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Voided Event Ids",
+      "type": "array"
+    }
+  },
+  "required": [
+    "last_event_sequence",
+    "event_prefix_sha256",
+    "units",
+    "pending_feedback_answer_ids",
+    "voided_event_ids"
+  ],
+  "title": "EvidenceCheckpoint",
+  "type": "object"
+}

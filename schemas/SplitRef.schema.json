@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "experiment": {
+      "enum": [
+        "e1",
+        "e2",
+        "e3",
+        "e4"
+      ],
+      "title": "Experiment",
+      "type": "string"
+    },
+    "manifest_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Manifest Sha256",
+      "type": "string"
+    },
+    "policy_version": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Policy Version",
+      "type": "string"
+    },
+    "seed": {
+      "minimum": 0,
+      "title": "Seed",
+      "type": "integer"
+    },
+    "split": {
+      "enum": [
+        "train",
+        "validation",
+        "development",
+        "test",
+        "simulation"
+      ],
+      "title": "Split",
+      "type": "string"
+    }
+  },
+  "required": [
+    "experiment",
+    "split",
+    "manifest_sha256",
+    "policy_version",
+    "seed"
+  ],
+  "title": "SplitRef",
+  "type": "object"
+}

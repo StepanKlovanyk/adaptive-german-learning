@@ -6,7 +6,7 @@ Seven skills are in scope: noun gender, prepositional case, Perfekt auxiliary, P
 
 The intended scheduler maximizes expected retained items within a session time budget, with backlog-aware new/review allocation and repetition limits. Diagnosis projects one answer into unique assessed evidence; incidental grammar is not credited. Corpus retrieval precedes generated contexts, and analyzer, local grammar checker, and an independent model judge form the intended validation cascade. Situation filtering is a thin, unevaluated fixed-tag demo.
 
-The experiments separately address recall prediction, diagnosis, validation selectivity, and simulated scheduling. None establishes human learning efficacy. The current implementation stops at data acquisition and audit for recall prediction. No application or learner model is scaffolded prematurely.
+The experiments separately address recall prediction, diagnosis, validation selectivity, and simulated scheduling. None establishes human learning efficacy. The current implementation includes data acquisition and audit for recall prediction, shared strict domain contracts, and durable evidence storage. Storage checkpoints preserve replayable evidence without implementing a learner predictor, diagnosis algorithm, or scheduler. Application integration remains separate.
 
 Module ownership:
 
@@ -16,7 +16,8 @@ Module ownership:
 | `delearn.repro` | Canonical hashes, seeds, environment and immutable evidence | Resource-specific filtering or model logic |
 | `delearn.verify` | Independent checks on saved evidence and original input | Silently regenerating missing research results |
 | Future knowledge package | Pure predictors, causal sufficient statistics, replay | Exercise selection |
-| Future storage/API | Strict contracts and durable evidence | Hidden model updates or network calls inside answer transactions |
+| `delearn.domain` / `delearn.storage` | Strict contracts, explicit credit policy, durable evidence and replay checkpoints | Hidden model updates or network calls inside answer transactions |
+| Future API | Public exercise projection and application services | Exposing answer keys, provider credentials or unvalidated evidence |
 | Future LLM client | Portable compatible HTTP boundary | Provider authentication, authoritative answer keys or grading |
 
 Excluded from the core are free composition, translation exercises, unrestricted word-order diagnosis, topic packs, IRT, bandits, and context-specific knowledge states. The application must depend only on a portable compatible endpoint, never account-specific provider adapters.

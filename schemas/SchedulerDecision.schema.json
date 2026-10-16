@@ -1,0 +1,123 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "backlog_seconds": {
+      "minimum": 0,
+      "title": "Backlog Seconds",
+      "type": "number"
+    },
+    "candidate_item_ids": {
+      "items": {
+        "maxLength": 200,
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Candidate Item Ids",
+      "type": "array"
+    },
+    "chosen_item_id": {
+      "anyOf": [
+        {
+          "maxLength": 200,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Chosen Item Id"
+    },
+    "constraint_reasons": {
+      "items": {
+        "maxLength": 200,
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Constraint Reasons",
+      "type": "array"
+    },
+    "estimated_cost_seconds": {
+      "minimum": 0,
+      "title": "Estimated Cost Seconds",
+      "type": "number"
+    },
+    "horizon_at_ms": {
+      "minimum": 0,
+      "title": "Horizon At Ms",
+      "type": "integer"
+    },
+    "id": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Id",
+      "type": "string"
+    },
+    "new_time_remaining": {
+      "minimum": 0,
+      "title": "New Time Remaining",
+      "type": "number"
+    },
+    "predicted_gain": {
+      "title": "Predicted Gain",
+      "type": "number"
+    },
+    "predictor_artifact_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Predictor Artifact Sha256",
+      "type": "string"
+    },
+    "priority_score": {
+      "title": "Priority Score",
+      "type": "number"
+    },
+    "remaining_seconds": {
+      "minimum": 0,
+      "title": "Remaining Seconds",
+      "type": "number"
+    },
+    "retention_target": {
+      "exclusiveMaximum": 1,
+      "exclusiveMinimum": 0,
+      "title": "Retention Target",
+      "type": "number"
+    },
+    "seed": {
+      "minimum": 0,
+      "title": "Seed",
+      "type": "integer"
+    },
+    "session_id": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Session Id",
+      "type": "string"
+    },
+    "state_revision": {
+      "minimum": 0,
+      "title": "State Revision",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "id",
+    "session_id",
+    "state_revision",
+    "candidate_item_ids",
+    "chosen_item_id",
+    "retention_target",
+    "horizon_at_ms",
+    "remaining_seconds",
+    "estimated_cost_seconds",
+    "predicted_gain",
+    "priority_score",
+    "new_time_remaining",
+    "backlog_seconds",
+    "constraint_reasons",
+    "predictor_artifact_sha256",
+    "seed"
+  ],
+  "title": "SchedulerDecision",
+  "type": "object"
+}

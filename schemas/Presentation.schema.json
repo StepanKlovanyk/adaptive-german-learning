@@ -1,0 +1,106 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "accepted_answer_id": {
+      "anyOf": [
+        {
+          "maxLength": 200,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Accepted Answer Id"
+    },
+    "closed_at_ms": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Closed At Ms"
+    },
+    "expires_at_ms": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Expires At Ms"
+    },
+    "id": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Id",
+      "type": "string"
+    },
+    "item_id": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Item Id",
+      "type": "string"
+    },
+    "learner_id": {
+      "const": "local_user",
+      "default": "local_user",
+      "title": "Learner Id",
+      "type": "string"
+    },
+    "model_revision": {
+      "minimum": 0,
+      "title": "Model Revision",
+      "type": "integer"
+    },
+    "presented_at_ms": {
+      "minimum": 0,
+      "title": "Presented At Ms",
+      "type": "integer"
+    },
+    "revision": {
+      "minimum": 1,
+      "title": "Revision",
+      "type": "integer"
+    },
+    "scheduler_decision_id": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Scheduler Decision Id",
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "open",
+        "answered",
+        "expired",
+        "invalidated"
+      ],
+      "title": "Status",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "item_id",
+    "revision",
+    "presented_at_ms",
+    "status",
+    "scheduler_decision_id",
+    "model_revision",
+    "expires_at_ms"
+  ],
+  "title": "Presentation",
+  "type": "object"
+}

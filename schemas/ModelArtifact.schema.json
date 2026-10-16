@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "coefficients_file": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Coefficients File",
+      "type": "string"
+    },
+    "coefficients_hash": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Coefficients Hash",
+      "type": "string"
+    },
+    "created_at": {
+      "minimum": 0,
+      "title": "Created At",
+      "type": "integer"
+    },
+    "data_manifest_hash": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Data Manifest Hash",
+      "type": "string"
+    },
+    "feature_vocab_hash": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Feature Vocab Hash",
+      "type": "string"
+    },
+    "id": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Id",
+      "type": "string"
+    },
+    "model_kind": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Model Kind",
+      "type": "string"
+    },
+    "optimizer_status": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Optimizer Status",
+      "type": "string"
+    },
+    "parameter_origin": {
+      "enum": [
+        "prior",
+        "fitted"
+      ],
+      "title": "Parameter Origin",
+      "type": "string"
+    },
+    "selected_on_validation": {
+      "title": "Selected On Validation",
+      "type": "boolean"
+    },
+    "training_config_hash": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Training Config Hash",
+      "type": "string"
+    },
+    "training_split_hash": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Training Split Hash",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "model_kind",
+    "coefficients_file",
+    "coefficients_hash",
+    "feature_vocab_hash",
+    "training_split_hash",
+    "training_config_hash",
+    "data_manifest_hash",
+    "optimizer_status",
+    "selected_on_validation",
+    "parameter_origin",
+    "created_at"
+  ],
+  "title": "ModelArtifact",
+  "type": "object"
+}

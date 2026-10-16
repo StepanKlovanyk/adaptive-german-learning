@@ -1,0 +1,453 @@
+{
+  "$defs": {
+    "CostRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "accrued_usd": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Accrued Usd"
+        },
+        "api_equivalent_usd": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Api Equivalent Usd"
+        },
+        "billing_kind": {
+          "enum": [
+            "metered_api",
+            "included_plan",
+            "local",
+            "replay"
+          ],
+          "title": "Billing Kind",
+          "type": "string"
+        },
+        "currency": {
+          "const": "USD",
+          "default": "USD",
+          "title": "Currency",
+          "type": "string"
+        },
+        "estimate_method": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Estimate Method"
+        },
+        "estimated_upper_usd": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Estimated Upper Usd"
+        },
+        "price_snapshot_id": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Price Snapshot Id"
+        }
+      },
+      "required": [
+        "billing_kind",
+        "price_snapshot_id",
+        "accrued_usd",
+        "estimated_upper_usd",
+        "api_equivalent_usd",
+        "estimate_method"
+      ],
+      "title": "CostRecord",
+      "type": "object"
+    },
+    "TokenUsage": {
+      "additionalProperties": false,
+      "properties": {
+        "input_cached": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Input Cached"
+        },
+        "input_total": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Input Total"
+        },
+        "input_uncached": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Input Uncached"
+        },
+        "output_reasoning": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Output Reasoning"
+        },
+        "output_total": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Output Total"
+        },
+        "source": {
+          "enum": [
+            "provider",
+            "tokenizer_estimate",
+            "unknown"
+          ],
+          "title": "Source",
+          "type": "string"
+        }
+      },
+      "required": [
+        "input_total",
+        "input_cached",
+        "input_uncached",
+        "output_total",
+        "output_reasoning",
+        "source"
+      ],
+      "title": "TokenUsage",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "attempt_number": {
+      "minimum": 1,
+      "title": "Attempt Number",
+      "type": "integer"
+    },
+    "call_id": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Call Id",
+      "type": "string"
+    },
+    "capability_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Capability Sha256",
+      "type": "string"
+    },
+    "component": {
+      "enum": [
+        "context",
+        "judge",
+        "diagnosis_baseline",
+        "explanation",
+        "tags",
+        "probe"
+      ],
+      "title": "Component",
+      "type": "string"
+    },
+    "cost": {
+      "$ref": "#/$defs/CostRecord"
+    },
+    "effective_parameters_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Effective Parameters Sha256",
+      "type": "string"
+    },
+    "error_code": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Error Code"
+    },
+    "first_byte_ms": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "First Byte Ms"
+    },
+    "first_text_ms": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "First Text Ms"
+    },
+    "http_status": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Http Status"
+    },
+    "input_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Input Sha256",
+      "type": "string"
+    },
+    "item_id": {
+      "anyOf": [
+        {
+          "maxLength": 200,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Item Id"
+    },
+    "logical_request_id": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Logical Request Id",
+      "type": "string"
+    },
+    "model_fingerprint": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Model Fingerprint"
+    },
+    "outcome": {
+      "enum": [
+        "completed",
+        "refused",
+        "invalid_json",
+        "incomplete",
+        "cancelled",
+        "error",
+        "replayed"
+      ],
+      "title": "Outcome",
+      "type": "string"
+    },
+    "prompt_version": {
+      "title": "Prompt Version",
+      "type": "string"
+    },
+    "provider": {
+      "title": "Provider",
+      "type": "string"
+    },
+    "provider_request_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Provider Request Id"
+    },
+    "replay_of_call_id": {
+      "anyOf": [
+        {
+          "maxLength": 200,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Replay Of Call Id"
+    },
+    "requested_model": {
+      "title": "Requested Model",
+      "type": "string"
+    },
+    "response_sha256": {
+      "anyOf": [
+        {
+          "pattern": "^[a-f0-9]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Response Sha256"
+    },
+    "retry_of_call_id": {
+      "anyOf": [
+        {
+          "maxLength": 200,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Retry Of Call Id"
+    },
+    "returned_model": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Returned Model"
+    },
+    "route_alias": {
+      "title": "Route Alias",
+      "type": "string"
+    },
+    "run_id": {
+      "anyOf": [
+        {
+          "maxLength": 200,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Run Id"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "started_at_ms": {
+      "minimum": 0,
+      "title": "Started At Ms",
+      "type": "integer"
+    },
+    "total_ms": {
+      "minimum": 0,
+      "title": "Total Ms",
+      "type": "integer"
+    },
+    "usage": {
+      "$ref": "#/$defs/TokenUsage"
+    }
+  },
+  "required": [
+    "call_id",
+    "logical_request_id",
+    "attempt_number",
+    "component",
+    "run_id",
+    "item_id",
+    "route_alias",
+    "provider",
+    "requested_model",
+    "returned_model",
+    "model_fingerprint",
+    "prompt_version",
+    "input_sha256",
+    "response_sha256",
+    "capability_sha256",
+    "effective_parameters_sha256",
+    "started_at_ms",
+    "first_byte_ms",
+    "first_text_ms",
+    "total_ms",
+    "outcome",
+    "usage",
+    "cost",
+    "http_status",
+    "provider_request_id",
+    "error_code",
+    "retry_of_call_id",
+    "replay_of_call_id"
+  ],
+  "title": "LLMCallRecord",
+  "type": "object"
+}

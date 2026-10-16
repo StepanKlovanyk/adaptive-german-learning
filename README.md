@@ -2,7 +2,7 @@
 
 A reproducible Python research foundation for an adaptive German-learning system. The first experiment studies recall prediction with half-life regression (HLR), including strictly causal personal lemma and morphology histories. It tests predictive association on held-out users—not whether a scheduler improves human learning.
 
-**Current implementation:** resource acquisition, provenance, preregistration, full dataset audit and resolution, a memory-bounded source-port reference reproduction, and offline verification. Modern German models and the application are not implemented. A successful audit or reference run does not establish the proposed history extension's quality.
+**Current implementation:** resource acquisition, provenance, preregistration, full dataset audit and resolution, a memory-bounded source-port reference reproduction, strict domain contracts, durable SQLite evidence, and offline verification. Modern German models, the learning algorithms and the web application are not implemented. A successful audit, reference run or storage check does not establish the proposed history extension's quality.
 
 ## Setup
 
@@ -35,6 +35,19 @@ Set `DUOLINGO_FILE` in the shell to your own source file when using the import o
 The audit reads **every original row**, checks the 12-column schema, bounds, targets, identities, timestamps, duplicate records, language distribution, and German cumulative-history transitions. It prints 20 reproducible German raw records alongside their parsed forms, including wildcard and missing-surface cases. Large evidence tables live in `runs/<run-id>/`; the materialized German input and its manifest live in `data/processed/e1/`.
 
 Reference input remains the complete compressed source in original order. The separate modern input excludes only invalid numeric/count rows and later exact duplicate raw records under the registered rule. Nonidentical conflicts are retained. Audit findings and their accepted resolutions are explicit; read `findings.json`, not just the exit code. The accepted counter inconsistencies do not change the primary input; a separately registered pair-filtered final-comparison sensitivity is required. See the reproducibility guide for sourced tag revisions and reference commands.
+
+## Domain contracts and storage
+
+```powershell
+uv run dlab schemas export --out schemas
+uv run dlab db migrate --db runs/storage/app.sqlite
+uv run pytest tests/contracts tests/integration/test_transactions.py tests/integration/test_idempotency.py -q
+uv run dlab verify storage --run storage
+```
+
+The eight core families are `Exercise`, `AnswerKey`, `LearnerAnswer`, `Diagnosis`, `LearningEvent`, `ModelState`, `TaskBankItem`, and `LLMCallRecord`; supporting records are exported too. Public exercises cannot reach private key fields through their schema. Unknown properties are rejected. Immutable evidence and SQL uniqueness constraints protect answer submissions and feedback acknowledgements against duplicate requests.
+
+The migration command seals an immutable migration snapshot; use a new run ID for another execution. Verification leaves it unchanged and records separate handcrafted SQLite probes, including 100 concurrent duplicate submissions, direct SQL constraint checks, rollback, event hashes, and checkpoint replay. These are storage tests, not linguistic or learning-quality results. Runtime callers can use `delearn.storage.database.migrate()` and `Store` for a mutable local database. See [`docs/contracts.md`](docs/contracts.md) for identifier, clock, credit, revision, text-only endpoint, reservation, and model-projector boundaries. The evidence index does not invent a fitted learner model.
 
 ## Research contracts
 
