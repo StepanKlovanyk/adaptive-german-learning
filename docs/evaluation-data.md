@@ -2,8 +2,13 @@
 
 The offline `delearn.evaluation_data` package constructs evaluator-only answer/key
 pairs. It never calls the application diagnosis, distractor, generation,
-validation cascade, analyzer, LanguageTool or judge. Sharing dictionary bytes with
-a dictionary-based method is still a shared assumption, not full independence.
+validation cascade, production analyzer adapter, LanguageTool or judge. Construction
+rules use the pinned spaCy dependency parser directly for verbal binding, lexical
+particles and repair-graph structure. The parser's model/version/content hash is
+recorded in `sources.json`. It supplies restrictive evidence, never grammar gold.
+This shares a parser with an evaluated baseline and conditions support on its
+analyses; report that selection dependence rather than claiming full linguistic
+independence. Sharing dictionary bytes is a further shared assumption.
 Synthetic accuracy is conditional on these local constructions, not an estimate
 of unrestricted learner-error diagnosis accuracy.
 
@@ -27,8 +32,9 @@ Git commit, builder hash, environment and dependency-contract hash, and every
 artifact's SHA-256 and byte count. Verification detects additions, deletions,
 changed files, inconsistent joins, cluster leakage and missing paired controls.
 The seal is an integrity inventory, not a digital signature or a claim that an
-independent reviewer has approved the labels. Reviewer status remains `pending_independent_review`. Current construction rules
-are versioned `independent_v2`; changing the rules does not inherit approval of an
+independent reviewer has approved the labels. New seals carry `reviewer_status=pending_acceptance`; older
+`pending_independent_review` seals remain readable. Current construction rules
+are versioned `independent_v3`; changing the rules does not inherit approval of an
 older sample. Optionally pass `--review-verdicts $env:REVIEW_VERDICTS_FILE` to either
 builder. Non-accepted pair reviews (`reject` or `uncertain`) are frozen in
 `review_quarantine.jsonl`; their synthetic source sentences or MERLIN edit IDs
@@ -62,8 +68,9 @@ missing attribution, multiple-sentence/unterminated records, and records outside
 3–30 tokenizer tokens (punctuation included). The preferred 8–25-token stratum is
 reported separately. These are conservative text rules, not a grammaticality
 filter. Construction guards additionally exclude prepositional fragments without
-finite-clause evidence, isolated editorial dashes, and narrow unresolved
-unpunctuated clause patterns; they do not certify discourse or reference quality.
+finite-clause evidence (with an explicit conventional `Danke für` utterance
+exception), isolated editorial dashes, and narrow unresolved unpunctuated clause
+patterns; they do not certify discourse or reference quality.
 `reference_quality.jsonl` separates finite-clause evidence, discourse sufficiency,
 register, punctuation and corpus-silver grammar. There is no automatically
 certified whole-sentence reviewed-reference subset.
@@ -128,11 +135,26 @@ singular `wird` to plural/infinitival `werden` in a source-licensed process
 passive with an overt unambiguous singular subject. It no longer substitutes
 `sein`. State passives are not grammatical negatives, and a time adverb or
 `von` phrase does not prove otherwise. Perfect `haben` to `sein` substitutions
-require narrow overt accusative-object evidence ruling out a copular/state
-reading; unresolved cases are excluded. This is deliberately low coverage.
+require an accusative `oa` direct dependent of the certified participle, not an
+accusative NP embedded inside a PP. Certificates preserve object span, governor
+span, role and case. The auxiliary must directly govern its own participial
+`oc` complement; a second finite verb in a coordinated clause cannot supply it.
+The same verbal-complex guard applies to participle and passive construction.
+Participle span, dependency and lemma are preserved for perfect certificates.
+Copulas and unresolved/mismatched hosts are excluded. This is deliberately low coverage.
 Present-form certificates carry the actual controller's text, person/number,
 span and function. Presentational `Es` with *jemand/niemand* uses that real
 controller; other unresolved presentational subjects are excluded.
+
+Separated lexical particles are bound by the `svp` dependency. The full particle
+verb is the lexical host used by `lemma_id`, caps and lemma holdout; the base
+inflection lemma and particle surface/span are separate certificate facts. Keys
+come from the full verb's dictionary paradigm, preserving the original multiword
+cell while assessing only its finite head. If that paradigm or particle binding
+is unavailable, exclude rather than fall back to the base host. This changes the
+lexical holdout membership before sampling; old split assignments are not reused.
+Imperative cells ending in `!` retain their lexical surface in the alternative-
+reading index, so an imperative such as `liege!` cannot be lost to punctuation.
 
 Grammar boundaries follow the independent review and, for lexical/morphological
 checks, [German Wiktionary, Glaube](https://de.wiktionary.org/wiki/Glaube) and
@@ -176,11 +198,32 @@ established, so allocation groups texts and identifiable duplicate sentence
 components, approximately 20% development and 80% test. This limitation does not
 become an unverified assertion that every text is an independent writer.
 
-Changed TH1 anchors are grouped into conservative repair units. Possible
-nominal-government/agreement and subject/finite dependencies carry explicit
-edges and source spans in `repair_units.jsonl`. These are candidate dependency
-closures, not parser-certified semantics. Multi-anchor units are excluded from
-single-slot scoring. Additionally, an eligible singleton must yield the same
+Raw verb repairs are checked before pure-group scoring. A simultaneous case
+change or unsupported stem/spelling repair is excluded as
+`composite_or_unsupported_raw_verb_repair`, even with a source agreement label.
+Same-paradigm finite cells and source-stem/ending changes are supported; unlisted
+participle changes require an explicit affix transformation. No silent casefold
+or spelling correction of the learner input is allowed. This deliberately loses
+some otherwise genuine forms when decomposition cannot be certified.
+
+Changed TH1 anchors are grouped by phrase-governor repair edges, not token
+proximity. Nominal ending changes share a head; nested genitives remain separate.
+A changed single-case preposition joins its dependent case change only when the
+governed case changes, or a preposition is inserted. Contraction/determiner
+expansions, subject/finite agreement, auxiliary/complement, and inserted predicate/
+argument reconstructions have separate reasons. An inserted correlate and its
+`zu` complement may represent the chosen TH1 reconstruction, not proof that the
+source bare infinitive was ungrammatical. Edges carry evidence layer/status and
+source spans in `repair_units.jsonl`. Parser structure is fallible and is not a
+proof of semantic necessity; unresolved reconstruction never licenses a scored
+singleton. Multi-anchor units are excluded from
+single-slot scoring. Definite-article singleton licenses additionally cover a
+parser-supported direct object of lexical `haben`, and the explicit lexical
+frame `Interesse an + Dat` (compare the attested examples in
+[German Wiktionary, Interesse](https://de.wiktionary.org/wiki/Interesse)). The
+latter is not a rule assigning dative to every `an` phrase. Both licenses still
+require fixed-singular dictionary noun cells and rejection of licensed source
+alternatives. Additionally, an eligible singleton must yield the same
 broad group, host and expected morphology in the original learner context with
 only its own target repaired. A corrected TH1 background alone cannot license a
 singleton error. This rejects manufactured errors but reduces coverage; it does
@@ -239,6 +282,22 @@ a negative; a grammatical construction mismatch cannot. Passive `sein`
 substitutions have been removed rather than relabeled as grammatical errors.
 Uncertain grammar stays unknown. Gender/case task facts do not silently certify
 a whole-sentence grammar verdict.
+
+The follow-up reference review found local-correction-valid TH1 references with
+broken locative/ending context, missing arguments for the apparent intended verb,
+and residual `Arbeitplatz` spelling. It also withheld clean-reference approval
+for lexical awkwardness (`mit der Fahrkarte gehen`), nonparallel coordination,
+unresolved `man/er` or `man/sie` reference, an extracted `Ob ...?` fragment, and a
+truncated comma-final reference. These remain known reference-only limitations,
+not reasons to rewrite TH1 or relabel valid local corrections. Review-specific
+identities/dispositions are kept with the external audit rather than embedded
+in construction rules. No clean-reference subset is certified here.
+
+Source-annotation geometric links remain verbatim. They do not exhaust semantic
+causes: an insertion can relate to an unchanged annotated verb. A reviewed
+semantic-cause layer is not inferred from geometry or fabricated here; insertions
+remain outside single-slot scoring. Optional `in Zukunft`, dative/register
+`während`, and noun-number alternatives must not be promoted to grammar negatives.
 
 Separate controls include source-listed indefinite articles with the same
 assessed tuple (definiteness is unassessed), arbitrary spelling noise, different

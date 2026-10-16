@@ -131,5 +131,5 @@ class Seal(Strict):
     split_seed: Literal[1729] = 1729
     synthetic_seed: Literal[31415] = 31415
     merlin_seed: Literal[161803] = 161803
-    reviewer_status: Literal['pending_independent_review'] = 'pending_independent_review'
+    reviewer_status: Literal['pending_independent_review', 'pending_acceptance'] = 'pending_acceptance'
     limitations: list[str]
