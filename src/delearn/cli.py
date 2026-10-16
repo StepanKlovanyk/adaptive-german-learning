@@ -14,6 +14,8 @@ from delearn.repro import ROOT, Run, save_json, verify_run
 def parser() -> argparse.ArgumentParser:
     cli = argparse.ArgumentParser(prog="dlab")
     sub = cli.add_subparsers(dest="command", required=True)
+    from delearn.evaluation_data.cli import register as register_eval_data
+    register_eval_data(sub)
     doctor = sub.add_parser("doctor")
     doctor.add_argument("--offline", action="store_true", required=True)
     doctor.add_argument("--run", default="doctor")
@@ -138,6 +140,10 @@ def run_operation(args: argparse.Namespace, run: Run) -> None:
 
 def main() -> None:
     args = parser().parse_args()
+    if args.command == 'eval-data':
+        from delearn.evaluation_data.cli import execute as execute_eval_data
+        execute_eval_data(args)
+        return
     if args.command in {'state', 'scheduler'} or (args.command == 'verify' and args.kind == 'learning'):
         from delearn.learning.commands import execute
         execute(args)
