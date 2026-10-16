@@ -107,6 +107,9 @@ delivery indexes that cannot affect that unit's probability. Full spillover
 forecasts retain the full state. Tests compare this projection to full-state
 branch enumeration. The predictor caches bounded numeric feature-vector
 half-lives/hashes, never mutable learner state or time-dependent recall.
+Incremental reduction reuses immutable unchanged scalar records and strictly
+validates replacements; it does not revalidate the entire past delivery index on
+every append. Tests compare resulting checkpoints to fresh strict validation.
 
 Baseline due tables are reconstructed from ordered feedback. Leitner boxes are
 0..5 with intervals 1/2/4/8/16/32 days; first failure stays at zero, success moves

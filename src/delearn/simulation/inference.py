@@ -110,7 +110,11 @@ def table(path: Path, name: str, rows: list[dict]):
 
 
 def summarize(path: Path, endpoints: pl.DataFrame) -> dict:
+    if endpoints['day'].unique().to_list() != [90] or endpoints.select('learner', 'policy').n_unique() != endpoints.height:
+        raise ValueError('Scientific endpoint reporting requires complete unique day-90 observations')
     policies = registration()['policies']
+    if set(endpoints['policy']) != set(policies) or endpoints['scenario'].n_unique() != 1:
+        raise ValueError('Endpoint report requires the complete three-policy common scenario')
     ordered = {p: endpoints.filter(pl.col('policy') == p).sort('learner') for p in policies}
     if any(ordered[p]['learner'].to_list() != ordered[policies[0]]['learner'].to_list() for p in policies):
         raise ValueError('Missing paired trajectory')
@@ -146,6 +150,21 @@ def summarize(path: Path, endpoints: pl.DataFrame) -> dict:
         for a, b in (('proposed', 'leitner'), ('proposed', 'fixed'), ('leitner', 'fixed'))}}).write_parquet(path/'paired_differences.parquet')
     result = dict(policy_results=point_rows, contrasts=contrasts)
     save_json(path / 'metrics.json', result)
+    if 'factor' in endpoints.columns:
+        save_json(path/'scenario_diagnostics.json', {
+            'learner_factor_mean': float(endpoints['factor'].mean()),
+            'learner_factor_median': float(endpoints['factor'].median()),
+            'unclipped_distribution_theoretical_mean': math.exp(.045),
+            'terminal_catalog_half_life_mean': float(endpoints['true_half_life_catalog_mean'].mean()),
+            'terminal_catalog_lower_clip_count': int(endpoints['true_half_life_lower_count'].sum()),
+            'terminal_catalog_upper_clip_count': int(endpoints['true_half_life_upper_count'].sum()),
+            'catalog_unit_policy_learner_denominator': endpoints.height*registration()['catalog_units'],
+            'realized_review_duration_mean_by_policy': {
+                p: ordered[p]['actual_review_duration_mean'].mean() for p in policies},
+            'realized_introduction_duration_mean_by_policy': {
+                p: ordered[p]['actual_introduction_duration_mean'].mean() for p in policies},
+            'duration_limitation': 'Selected encounters; selection and clipping may change means. Per-trajectory candidate-draw means/counts are also saved.',
+        })
     table(path, 'T13_e4_primary' if endpoints['scenario'][0] == 'primary_nested_family' else 'T15_e4_sensitivity', point_rows)
     table(path, 'T14_e4_paired', contrasts)
     return result

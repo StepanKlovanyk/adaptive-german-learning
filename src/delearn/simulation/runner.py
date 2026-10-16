@@ -187,6 +187,8 @@ def run_panel(path: Path, fit_dir: Path, catalog_dir: Path, scenario: dict, lear
     verify(fit_dir)
     verify(catalog_dir)
     records, encodings, keys, candidates = load_catalog(catalog_dir)
+    if len(records) != registration()['catalog_units'] or len({c.unit_id for c in candidates}) != len(records):
+        raise ValueError('Registered simulation requires the complete unique frozen catalog')
     predictor = load_predictor(fit_dir, 'scheduler', encodings)
     true_predictor = load_predictor(fit_dir, 'simulator', encodings)
     if true_predictor.names != ('bias', 'unit_success', 'unit_failure'):
@@ -198,6 +200,8 @@ def run_panel(path: Path, fit_dir: Path, catalog_dir: Path, scenario: dict, lear
     started = time.perf_counter()
     for learner in learners:
         order, warm, sources = warm_observations(records, pool, scenario['seed'], learner, scenario['cold'])
+        if len({e['unit_id'] for e in warm}) != (0 if scenario['cold'] else registration()['warm_units']):
+            raise ValueError('Warm observation history does not introduce the registered inventory')
         learner_path = path / 'trajectories' / f'learner-{learner:04d}'
         learner_path.mkdir(parents=True)
         write_gzip(learner_path / 'initial.json.gz', dict(catalog_order=order, warm_events=warm, source_rows=sources))

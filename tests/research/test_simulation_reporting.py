@@ -68,3 +68,15 @@ def test_numeric_half_life_cache_matches_dense_feature_reference():
             assert reducer.predictor.half_life(checkpoint.model, item.unit_id) == expected
             assert reducer.predictor.half_life(checkpoint.model, item.unit_id) == expected
     assert len(reducer.predictor._half_lives) <= 16384
+
+
+def test_incremental_checkpoint_matches_fresh_strict_validation():
+    from delearn.learning.state import Checkpoint
+    reducer, items = fixture(4, shared_lemmas=True)
+    checkpoint = initial(reducer.predictor)
+    for i in range(50):
+        before = checkpoint.model_dump_json()
+        previous = checkpoint
+        checkpoint, _ = binary_events(reducer, checkpoint, items[i % 4], bool(i % 3), i*1000, f'validated-{i}')
+        assert previous.model_dump_json() == before
+        assert Checkpoint.model_validate_json(checkpoint.model_dump_json()) == checkpoint

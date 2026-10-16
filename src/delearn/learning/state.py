@@ -210,9 +210,11 @@ class Reducer:
         key = self.keys[(event.item_id, event.item_revision)]
         allowed = {u.unit_id for u in key.target_units}
         require(set(event.exposure_unit_ids) <= allowed, 'Exposure outside the frozen assessment')
-        units = {u.unit_id: u.model_dump() for u in state.units}
+        # Leaf records are frozen scalar contracts. Reuse unchanged leaves and
+        # validate only replacements, rather than serializing the whole catalog.
+        units = {u.unit_id: u for u in state.units}
         skills = {s.skill: s for s in state.skills}
-        history = {(h.namespace, h.key): h.model_dump() for h in state.aggregate_history}
+        history = {(h.namespace, h.key): h for h in state.aggregate_history}
         # ScoredAnswer records are frozen and replaced, never mutated. Copy the
         # index, not every historical value on every incremental transition.
         answers = dict(previous.answers)
@@ -234,14 +236,17 @@ class Reducer:
             for p in credited:
                 if p.namespace == 'unit':
                     changed_units.add(p.target)
-                    units[p.target]['weighted_successes' if p.outcome == 'success' else 'weighted_failures'] += p.weight
+                    unit = units[p.target]
+                    field = 'weighted_successes' if p.outcome == 'success' else 'weighted_failures'
+                    units[p.target] = UnitState(**{**unit.model_dump(), field: getattr(unit, field) + p.weight})
                 elif p.namespace == 'skill':
                     skills[p.target] = update(skills[p.target], at, p.outcome, p.weight)
                 else:
                     changed_histories.add((p.namespace, p.target))
-                    row = history.setdefault((p.namespace, p.target), dict(namespace=p.namespace, key=p.target,
-                                                                          successes=0., failures=0.))
-                    row['successes' if p.outcome == 'success' else 'failures'] += p.weight
+                    pair = p.namespace, p.target
+                    row = history.get(pair, HistoryEntry(namespace=p.namespace, key=p.target, successes=0., failures=0.))
+                    field = 'successes' if p.outcome == 'success' else 'failures'
+                    history[pair] = HistoryEntry(**{**row.model_dump(), field: getattr(row, field) + p.weight})
         else:
             answer = answers.get(event.answer_id)
             require(answer is not None and not answer.acknowledged, 'Feedback without an unacknowledged scored answer')
@@ -251,14 +256,18 @@ class Reducer:
             answers[event.answer_id] = ScoredAnswer(**{**answer.model_dump(), 'acknowledged': True})
             pending.discard(event.answer_id)
         for unit_id in exposures:
-            units[unit_id]['last_exposure_at_ms'] = at
-            units[unit_id]['introduced'] = True
+            units[unit_id] = UnitState(**{**units[unit_id].model_dump(), 'last_exposure_at_ms': at, 'introduced': True})
+        # Keys and membership cannot change here: projections only replace known
+        # units/skills, and the history dictionary enforces unique identities.
+        # Preserve the canonical ordering of a freshly validated ModelState.
+        changed = state.model_copy(update={
+            'units': [units[k] for k in sorted(units)], 'skills': [skills[k] for k in sorted(skills)],
+            'aggregate_history': [history[k] for k in sorted(history)],
+            'pending_feedback_answer_ids': sorted(pending), 'state_revision': state.state_revision + 1,
+            'last_event_sequence': event.sequence, 'event_prefix_sha256': event.event_sha256,
+        })
         # Refresh the assessed unit and invalidate shared-history siblings. All
         # probability queries build features from current history, never stale caches.
-        changed = ModelState(**{**state.model_dump(), 'units': [UnitState(**u) for u in units.values()],
-                                'skills': list(skills.values()), 'aggregate_history': [HistoryEntry(**h) for h in history.values()],
-                                'pending_feedback_answer_ids': sorted(pending), 'state_revision': state.state_revision + 1,
-                                'last_event_sequence': event.sequence, 'event_prefix_sha256': event.event_sha256})
         fresh = []
         for unit in changed.units:
             encoding = self.predictor.encodings[unit.unit_id]
@@ -268,12 +277,19 @@ class Reducer:
                 h, features = self.predictor.half_life(changed, unit.unit_id)
                 fresh.append(UnitState(**{**unit.model_dump(), 'half_life_days': h, 'feature_vector_sha256': features}))
             elif affected:
-                fresh.append(UnitState(**{**unit.model_dump(), 'feature_vector_sha256': ZERO_HASH}))
+                fresh.append(unit.model_copy(update={'feature_vector_sha256': ZERO_HASH}))
             else:
                 fresh.append(unit)
-        return Checkpoint(model=ModelState(**{**changed.model_dump(), 'units': fresh}), effective_at_ms=at,
-                          event_hashes={**previous.event_hashes, event.event_id: digest(incoming.model_dump(mode='json'))},
-                          answers=answers, voided_event_ids=previous.voided_event_ids)
+        # The previous delivery index is already validated and all new entries
+        # above were constructed through strict contracts. Revalidating every
+        # historical answer on every append would make replay quadratic in
+        # Python validator work. Clocks are preserved by at >= previous time,
+        # explicit exposure validation and the skill update's monotone clock.
+        return previous.model_copy(update={
+            'model': changed.model_copy(update={'units': fresh}), 'effective_at_ms': at,
+            'event_hashes': {**previous.event_hashes, event.event_id: digest(incoming.model_dump(mode='json'))},
+            'answers': answers,
+        })
 
     def replay(self, events: list[EffectiveEvent], *, initial_at_ms: int = 0) -> Checkpoint:
         verify_chain([e.event for e in events])
