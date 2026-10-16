@@ -459,12 +459,55 @@ unselected count assumptions above, complete trees plus both pilot charges total
 USD 36.894567, within USD 40. No design reduction is needed on those assumptions;
 actual authorized selection still must be repriced.
 
-The baseline prompt now states the complete outcome/compatibility/label contract
-explicitly, including the distinction between slot compatibility and sentence
-grammaticality. This is a **subsequent, unmeasured prompt revision**, not a claimed
-improvement to the frozen second pilot. No saved response is rewritten or given
-a new success status. A further paid measurement needs an explicit development
-decision; this route/prompt combination is not endorsed for held-out execution.
+The baseline prompt was subsequently revised to state the complete
+outcome/compatibility/label contract, including the distinction between slot fit
+and sentence grammaticality. It was **unmeasured at the second pilot's close**;
+the separately authorized next measurement is reported below. No saved second-
+pilot response was rewritten or given a new success status. Neither pilot is an
+independent linguistic endorsement for held-out execution.
+
+### Revised baseline prompt pilot: format target met
+
+The next frozen prompt contract measured the already committed explicit
+cross-field baseline instructions, retaining the exact second-route settings and
+the same 40 development example/component identities. Contract SHA-256:
+`b4d40cb5bd2e2cb3892e92c7424b2e8c99def828acb4778b1384e28355ef18fc`.
+Neither the schema validator nor model route was weakened. A USD 0.10 physical-
+spend scope in the existing ledger protected this bounded round, in addition to
+the unchanged USD 3 cohort / USD 40 global full-tree funding.
+
+| Component | Initial valid / logical | Final valid / logical | Physical attempts | Typed metered USD |
+|---|---:|---:|---:|---:|
+| Synthetic baseline | 13/14 | 14/14 | 15 | 0.002523648 |
+| Synthetic judge | 13/14 | 14/14 | 15 | 0.002104878 |
+| MERLIN baseline | 6/6 | 6/6 | 6 | 0.000985620 |
+| MERLIN judge | 6/6 | 6/6 | 6 | 0.000945708 |
+| Total | 38/40 | 40/40 | 42 | 0.006559854 |
+
+Final logical schema validity was **100%**, meeting the 90% engineering target.
+Two initial invalid outputs remain recorded: one missing certified skill for an
+incorrect baseline verdict, and one overlong judge note. Both completed a permitted
+fresh schema repair; no output was coerced or omitted. Because the target was met,
+no conditional follow-up pilot or further prompt/schema change was performed.
+Judge validity was measured only in this pilot, not a live E3 development run.
+
+All returned identities were `deepseek-flash`, all gateway attempt numbers were
+one, and all 42 completions stopped normally. Input was 20,557 tokens (10,109
+cached + 10,448 uncached); output was 2,804. Reasoning usage was absent in all
+responses, not measured zero. Typed billing recomputation and evaluator/gateway
+token totals agree; gateway floating cost differs from Decimal by less than
+USD 1e-15. The conservative charge was USD 0.006580; no unresolved liability
+remained. Cumulative charges across all three pilots are **USD 0.060643 / 3**;
+cumulative typed costs are USD 0.060576522. The bounded-round scope used only
+USD 0.006580 / 0.10.
+
+On the same explicitly unselected future count assumptions, full trees remain
+USD 36.840504; with cumulative pilot charges the total is **USD 36.901147 / 40**.
+The revised uncached initial-attempt proxy is approximately USD 0.544073, not a
+reservation bound or an expected retry-inclusive total. These reused development
+requests establish an observed format-validity result, not independent linguistic
+accuracy or a guarantee about future outputs. Data acceptance and explicit
+held-out authorization remain required.
 
 ### Dictionary retrieval and conservative coverage
 
