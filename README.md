@@ -70,6 +70,25 @@ uv run dlab languagetool smoke --base-url http://127.0.0.1:8081 --run languageto
 
 The smoke request explicitly sets `de-DE`. The pinned 6.6 ZIP is the last fixed-version standalone release; its published SHA-256 is checked before launch.
 
+## Corpus-first generation
+
+The generation package adds dictionary-fixed typing tasks, a licensed local Tatoeba
+index, bank-first durable jobs, the analyzer/LanguageTool/independent-judge cascade,
+atomic ready publication, exact-price token accounting, bounded budget commitments
+and offline replay. Inference is disabled by default; endpoint credentials come
+only from `LLM_BASE_URL` and `LLM_API_KEY`. The endpoint must have hidden retries
+disabled for physical-attempt accounting. See [`docs/generation.md`](docs/generation.md)
+for commands, interfaces, recovery, configuration prerequisites and evidence limits.
+
+```powershell
+uv run python -m delearn.generation --help
+uv run pytest tests/integration/test_cascade.py tests/integration/test_bank_jobs.py tests/integration/test_corpus_retrieval.py -q
+```
+
+No live corpus-coverage, language-quality or provider-cost result is implied by the
+offline tests. The application UI and certified multiple-choice integration remain
+separate from this builder.
+
 ## Research contracts
 
 - [`experiments/e1/protocol.json`](experiments/e1/protocol.json): model matrix, loss, user split, selection grid, bootstrap, checks, and frozen decision rule.
