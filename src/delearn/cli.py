@@ -67,6 +67,12 @@ def parser() -> argparse.ArgumentParser:
     evaluate.add_argument("--fit-check-run", required=True)
     evaluate.add_argument("--reference-run", default="e1-reference-full")
     evaluate.add_argument("--run", required=True)
+    calibrate = e1.add_parser("calibrate", help="Exploratory post hoc calibration analysis; frozen E1 decision unchanged")
+    calibrate.add_argument("--fit-dir", type=Path, required=True)
+    calibrate.add_argument("--test-dir", type=Path, required=True)
+    calibrate.add_argument("--package-dir", type=Path, required=True)
+    calibrate.add_argument("--salt-file", type=Path, required=True)
+    calibrate.add_argument("--run", required=True)
     schemas = sub.add_parser("schemas").add_subparsers(dest="operation", required=True)
     export = schemas.add_parser("export")
     export.add_argument("--out", type=Path, required=True)
@@ -121,9 +127,13 @@ def run_operation(args: argparse.Namespace, run: Run) -> None:
 
 def main() -> None:
     args = parser().parse_args()
-    if (args.command == "e1" and args.operation in {"prepare", "fit", "evaluate"}) or (args.command == "verify" and args.kind == "e1-fit"):
+    if (args.command == "e1" and args.operation in {"prepare", "fit", "evaluate", "calibrate"}) or (args.command == "verify" and args.kind == "e1-fit"):
         from delearn.experiments.runtime import configure_threads
         configure_threads()
+    if args.command == "e1" and args.operation == "calibrate":
+        from delearn.experiments.calibration_run import execute
+        execute(run_id=args.run, fit=args.fit_dir, test_run=args.test_dir, package=args.package_dir, salt_file=args.salt_file)
+        return
     if args.command == "schemas":
         from delearn.domain.schemas import export
         names = export(args.out)
