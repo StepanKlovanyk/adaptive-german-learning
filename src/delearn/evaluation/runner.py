@@ -64,6 +64,7 @@ def e2_predictions(items, resources, spacy_baseline, *, client=None, route=None,
                 if recovered is not None: observed['latency_source']='sum_saved_physical_attempts_after_interrupted_row_write'
                 raw.append(observed)
             except Exception as exc:
+                if getattr(client,'budget',None) is not None: client.budget.ensure_dispatch_open()
                 output[method].append(terminal(item.example_id,method,failure_name(exc)))
             if journal:
                 client.budget.checkpoint(client.panel_id,checkpoint,{'prediction':output[method][-1].model_dump(mode='json'),'raw':observed})
@@ -204,7 +205,9 @@ def e3_stages(items,resources,analyzer,languagetool,client,route):
         if cached is not None: return CheckResult.model_validate(cached['result']),cached['latency_ms']
         started=time.perf_counter_ns()
         try: result=CheckResult.model_validate_json(action().model_dump_json())
-        except Exception as exc: result=CheckResult(result='error',reason_codes=['technical_'+failure_name(exc)])
+        except Exception as exc:
+            if getattr(client,'budget',None) is not None: client.budget.ensure_dispatch_open()
+            result=CheckResult(result='error',reason_codes=['technical_'+failure_name(exc)])
         recovered=getattr(client,'recovered_latency_ms',None) if name=='judge' and result.call_id else None
         latency=recovered if recovered is not None else (time.perf_counter_ns()-started)/1e6
         if journal: client.budget.checkpoint(client.panel_id,checkpoint,{'result':result.model_dump(mode='json'),'latency_ms':latency,

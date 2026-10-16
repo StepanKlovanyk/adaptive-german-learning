@@ -263,7 +263,9 @@ def execute(args):
                         try:
                             result,call_id=client.complete(by_id[example_id],'diagnosis_baseline',route,replicate)
                             repeats.append({'example_id':example_id,'replicate':replicate,'call_id':call_id,'result':result.model_dump(mode='json')})
-                        except Exception as exc: repeats.append({'example_id':example_id,'replicate':replicate,'terminal_error':failure_name(exc)})
+                        except Exception as exc:
+                            budget.ensure_dispatch_open()
+                            repeats.append({'example_id':example_id,'replicate':replicate,'terminal_error':failure_name(exc)})
             save_json(args.out/'repeats.json',repeats)
             if budget: budget.close_panel(panel_id)
             summarize_e2(artifacts,items,predictions,raw,gold_path=args.gold,budget_report=budget.report(panel_id) if budget else None,panel_hash=panel['panel_sha256'] if panel else None,
@@ -290,7 +292,9 @@ def execute(args):
                         try:
                             result,call_id=client.complete(by_id[example_id],'judge',route,replicate)
                             repeats.append({'example_id':example_id,'replicate':replicate,'call_id':call_id,'result':result.model_dump(mode='json')})
-                        except Exception as exc: repeats.append({'example_id':example_id,'replicate':replicate,'terminal_error':failure_name(exc)})
+                        except Exception as exc:
+                            budget.ensure_dispatch_open()
+                            repeats.append({'example_id':example_id,'replicate':replicate,'terminal_error':failure_name(exc)})
             save_json(args.out/'repeats.json',repeats)
             budget.close_panel(panel_id)
             summarize_e3(artifacts,items,stages,gold_path=args.gold,budget_report=budget.report(panel_id))

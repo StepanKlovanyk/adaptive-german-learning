@@ -261,7 +261,14 @@ transport; it does not select a cheaper sample. The route still requires enforce
 physical token bounds and one endpoint attempt. Its six-attempt application
 retry/repair tree is unchanged. Real accrued usage is never clamped to a
 reservation; an observed physical-bound violation is recorded and durably halts
-later allocation.
+later allocation. A received response with missing/different frozen model identity
+also sets that halt atomically with its physical record: the old model tariff
+cannot certify the new model's maximum. Unknown charge/liability and raw response
+remain preserved. Runners propagate the halt and publish a blocked, incomplete
+run without a completion marker; they do not turn all remaining logical slots
+into synthetic failures. Missing usage from the correct, physically bounded model
+instead retains the full maximum liability and does not by itself invalidate that
+known bound. A restart never clears a durable halt automatically.
 
 An OS owner lock protects publication and recovery. Stable live panel identities
 bind experiment, sealed cohort and split, not output paths or model settings.

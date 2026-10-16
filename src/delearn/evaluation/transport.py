@@ -45,6 +45,10 @@ class SpendCapExceeded(ValueError):
     """A physical attempt was refused before allocation/transport dispatch."""
 
 
+class DispatchHalted(ValueError):
+    """The frozen model/cost bound failed; the entire execution is blocked."""
+
+
 class SavedCompletionError(RuntimeError):
     def __init__(self, original_error_type, message):
         self.original_error_type=original_error_type
@@ -88,6 +92,14 @@ class Budget:
                 db.execute('INSERT OR IGNORE INTO spend_limits VALUES(?,?)',(spend_scope,limit))
                 require(db.execute('SELECT cap FROM spend_limits WHERE id=?',(spend_scope,)).fetchone()[0]==limit,
                         'Immutable scoped spend cap')
+
+    @staticmethod
+    def _require_dispatch_open(db):
+        if db.execute('SELECT 1 FROM dispatch_halt').fetchone() is not None:
+            raise DispatchHalted('Physical cost bound violated or frozen model identity changed; dispatch halted')
+
+    def ensure_dispatch_open(self):
+        with self.connection() as db: self._require_dispatch_open(db)
 
     @staticmethod
     def scoped_spend(db, scope):
@@ -135,7 +147,7 @@ class Budget:
         require(bool(entries) and len({e['id'] for e in entries})==len(entries),'Unique batch panels required')
         with self.connection() as db:
             db.execute('BEGIN IMMEDIATE')
-            require(db.execute('SELECT 1 FROM dispatch_halt').fetchone() is None,'Physical cost bound violated; dispatch halted')
+            self._require_dispatch_open(db)
             updates=[]; extra=0
             for entry in entries:
                 panel,plan,amount=entry['id'],entry['plan'],entry['amount']
@@ -228,7 +240,7 @@ class Budget:
         with self.connection() as db:
             db.execute('BEGIN IMMEDIATE')
             cap, accrued = db.execute('SELECT cap,accrued FROM budget').fetchone()
-            require(db.execute('SELECT 1 FROM dispatch_halt').fetchone() is None,'Physical cost bound violated; dispatch halted')
+            self._require_dispatch_open(db)
             require(accrued + self.liability(db) <= cap, 'Budget exceeded')
             parent = db.execute('SELECT unspent FROM panels WHERE id=?', (panel_id,)).fetchone()
             require(parent is not None and parent[0] >= maximum >= 0, 'Panel must be fully reserved before dispatch')
@@ -263,6 +275,9 @@ class Budget:
             nonmetered_known=record.get('billing_kind') in {'included_plan','local'} and usage.get('input_total') is not None and usage.get('output_total') is not None
             status='resolved' if actual is not None else 'resolved_nonmetered' if nonmetered_known else 'unresolved'
             db.execute('UPDATE attempts SET record=?,status=? WHERE id=?', (body, status, call_id))
+            if (record.get('response_sha256') is not None and record.get('expected_model') is not None
+                    and record.get('returned_model')!=record['expected_model']):
+                db.execute('INSERT OR IGNORE INTO dispatch_halt VALUES(1,?)',(call_id,))
             if actual is not None:
                 charge = money(actual)
                 db.execute('UPDATE budget SET accrued=accrued+?', (charge,))
