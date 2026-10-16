@@ -198,7 +198,7 @@ authorize retuning the frozen fit or reopening the same holdout for selection.
 
 ## Conditional scheduling simulation
 
-[Scheduling-policy simulation](docs/scheduling-simulation.md) documents the separate disjoint-user HLR fits, training-only catalog and replay histories, encounter-keyed randomness, real scheduler/reducer integration, independent fixed-interval pilot and power gate, registered primary and sensitivity commands, paired inference, plots and byte-level trajectory reruns. Scientific runs require their complete saved artifacts; short engineering smoke panels are not day-90 results.
+[Scheduling-policy simulation](docs/scheduling-simulation.md) documents the separate disjoint-user HLR fits, training-only catalog and replay histories, encounter-keyed randomness, real scheduler/reducer integration, independent fixed-interval pilot and power gate, registered primary and sensitivity commands, paired inference, plots and byte-level trajectory reruns. Scientific runs require their complete saved artifacts; short engineering smoke panels are not day-90 results. Learner-level process parallelism accepts `--workers 1` through `--workers 14`, without changing encounter seeds or numerical evidence; each worker uses one numerical-library thread.
 
 ```powershell
 uv run python -m delearn.simulation --help

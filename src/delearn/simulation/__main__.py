@@ -23,6 +23,7 @@ def main():
     panel.add_argument('--interval', type=float, default=3.)
     panel.add_argument('--policies', default='proposed,leitner,fixed')
     panel.add_argument('--run', required=True)
+    panel.add_argument('--workers', type=int, default=1)
     for name in ('pilot', 'run', 'sensitivity'):
         command = sub.add_parser(name)
         command.add_argument('--fit-dir', type=Path, required=True)
@@ -30,12 +31,14 @@ def main():
         if name != 'pilot':
             command.add_argument('--pilot-dir', type=Path, required=True)
         command.add_argument('--run', required=True)
+        command.add_argument('--workers', type=int, default=1)
     rerun = sub.add_parser('rerun')
     rerun.add_argument('--source', type=Path, required=True)
     rerun.add_argument('--fit-dir', type=Path, required=True)
     rerun.add_argument('--catalog-dir', type=Path, required=True)
     rerun.add_argument('--learners', required=True, help='Comma-separated saved learner IDs')
     rerun.add_argument('--run', required=True)
+    rerun.add_argument('--workers', type=int, default=1)
     check = sub.add_parser('verify')
     check.add_argument('--source', type=Path, required=True)
     args = parser.parse_args()
@@ -48,11 +51,11 @@ def main():
         build_catalog(create(args.run, args.operation), args.fit_dir)
     elif args.operation == 'pilot':
         from delearn.simulation.workflow import pilot
-        pilot(create(args.run, args.operation), args.fit_dir, args.catalog_dir)
+        pilot(create(args.run, args.operation), args.fit_dir, args.catalog_dir, workers=args.workers)
     elif args.operation in {'run', 'sensitivity'}:
         from delearn.simulation.workflow import registered
         registered(create(args.run, args.operation), args.fit_dir, args.catalog_dir, args.pilot_dir,
-                   sensitivity=args.operation == 'sensitivity')
+                   sensitivity=args.operation == 'sensitivity', workers=args.workers)
     elif args.operation == 'rerun':
         from delearn.simulation.workflow import compare_rerun
         from delearn.simulation.runner import run_panel
@@ -62,7 +65,7 @@ def main():
         learners = [int(x) for x in args.learners.split(',')]
         path = create(args.run, args.operation)
         run_panel(path, args.fit_dir, args.catalog_dir, source['scenario'], learners,
-                  interval=source['fixed_interval'], policies=source['policies'], days=source['days'], finalize=False)
+                  interval=source['fixed_interval'], policies=source['policies'], days=source['days'], finalize=False, workers=args.workers)
         save_json(path/'reproduction_check.json', compare_rerun(args.source, path, learners))
         finish(path, byte_identical=True, reproduced_learners=learners)
     elif args.operation == 'verify':
@@ -77,7 +80,7 @@ def main():
             parser.error('Engineering panels require positive learners and 1..7 days; use pilot-gated commands for full endpoints')
         run_panel(create(args.run, 'development_panel'), args.fit_dir, args.catalog_dir, scenario,
                   list(range(args.first_learner, args.first_learner+args.learners)), interval=args.interval,
-                  policies=args.policies.split(','), days=args.days)
+                  policies=args.policies.split(','), days=args.days, workers=args.workers)
 
 
 if __name__ == '__main__':

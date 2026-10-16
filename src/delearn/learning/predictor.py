@@ -1,6 +1,7 @@
 """Frozen HLR adapter with explicit app-to-training coordinates and calibration."""
 from __future__ import annotations
 
+import hashlib
 import math
 from collections import OrderedDict
 from pathlib import Path
@@ -84,10 +85,10 @@ class FrozenHLR:
         # Cache by the actual immutable numeric feature vector, not state revision
         # or wall time. Equivalent cloned counterfactual states share a half-life.
         # A bounded cache avoids retaining learner checkpoints or event histories.
-        self._half_lives: OrderedDict[tuple, tuple[float, str]] = OrderedDict()
+        self._half_lives: OrderedDict[tuple, tuple[float, str | None]] = OrderedDict()
         # ModelState is an immutable input to this API. Hold references so object
         # identities cannot be recycled while indexed; bound retained snapshots.
-        self._state_views: OrderedDict[int, tuple[ModelState, dict, dict]] = OrderedDict()
+        self._state_views: OrderedDict[int, tuple[ModelState, dict, dict, dict]] = OrderedDict()
         self.encodings = {e.unit.unit_id: e.model_copy(deep=True) for e in encodings}
         mapping = [e.model_dump(mode='json') for e in sorted(encodings, key=lambda e: e.unit.unit_id)]
         self.feature_schema_sha256 = digest({'names': feature_names, 'mapping': mapping, 'history': 'app_assessed_v1'})
@@ -116,23 +117,57 @@ class FrozenHLR:
         require(state.model_artifact_sha256 == self.artifact_sha256
                 and state.feature_schema_sha256 == self.feature_schema_sha256, 'State uses another predictor artifact')
 
-    def _values(self, state: ModelState, unit_id: str) -> dict[str, float]:
-        self._validate_state(state, unit_id)
-        encoding = self.encodings[unit_id]
+    def _view(self, state: ModelState) -> tuple[dict, dict, dict]:
         identity = id(state)
         with self._cache_lock:
             view = self._state_views.get(identity)
             if view is None:
                 units = {u.unit_id: u for u in state.units}
-                history = {(h.namespace, h.key): (h.successes, h.failures) for h in state.aggregate_history}
-                self._state_views[identity] = (state, units, history)
+                history = {(h.namespace, h.key): h for h in state.aggregate_history}
+                estimates = {}
+                self._state_views[identity] = (state, units, history, estimates)
                 if len(self._state_views) > 8:
                     self._state_views.popitem(last=False)
             else:
                 self._state_views.move_to_end(identity)
-                _, units, history = view
+                _, units, history, estimates = view
+        return units, history, estimates
+
+    def unit_state(self, state: ModelState, unit_id: str):
+        self._validate_state(state, unit_id)
+        return self._view(state)[0].get(unit_id)
+
+    def transition_key(self, state: ModelState, unit_id: str) -> tuple:
+        """Raw complete HLR dependencies; no rounding or clock in the key."""
+        self._validate_state(state, unit_id)
+        units, history, _ = self._view(state)
+        unit = units[unit_id]
+        result = [unit.weighted_successes, unit.weighted_failures]
+        encoding = self.encodings[unit_id]
+        for key in [('lemma', encoding.unit.lemma_id), *(('morph', tag) for tag in encoding.tags)]:
+            row = history.get(key)
+            result.extend((row.successes, row.failures) if row is not None else (0., 0.))
+        return tuple(result)
+
+    def retention(self, h: float, lag_ms: int) -> float:
+        return self.calibration.apply(2 ** (-lag_ms / DAY_MS / h))
+
+    def direct_state(self, state: ModelState, unit_id: str) -> ModelState:
+        self._validate_state(state, unit_id)
+        units, history, _ = self._view(state)
+        encoding = self.encodings[unit_id]
+        dependencies = [('lemma', encoding.unit.lemma_id), *(('morph', tag) for tag in encoding.tags)]
+        return state.model_copy(update={'units': [units[unit_id]],
+            'aggregate_history': [history[k] for k in sorted(dependencies) if k in history],
+            'pending_feedback_answer_ids': []})
+
+    def _values(self, state: ModelState, unit_id: str) -> dict[str, float]:
+        self._validate_state(state, unit_id)
+        encoding = self.encodings[unit_id]
+        units, history, _ = self._view(state)
         unit = units.get(unit_id)
-        ls, lf = history.get(('lemma', encoding.unit.lemma_id), (0., 0.))
+        lemma = history.get(('lemma', encoding.unit.lemma_id))
+        ls, lf = (lemma.successes, lemma.failures) if lemma is not None else (0., 0.)
         values = {'bias': 1., 'unit_success': math.sqrt(1 + (unit.weighted_successes if unit else 0.)),
                   'unit_failure': math.sqrt(1 + (unit.weighted_failures if unit else 0.)),
                   'lemma_success': math.sqrt(1 + ls), 'lemma_failure': math.sqrt(1 + lf)}
@@ -141,7 +176,8 @@ class FrozenHLR:
         if encoding.model_lemma_id is not None:
             values['lemma_indicator|' + encoding.model_lemma_id] = 1.
         for canonical, mapped in encoding.tags.items():
-            s, f = history.get(('morph', canonical), (0., 0.))
+            row = history.get(('morph', canonical))
+            s, f = (row.successes, row.failures) if row is not None else (0., 0.)
             values['morph_history_success|' + mapped] = math.sqrt(1 + s)
             values['morph_history_failure|' + mapped] = math.sqrt(1 + f)
             values['morph_indicator|' + mapped] = 1.
@@ -151,42 +187,74 @@ class FrozenHLR:
         values = self._values(state, unit_id)
         return tuple(values.get(name, 0.) for name in self.names)
 
-    def half_life(self, state: ModelState, unit_id: str) -> tuple[float, str]:
+    def _estimate(self, state: ModelState, unit_id: str) -> tuple[float, tuple]:
+        self._validate_state(state, unit_id)
+        estimates = self._view(state)[2]
+        cached = estimates.get(unit_id)
+        if cached is not None:
+            return cached
         values = self._values(state, unit_id)
         coordinates = tuple(sorted((self._columns[name], value) for name, value in values.items()
                                    if name in self._columns and value != 0.))
         with self._cache_lock:
-            cached = self._half_lives.get(coordinates)
-            if cached is not None:
+            cached_half = self._half_lives.get(coordinates)
+            if cached_half is not None:
                 self._half_lives.move_to_end(coordinates)
-                return cached
-        z = math.fsum(self.coefficients[index] * value for index, value in coordinates)
-        result = (2 ** min(math.log2(H_MAX), max(math.log2(H_MIN), z)),
-                  digest(tuple(values.get(name, 0.) for name in self.names)))
+                h = cached_half[0]
+            else:
+                z = math.fsum(self.coefficients[index] * value for index, value in coordinates)
+                h = 2 ** min(math.log2(H_MAX), max(math.log2(H_MIN), z))
+                self._half_lives[coordinates] = (h, None)
+                if len(self._half_lives) > 16384:
+                    self._half_lives.popitem(last=False)
+        estimates[unit_id] = (h, coordinates)
+        return h, coordinates
+
+    def half_life(self, state: ModelState, unit_id: str) -> tuple[float, str]:
+        h, coordinates = self._estimate(state, unit_id)
+        with self._cache_lock:
+            cached = self._half_lives.get(coordinates)
+            if cached is not None and cached[1] is not None:
+                return h, cached[1]
+        # Hash the exact same canonical dense JSON, without constructing or
+        # visiting its thousands of zero coordinates in Python.
+        pieces, previous = [b'['], -1
+        for index, value in coordinates:
+            pieces.extend((b'0.0,'*(index-previous-1), repr(value).encode('ascii'), b','))
+            previous = index
+        pieces.append(b'0.0,'*(len(self.names)-previous-1))
+        dense = b''.join(pieces)
+        feature_hash = hashlib.sha256(dense[:-1]+b']').hexdigest()
+        result = (h, feature_hash)
         with self._cache_lock:
             self._half_lives[coordinates] = result
             if len(self._half_lives) > 16384:
                 self._half_lives.popitem(last=False)
         return result
 
-    def probability(self, state: ModelState, unit_id: str, at_ms: int) -> float:
+    def validate_query(self, state: ModelState, unit_id: str, at_ms: int):
         self._validate_state(state, unit_id)
         require(type(at_ms) is int and at_ms >= 0, 'Prediction time must be nonnegative integer milliseconds')
-        unit = next((u for u in state.units if u.unit_id == unit_id), None)
+        unit = self.unit_state(state, unit_id)
+        if unit is not None and unit.introduced:
+            require(unit.last_exposure_at_ms is not None and unit.last_exposure_at_ms <= at_ms,
+                    'Impossible future exposure clock')
+        return unit
+
+    def probability(self, state: ModelState, unit_id: str, at_ms: int) -> float:
+        unit = self.validate_query(state, unit_id, at_ms)
         if unit is None or not unit.introduced:
             return 0.
-        require(unit.last_exposure_at_ms is not None and unit.last_exposure_at_ms <= at_ms,
-                'Impossible future exposure clock')
-        h, _ = self.half_life(state, unit_id)
-        return self.calibration.apply(2 ** (-(at_ms - unit.last_exposure_at_ms) / DAY_MS / h))
+        h, _ = self._estimate(state, unit_id)
+        return self.retention(h, at_ms-unit.last_exposure_at_ms)
 
     def due_at_ms(self, state: ModelState, unit_id: str, target: float = .9) -> float:
         self._validate_state(state, unit_id)
         raw_target = self.calibration.inverse(target)
         require(0 < raw_target < 1, 'Calibrated threshold is numerically outside the open interval')
-        unit = next((u for u in state.units if u.unit_id == unit_id), None)
+        unit = self.unit_state(state, unit_id)
         if unit is None or not unit.introduced:
             return math.inf
         require(unit.last_exposure_at_ms is not None, 'Introduced unit has no exposure clock')
-        h, _ = self.half_life(state, unit_id)
+        h, _ = self._estimate(state, unit_id)
         return unit.last_exposure_at_ms - h * math.log2(raw_target) * DAY_MS

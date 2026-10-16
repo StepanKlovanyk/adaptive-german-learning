@@ -2,6 +2,9 @@
 from __future__ import annotations
 
 from collections import defaultdict
+from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, wait
+import multiprocessing
+import os
 from dataclasses import asdict
 import gzip
 import json
@@ -177,15 +180,10 @@ def simulate_policy(*, records, encodings, keys, candidates, predictor, coeffici
     return daily, actions, probes, endpoint, checkpoint
 
 
-def run_panel(path: Path, fit_dir: Path, catalog_dir: Path, scenario: dict, learners: list[int], *,
-              interval: float, policies: list[str] | None = None, days: int = 90, finalize: bool = True):
-    selected_policies = registration()['policies'] if policies is None else policies
-    if (not learners or len(learners) != len(set(learners)) or min(learners) < 0
-            or not selected_policies or len(selected_policies) != len(set(selected_policies))
-            or not set(selected_policies) <= set(registration()['policies']) or interval not in (1., 3., 7., 14.)):
-        raise ValueError('Invalid learner panel, policies or fixed interval')
-    verify(fit_dir)
-    verify(catalog_dir)
+_WORKER_ASSETS = None
+
+
+def _assets(fit_dir: Path, catalog_dir: Path):
     records, encodings, keys, candidates = load_catalog(catalog_dir)
     if len(records) != registration()['catalog_units'] or len({c.unit_id for c in candidates}) != len(records):
         raise ValueError('Registered simulation requires the complete unique frozen catalog')
@@ -194,47 +192,119 @@ def run_panel(path: Path, fit_dir: Path, catalog_dir: Path, scenario: dict, lear
     if true_predictor.names != ('bias', 'unit_success', 'unit_failure'):
         raise ValueError('Wrong hidden feature family')
     pool = defaultdict(list)
-    for row in pl.read_parquet(catalog_dir / 'warm_pool.parquet').iter_rows(named=True):
+    for row in pl.read_parquet(catalog_dir/'warm_pool.parquet').iter_rows(named=True):
         pool[row['lexeme_string']].append(row)
-    endpoints, measurements = [], []
+    return records, encodings, keys, candidates, predictor, true_predictor.coefficients, pool
+
+
+def _initialize_worker(fit_dir: Path, catalog_dir: Path):
+    global _WORKER_ASSETS
+    _WORKER_ASSETS = _assets(fit_dir, catalog_dir)
+
+
+def _worker(task):
+    return _one_learner(task, _WORKER_ASSETS)
+
+
+def _one_learner(task, assets):
+    path, scenario, learner, interval, policies, days = task
+    records, encodings, keys, candidates, predictor, coefficients, pool = assets
+    order, warm, sources = warm_observations(records, pool, scenario['seed'], learner, scenario['cold'])
+    if len({e['unit_id'] for e in warm}) != (0 if scenario['cold'] else registration()['warm_units']):
+        raise ValueError('Warm observation history does not introduce the registered inventory')
+    learner_path = path/'trajectories'/f'learner-{learner:04d}'
+    learner_path.mkdir(parents=True)
+    write_gzip(learner_path/'initial.json.gz', dict(catalog_order=order, warm_events=warm, source_rows=sources))
+    endpoints, measurements, checks = [], [], []
+    for policy in policies:
+        t0 = time.perf_counter()
+        daily, actions, probes, endpoint, checkpoint = simulate_policy(records=records, encodings=encodings, keys=keys,
+            candidates=candidates, predictor=predictor, coefficients=coefficients, order=order, warm=warm,
+            learner_id=learner, scenario=scenario, policy=policy, interval=interval, days=days)
+        peak = endpoint.pop('peak_rss_bytes')
+        measurements.append(dict(learner=learner, policy=policy, elapsed_seconds=time.perf_counter()-t0,
+                                 peak_rss_bytes=peak, actions=endpoint['actions']))
+        pl.DataFrame(daily).write_parquet(learner_path/f'{policy}-daily.parquet')
+        if actions:
+            pl.DataFrame(actions).write_parquet(learner_path/f'{policy}-actions.parquet')
+        else:
+            save_json(learner_path/f'{policy}-no-actions.json', {'actions': 0})
+        pl.DataFrame(probes).write_parquet(learner_path/f'{policy}-probes.parquet')
+        write_gzip(learner_path/f'{policy}-checkpoint.json.gz', checkpoint.model_dump(mode='json'))
+        save_json(learner_path/f'{policy}-endpoint.json', endpoint)
+        checks.append((endpoint['initial_observation_sha256'], endpoint['initial_truth_sha256']))
+        endpoints.append(endpoint)
+        print(f'{scenario["name"]} learner={learner} policy={policy} actions={endpoint["actions"]} retained={endpoint["retained"]:.6f} elapsed={measurements[-1]["elapsed_seconds"]:.3f}s', flush=True)
+    if len(set(checks)) != 1:
+        raise AssertionError('Policies did not receive identical initial states')
+    return endpoints, measurements
+
+
+def _parallel(tasks, workers, fit_dir, catalog_dir, resources):
+    # At most one in-flight learner per worker. No all-cohort event logs or
+    # checkpoints cross process boundaries; workers flush their own evidence.
+    with ProcessPoolExecutor(max_workers=workers, mp_context=multiprocessing.get_context('spawn'),
+                             initializer=_initialize_worker, initargs=(fit_dir, catalog_dir)) as executor:
+        iterator = iter(enumerate(tasks))
+        pending = {executor.submit(_worker, task): index for index, task in [next(iterator) for _ in range(min(workers, len(tasks)))]}
+        try:
+            while pending:
+                done, _ = wait(pending, timeout=.5, return_when=FIRST_COMPLETED)
+                parent = psutil.Process()
+                rss = parent.memory_info().rss
+                for child in parent.children(recursive=True):
+                    try:
+                        rss += child.memory_info().rss
+                    except psutil.NoSuchProcess:
+                        pass
+                resources['sampled_aggregate_peak_rss_bytes'] = max(resources['sampled_aggregate_peak_rss_bytes'], rss)
+                for future in done:
+                    index = pending.pop(future)
+                    yield index, future.result()
+                    next_task = next(iterator, None)
+                    if next_task is not None:
+                        position, task = next_task
+                        pending[executor.submit(_worker, task)] = position
+        finally:
+            for future in pending:
+                future.cancel()
+            executor.shutdown(wait=True, cancel_futures=True)
+
+
+def run_panel(path: Path, fit_dir: Path, catalog_dir: Path, scenario: dict, learners: list[int], *,
+              interval: float, policies: list[str] | None = None, days: int = 90, finalize: bool = True,
+              workers: int = 1):
+    selected_policies = registration()['policies'] if policies is None else policies
+    if (not learners or len(learners) != len(set(learners)) or min(learners) < 0
+            or not selected_policies or len(selected_policies) != len(set(selected_policies))
+            or not set(selected_policies) <= set(registration()['policies']) or interval not in (1., 3., 7., 14.)):
+        raise ValueError('Invalid learner panel, policies or fixed interval')
+    if type(workers) is not int or not 1 <= workers <= 14:
+        raise ValueError('Worker count must be in 1..14')
+    verify(fit_dir)
+    verify(catalog_dir)
+    for variable in ('OMP_NUM_THREADS', 'OPENBLAS_NUM_THREADS', 'MKL_NUM_THREADS', 'POLARS_MAX_THREADS'):
+        os.environ[variable] = '1'
+    assets = _assets(fit_dir, catalog_dir)
+    tasks = [(path, scenario, learner, interval, selected_policies, days) for learner in learners]
     started = time.perf_counter()
-    for learner in learners:
-        order, warm, sources = warm_observations(records, pool, scenario['seed'], learner, scenario['cold'])
-        if len({e['unit_id'] for e in warm}) != (0 if scenario['cold'] else registration()['warm_units']):
-            raise ValueError('Warm observation history does not introduce the registered inventory')
-        learner_path = path / 'trajectories' / f'learner-{learner:04d}'
-        learner_path.mkdir(parents=True)
-        write_gzip(learner_path / 'initial.json.gz', dict(catalog_order=order, warm_events=warm, source_rows=sources))
-        checks = []
-        for policy in selected_policies:
-            t0 = time.perf_counter()
-            daily, actions, probes, endpoint, checkpoint = simulate_policy(records=records, encodings=encodings, keys=keys,
-                candidates=candidates, predictor=predictor, coefficients=true_predictor.coefficients,
-                order=order, warm=warm, learner_id=learner, scenario=scenario, policy=policy,
-                interval=interval, days=days)
-            # Resource measurement never contaminates reproducible numeric trajectories.
-            peak = endpoint.pop('peak_rss_bytes')
-            measurements.append(dict(learner=learner, policy=policy, elapsed_seconds=time.perf_counter()-t0,
-                                     peak_rss_bytes=peak, actions=endpoint['actions']))
-            pl.DataFrame(daily).write_parquet(learner_path / f'{policy}-daily.parquet')
-            if actions:
-                pl.DataFrame(actions).write_parquet(learner_path / f'{policy}-actions.parquet')
-            else:
-                save_json(learner_path / f'{policy}-no-actions.json', {'actions': 0})
-            pl.DataFrame(probes).write_parquet(learner_path / f'{policy}-probes.parquet')
-            write_gzip(learner_path / f'{policy}-checkpoint.json.gz', checkpoint.model_dump(mode='json'))
-            save_json(learner_path / f'{policy}-endpoint.json', endpoint)
-            checks.append((endpoint['initial_observation_sha256'], endpoint['initial_truth_sha256']))
-            endpoints.append(endpoint)
-            print(f'{scenario["name"]} learner={learner} policy={policy} actions={endpoint["actions"]} retained={endpoint["retained"]:.6f} elapsed={measurements[-1]["elapsed_seconds"]:.3f}s', flush=True)
-        if len(set(checks)) != 1:
-            raise AssertionError('Policies did not receive identical initial states')
-        save_json(path / 'progress.json', {'completed_learners': learners.index(learner)+1, 'planned_learners': len(learners)})
+    results = [None]*len(learners)
+    resources = {'sampled_aggregate_peak_rss_bytes': psutil.Process().memory_info().rss}
+    stream = (enumerate(_one_learner(task, assets) for task in tasks) if workers == 1 else
+              _parallel(tasks, min(workers, len(tasks)), fit_dir, catalog_dir, resources))
+    for completed, (index, result) in enumerate(stream, 1):
+        results[index] = result
+        save_json(path/'progress.json', {'completed_learners': completed, 'planned_learners': len(learners)})
+    endpoints = [row for result in results for row in result[0]]
+    measurements = [row for result in results for row in result[1]]
     pl.DataFrame(endpoints).write_parquet(path / 'endpoints.parquet')
     pl.concat([pl.read_parquet(p) for p in sorted((path / 'trajectories').rglob('*-daily.parquet'))]).write_parquet(path / 'trajectories.parquet')
     elapsed = time.perf_counter()-started
     save_json(path / 'benchmark.json', {'elapsed_seconds': elapsed, 'completed_actions': sum(r['actions'] for r in measurements),
               'actions_per_second': sum(r['actions'] for r in measurements)/elapsed, 'per_trajectory': measurements,
+              'workers': workers, 'summed_trajectory_seconds': sum(r['elapsed_seconds'] for r in measurements),
+              'sampled_aggregate_peak_rss_bytes': max(resources['sampled_aggregate_peak_rss_bytes'], psutil.Process().memory_info().rss),
+              'aggregate_memory_sampling_seconds': .5 if workers > 1 else None,
               'peak_rss_bytes': max((r['peak_rss_bytes'] for r in measurements), default=0),
               'warmup_excluded_from_action_count_but_included_in_wall_seconds': True})
     save_json(path / 'resolved.json', dict(scenario=scenario, learners=learners, days=days, fixed_interval=interval,

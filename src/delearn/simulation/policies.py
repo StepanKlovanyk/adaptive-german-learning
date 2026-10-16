@@ -26,6 +26,9 @@ class ObservationPredictor:
     def half_life(self, state, unit):
         return self.base.half_life(state, unit)
 
+    def validate_query(self, state, unit, at_ms):
+        return self.base.validate_query(state, unit, at_ms)
+
     def probability(self, state, unit, at_ms):
         return self.base.probability(state, unit, at_ms)
 

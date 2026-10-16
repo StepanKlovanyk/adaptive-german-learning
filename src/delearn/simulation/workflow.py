@@ -11,7 +11,7 @@ from delearn.simulation.inference import power_report, secondary_probes, select_
 from delearn.simulation.runner import run_panel
 
 
-def pilot(path: Path, fit_dir: Path, catalog_dir: Path):
+def pilot(path: Path, fit_dir: Path, catalog_dir: Path, *, workers: int = 1):
     protocol = registration()
     for dependency in (fit_dir, catalog_dir):
         verify(dependency)
@@ -24,7 +24,7 @@ def pilot(path: Path, fit_dir: Path, catalog_dir: Path):
         child.mkdir()
         # Child panels are authenticated by the enclosing immutable pilot run.
         endpoints = run_panel(child, fit_dir, catalog_dir, scenario, learners,
-                              interval=float(interval), policies=['fixed'], finalize=False)
+                              interval=float(interval), policies=['fixed'], finalize=False, workers=workers)
         endpoint_by_interval[float(interval)] = pl.DataFrame(endpoints).sort('learner')
         candidates.append(dict(interval_days=float(interval), mean_retained=float(endpoint_by_interval[float(interval)]['retained'].mean())))
     chosen = select_interval({c['interval_days']: c['mean_retained'] for c in candidates})
@@ -34,7 +34,7 @@ def pilot(path: Path, fit_dir: Path, catalog_dir: Path):
     controls = path / 'comparators'
     controls.mkdir()
     endpoints = run_panel(controls, fit_dir, catalog_dir, scenario, learners,
-                          interval=chosen, policies=['proposed', 'leitner'], finalize=False)
+                          interval=chosen, policies=['proposed', 'leitner'], finalize=False, workers=workers)
     frame = pl.DataFrame(endpoints)
     proposed = frame.filter(pl.col('policy') == 'proposed').sort('learner')['retained'].to_numpy()
     leitner = frame.filter(pl.col('policy') == 'leitner').sort('learner')['retained'].to_numpy()
@@ -46,7 +46,7 @@ def pilot(path: Path, fit_dir: Path, catalog_dir: Path):
     finish(path, pilot_choice_sha256=sha256(path/'pilot_choice.json'), power_report_sha256=sha256(path/'power_report.json'))
 
 
-def registered(path: Path, fit_dir: Path, catalog_dir: Path, pilot_dir: Path, *, sensitivity: bool):
+def registered(path: Path, fit_dir: Path, catalog_dir: Path, pilot_dir: Path, *, sensitivity: bool, workers: int = 1):
     verify(pilot_dir)
     for dependency in (fit_dir, catalog_dir, pilot_dir):
         verify(dependency)
@@ -73,7 +73,7 @@ def registered(path: Path, fit_dir: Path, catalog_dir: Path, pilot_dir: Path, *,
         child = path/scenario['name']
         child.mkdir()
         endpoints = run_panel(child, fit_dir, catalog_dir, scenario, list(range(n)),
-                              interval=pilot_choice['chosen_interval_days'], finalize=False)
+                              interval=pilot_choice['chosen_interval_days'], finalize=False, workers=workers)
         summarize(child, pl.DataFrame(endpoints))
         secondary_probes(child)
         from delearn.simulation.plots import figures

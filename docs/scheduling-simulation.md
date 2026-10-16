@@ -26,10 +26,10 @@ uv run python -m delearn.simulation catalog --fit-dir runs/simulation-fit --run 
 uv run python -m delearn.simulation panel --fit-dir runs/simulation-fit --catalog-dir runs/simulation-catalog --learners 20 --days 3 --run simulation-smoke
 uv run python -m delearn.simulation verify --source runs/simulation-smoke
 # Complete independent 50-learner, 90-day pilot, all four intervals and both comparators.
-uv run python -m delearn.simulation pilot --fit-dir runs/simulation-fit --catalog-dir runs/simulation-catalog --run simulation-pilot
+uv run python -m delearn.simulation pilot --fit-dir runs/simulation-fit --catalog-dir runs/simulation-catalog --workers 14 --run simulation-pilot
 # These refuse to run without the completed pilot and paired power report.
-uv run python -m delearn.simulation run --fit-dir runs/simulation-fit --catalog-dir runs/simulation-catalog --pilot-dir runs/simulation-pilot --run simulation-primary
-uv run python -m delearn.simulation sensitivity --fit-dir runs/simulation-fit --catalog-dir runs/simulation-catalog --pilot-dir runs/simulation-pilot --run simulation-sensitivity
+uv run python -m delearn.simulation run --fit-dir runs/simulation-fit --catalog-dir runs/simulation-catalog --pilot-dir runs/simulation-pilot --workers 14 --run simulation-primary
+uv run python -m delearn.simulation sensitivity --fit-dir runs/simulation-fit --catalog-dir runs/simulation-catalog --pilot-dir runs/simulation-pilot --workers 14 --run simulation-sensitivity
 uv run python -m delearn.simulation verify --source runs/simulation-primary
 uv run python -m delearn.simulation verify --source runs/simulation-sensitivity
 uv run python -m delearn.simulation rerun --source runs/simulation-primary/primary_nested_family --fit-dir runs/simulation-fit --catalog-dir runs/simulation-catalog --learners 0,1 --run simulation-replay-two
@@ -114,17 +114,28 @@ at action end. New units fail before their first teaching feedback. True counts
 update separately and exposure resets on feedback.
 
 A direct-only forecast projects a cloned checkpoint onto the tested unit and its
-complete feature dependencies, retains the immutable prefix and skill states,
-and invokes both ordinary reducer branches. It omits unrelated units and past
-delivery indexes that cannot affect that unit's probability. Full spillover
-forecasts retain the full state. Tests compare this projection to full-state
-branch enumeration. The predictor caches bounded numeric feature-vector
-half-lives/hashes and at most eight indexed immutable ModelState snapshots, never
-hidden learner state or time-dependent recall. Inputs must not be mutated in place;
-state changes produce new snapshots. Cache access is synchronized for concurrent
-readers. Incremental reduction reuses immutable unchanged scalar records and strictly
-validates replacements; it does not revalidate the entire past delivery index on
-every append. Tests compare resulting checkpoints to fresh strict validation.
+complete feature dependencies. Committed events and both forecast branches invoke
+the same pure `Reducer.apply_knowledge` projection/feedback kernel. Journal hashes,
+answer delivery indexes and cursor authentication remain in `advance`; ephemeral
+forecasts reuse ordinary authorized binary projection templates rather than
+constructing throwaway authenticated journals. Only derived half-life/hash cache
+materialization is deferred in a transient forecast, never count/skill/clock
+updates. Full spillover forecasts retain the full catalog. Tests compare to full
+ordinary authenticated event-branch enumeration, including MC, shared lemmas,
+calibration, repeated calls and changed clocks/costs.
+
+Direct forecasts memoize the two resulting half-lives by candidate and complete
+raw unit/lemma/morphology count dependencies (not rounded probabilities). Exposure
+age and the fixed horizon are evaluated afresh by the ordinary retention function.
+The 8,192-entry bound is independent of trajectory length. Predictor caches are
+bounded to 16,384 numeric vectors and eight immutable state indexes; dense feature
+hashes are computed lazily using exactly the canonical dense JSON bytes, without
+Python loops over zero coordinates. No hidden learner state or time-dependent
+recall is cached. Inputs must not be mutated in place. Cache access is synchronized.
+Incremental reduction reuses immutable unchanged leaves; exact inverse dependency
+indexes invalidate shared-feature siblings. Session/feasible records reuse validated
+immutable leaves and check newly derived scalars instead of revalidating entire
+histories. Fresh strict-validation and trajectory-byte comparisons cover these paths.
 
 Baseline due tables are reconstructed from ordered feedback. Leitner boxes are
 0..5 with intervals 1/2/4/8/16/32 days; first failure stays at zero, success moves
@@ -168,8 +179,14 @@ Each learner is flushed separately to Parquet and deterministic gzip JSON. Saved
 records include catalog order, explicit warm observations/source rows, integer
 encounter ordinals, channels, costs, complete decisions, action clocks, daily
 allocation ledgers, probes, endpoint and full final checkpoint. No all-learner
-state is retained in memory. Resource timings are separate from deterministic
-numerical evidence. `rerun` checks every per-learner evidence byte, not just an
+state is retained in memory. `--workers` accepts 1..14; independent spawned workers
+load frozen inputs once, each execute one learner at a time and flush only their
+own learner directory. At most one task per worker is in flight. The parent
+receives only endpoints/resource summaries and assembles them in the original
+learner order, independent of completion order. Every random channel is keyed by
+learner identity, never process/worker identity. Each numeric library uses one
+thread. Aggregate parent/child RSS is sampled separately from numerical evidence.
+Resource timings are separate from deterministic numerical evidence. `rerun` checks every per-learner evidence byte, not just an
 aggregate mean, excluding resource timings only.
 
 Results use 5,000 shared paired learner resamples. Both mean and median paired

@@ -1,6 +1,7 @@
 """Versioned domain contracts; linguistic licensing remains a resource-bound check."""
 from __future__ import annotations
-from typing import Annotated, Literal, get_args
+from functools import lru_cache
+from typing import Annotated, Literal, get_args, get_origin
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 import unicodedata
 
@@ -40,13 +41,22 @@ def unique(values: list, label: str) -> None:
     require(len(values) == len(set(values)), f'Duplicate {label}')
 
 
+@lru_cache(maxsize=256)
+def _possibly_list_fields(model: type) -> tuple[str, ...]:
+    # Strict scalar/Literal fields cannot contain lists. Retain every other
+    # annotation conservatively, including unions and unconstrained values.
+    return tuple(name for name, field in model.model_fields.items()
+                 if field.annotation not in (str, int, float, bool, type(None))
+                 and get_origin(field.annotation) is not Literal)
+
+
 class Strict(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
     @model_validator(mode='after')
     def canonical_sets(self):
         # Ordered lists (choices, atoms, stages, spans) deliberately retain order.
-        for name in type(self).model_fields:
+        for name in _possibly_list_fields(type(self)):
             value = getattr(self, name)
             if isinstance(value, list) and value and all(isinstance(v, str) for v in value) and name not in {'attribution', 'command', 'urls', 'sha256s'}:
                 object.__setattr__(self, name, sorted(set(value)))
