@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
+import tempfile
 from pathlib import Path
 import polars as pl
 import numpy as np
@@ -118,9 +120,24 @@ class Artifacts:
         save_json(self.path/'artifact_index.json', {'files':files, 'not_applicable':{p:'Not produced by this experiment/mode; see audit limitations' for p in sorted(relevant-set(files))}})
 
 
+def publish_json(path, value):
+    """Publish a small final marker/freeze only after its bytes are durable."""
+    descriptor,temporary=tempfile.mkstemp(prefix='.'+path.name+'-',dir=path.parent)
+    try:
+        with os.fdopen(descriptor,'wb') as stream:
+            stream.write(canonical(value)+b'\n'); stream.flush(); os.fsync(stream.fileno())
+        os.replace(temporary,path)
+    finally:
+        if os.path.exists(temporary): os.unlink(temporary)
+
+
 def verify_artifacts(path):
     index = json.loads((path/'artifact_index.json').read_text(encoding='utf8'))
-    require({p.relative_to(path).as_posix() for p in path.rglob('*') if p.is_file()} - {'artifact_index.json'} == set(index['files']), 'Artifact inventory changed')
+    require({p.relative_to(path).as_posix() for p in path.rglob('*') if p.is_file()} - {'artifact_index.json','completion.json'} == set(index['files']), 'Artifact inventory changed')
+    if (path/'completion.json').exists():
+        marker=json.loads((path/'completion.json').read_text(encoding='utf8'))
+        require(marker=={'artifact_index_sha256':sha256(path/'artifact_index.json'),
+                        'attempted_panel_sha256':sha256(path/'attempted_panel.json') if (path/'attempted_panel.json').exists() else None},'Final completion marker differs')
     for name, row in index['files'].items():
         p = path/name
         require(p.resolve().is_relative_to(path.resolve()), 'Artifact traversal')

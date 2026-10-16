@@ -11,9 +11,9 @@ from delearn.generation.checks import SpacyAnalyzer, LanguageToolCheck, RulePoli
 from delearn.generation.llm import Route
 from delearn.repro import sha256, digest, save_json
 from .adapters import Resources, SpacyBaseline, import_cells
-from .io import read_inputs, Artifacts, check_gold_path, verify_artifacts
+from .io import read_inputs, Artifacts, check_gold_path, verify_artifacts, publish_json
 from .panels import choose_panel, verify_panel
-from .transport import Budget, EvaluationClient, FixtureTransport, tree_commitment, projection, prompt
+from .transport import Budget, EvaluationClient, FixtureTransport, tree_commitment, projection, prompt, failure_name
 from .runner import PROTOCOL, e2_predictions, summarize_e2, e3_stages, summarize_e3
 
 
@@ -34,11 +34,19 @@ def register(sub):
         run.add_argument('--languagetool-fixtures',type=Path)
         run.add_argument('--budget-db',type=Path)
         if name=='e3': run.add_argument('--languagetool-live',action='store_true',help='Explicit local server use, including with fixture LLM responses')
+        batch=commands.add_parser('batch',help='One frozen multi-cohort command with ledger-only technical resume')
+        batch.add_argument('--plan',type=Path,required=True)
+        batch.add_argument('--out',type=Path,required=True)
+        batch.add_argument('--resume',action='store_true')
+        batch.add_argument('--estimate-only',action='store_true')
         for action in ('verify','recompute','figures'):
             command=commands.add_parser(action); command.add_argument('--out',type=Path,required=True)
     commands=sub.add_parser('evaluation').add_subparsers(dest='operation',required=True)
     for action in ('figures','audit-calls'):
         command=commands.add_parser(action); command.add_argument('--out',type=Path,required=True)
+    anchor=commands.add_parser('ledger-anchor',help='Bind a frozen batch to existing physical-attempt history')
+    anchor.add_argument('--budget-db',type=Path,required=True)
+    anchor.add_argument('--out',type=Path,required=True)
     lt=commands.add_parser('languagetool-development')
     for name in ('data','resources','policy','gold','out'):
         lt.add_argument('--'+name,type=Path,required=True)
@@ -106,9 +114,36 @@ def authorize(data,split,approval_path):
     return True
 
 
+def execution_plan(args, items, source, cfg, route, panel, inventory, commit):
+    allowed=set(panel['example_ids']) if panel else None
+    ids=[i.example_id for i in items if args.command=='e3' or allowed is None or i.example_id in allowed]
+    repeats=panel['repeat_ids'] if panel else []
+    component='judge' if args.command=='e3' else 'diagnosis_baseline'
+    modes=('normal','shadow') if args.command=='e3' else ('diagnosis',)
+    slots=[{'example_id':i,'component':component,'replicate':0,'evaluation_mode':m} for i in ids for m in modes]
+    slots.extend({'example_id':i,'component':component,'replicate':r,'evaluation_mode':'diagnosis'} for r in (1,2) for i in repeats)
+    amount=tree_commitment(route,len(slots),live=args.mode=='live')
+    return {'experiment':args.command,'ids':ids,'route':route.model_dump(mode='json'),'requests':len(slots),'maximum_physical_attempts':6*len(slots),
+            'prompt_hashes':{i.example_id:digest(prompt(component,i)[0]) for i in items if i.example_id in set(ids)},
+            'repeat_ids':repeats,'logical_slots':slots,'commitment_micro_usd':amount,
+            'per_logical_commitment_micro_usd':tree_commitment(route,1,live=args.mode=='live'),
+            'source':source,'resources_sha256':sha256(args.resources),'gold_sha256':sha256(args.gold) if args.gold else None,
+            'approval_sha256':sha256(args.approval) if args.approval else None,
+            'configuration_sha256':digest(cfg),'protocol_sha256':digest(PROTOCOL),'source_inventory_sha256':digest(inventory),
+            'code_commit':commit,'transport_source':args.mode}
+
+
 def execute(args):
+    if args.command in {'e2','e3'} and args.operation=='batch':
+        from .batch import run
+        return run(args)
     if args.command=='evaluation':
-        if args.operation=='languagetool-development':
+        if args.operation=='ledger-anchor':
+            from .batch import make_ledger_anchor
+            require(args.budget_db.is_file() and args.budget_db.stat().st_size>0,'Existing shared ledger required')
+            require(not args.out.exists(),'Frozen ledger anchor cannot be overwritten')
+            save_json(args.out,make_ledger_anchor(Budget(args.budget_db,'40')))
+        elif args.operation=='languagetool-development':
             from .languagetool_development import run
             run(args.data,args.resources,args.policy,args.gold,args.out,base_url=args.url,from_run=args.from_run)
         elif args.operation=='figures':
@@ -186,33 +221,33 @@ def execute(args):
         # Freeze prompt bytes, tariff, repeat subset and route snapshots before calls.
         require(bool(route.capability_snapshot),'Live route requires frozen endpoint capabilities')
         require(cfg.get('endpoint_retries_disabled') is True,'Endpoint physical retries must be disabled')
+    if args.command=='e3':
+        require((args.languagetool_fixtures is not None)!=bool(args.languagetool_live),'Choose exactly one explicit LanguageTool source')
     if args.command=='e3' and panel: items=[i for i in items if i.example_id in allowed]
     resolved={'mode':args.mode,'split':args.split,'draws':5000,'seed':424242,
               'resources_sha256':sha256(args.resources),'configuration':cfg,
               'panel_sha256':panel['panel_sha256'] if panel else None,
-              'gold_sha256':sha256(args.gold) if args.gold else None}
+              'gold_sha256':sha256(args.gold) if args.gold else None,
+              'accepted_split_authorization':allow_test,'approval_sha256':sha256(args.approval) if args.approval else None}
     artifacts=Artifacts(args.out,args.command,source,resolved,PROTOCOL)
     client=budget=None
+    panel_id=getattr(args,'ledger_panel_id',args.out.name)
     if args.mode!='off':
         require(route is not None,'Route configuration required')
         require(args.mode!='fixtures' or args.fixture_dir is not None,'Exact transport fixtures required')
         budget=Budget(args.budget_db or args.out/'budget.sqlite',cfg.get('cap_usd','40.00'))
-        ids=[i.example_id for i in items if args.command=='e3' or allowed is None or i.example_id in allowed]
-        requests=len(ids)*(2 if args.command=='e3' else 1) + (2*len(panel['repeat_ids']) if panel else 0)
-        commitment=tree_commitment(route,requests,live=args.mode=='live')
-        frozen={'ids':ids,'route':route.model_dump(mode='json'),'requests':requests,'maximum_physical_attempts':6*requests,
-                'prompt_hashes':{i.example_id:digest(prompt('judge' if args.command=='e3' else 'diagnosis_baseline',i)[0]) for i in items if i.example_id in set(ids)},
-                'repeat_ids':panel['repeat_ids'] if panel else [],'commitment_micro_usd':commitment}
+        frozen=execution_plan(args,items,source,cfg,route,panel,artifacts.inventory,artifacts.commit)
+        ids=frozen['ids']; commitment=frozen['commitment_micro_usd']
         save_json(args.out/'attempted_panel.json',frozen)
-        funded=budget.reserve_panel(args.out.name,frozen,commitment)
+        funded=budget.verify_reserved(panel_id,frozen) if getattr(args,'pre_funded',False) else budget.reserve_panel(panel_id,frozen,commitment)
         if not funded:
             save_json(args.out/'terminal_results.json',[{'example_id':i,'terminal_error':'full_attempt_tree_exceeds_remaining_cap'} for i in ids])
             artifacts.finish({}, {'blocked':'full_attempt_tree_exceeds_remaining_cap','incomplete_ids':ids},status='blocked')
             raise RuntimeError('Full panel reservation failed; no dispatch occurred')
         try:
-            client=EvaluationClient(budget,args.out.name,live=args.mode=='live',transport=FixtureTransport(args.fixture_dir) if args.mode=='fixtures' else None)
+            client=EvaluationClient(budget,panel_id,live=args.mode=='live',journal=args.mode=='live' or getattr(args,'journal',False),transport=FixtureTransport(args.fixture_dir) if args.mode=='fixtures' else None)
         except Exception as exc:
-            budget.close_panel(args.out.name)
+            budget.close_panel(panel_id)
             save_json(args.out/'terminal_results.json',[{'example_id':i,'terminal_error':'transport_configuration_'+type(exc).__name__} for i in ids])
             artifacts.finish({}, {'blocked':'transport_configuration_'+type(exc).__name__, 'incomplete_ids':ids},status='blocked')
             raise
@@ -228,10 +263,10 @@ def execute(args):
                         try:
                             result,call_id=client.complete(by_id[example_id],'diagnosis_baseline',route,replicate)
                             repeats.append({'example_id':example_id,'replicate':replicate,'call_id':call_id,'result':result.model_dump(mode='json')})
-                        except Exception as exc: repeats.append({'example_id':example_id,'replicate':replicate,'terminal_error':type(exc).__name__})
+                        except Exception as exc: repeats.append({'example_id':example_id,'replicate':replicate,'terminal_error':failure_name(exc)})
             save_json(args.out/'repeats.json',repeats)
-            if budget: budget.close_panel(args.out.name)
-            summarize_e2(artifacts,items,predictions,raw,gold_path=args.gold,budget_report=budget.report(args.out.name) if budget else None,panel_hash=panel['panel_sha256'] if panel else None,
+            if budget: budget.close_panel(panel_id)
+            summarize_e2(artifacts,items,predictions,raw,gold_path=args.gold,budget_report=budget.report(panel_id) if budget else None,panel_hash=panel['panel_sha256'] if panel else None,
                          llm_attempted_ids=[i.example_id for i in items if allowed is None or i.example_id in allowed])
         else:
             require(client is not None,'Content-validation evaluation needs explicit fixture/live judge mode')
@@ -255,20 +290,23 @@ def execute(args):
                         try:
                             result,call_id=client.complete(by_id[example_id],'judge',route,replicate)
                             repeats.append({'example_id':example_id,'replicate':replicate,'call_id':call_id,'result':result.model_dump(mode='json')})
-                        except Exception as exc: repeats.append({'example_id':example_id,'replicate':replicate,'terminal_error':type(exc).__name__})
+                        except Exception as exc: repeats.append({'example_id':example_id,'replicate':replicate,'terminal_error':failure_name(exc)})
             save_json(args.out/'repeats.json',repeats)
-            budget.close_panel(args.out.name)
-            summarize_e3(artifacts,items,stages,gold_path=args.gold,budget_report=budget.report(args.out.name))
+            budget.close_panel(panel_id)
+            summarize_e3(artifacts,items,stages,gold_path=args.gold,budget_report=budget.report(panel_id))
         if client: save_json(args.out/'raw_responses.json',client.raw)
         # Include final raw outputs in the immutable index without changing metrics.
         index=load(args.out/'artifact_index.json')
         for p in args.out.iterdir():
             if p.is_file() and p.name!='artifact_index.json': index['files'][p.name]={'sha256':sha256(p),'bytes':p.stat().st_size}
         save_json(args.out/'artifact_index.json',index)
+        # Publication is complete only after raw responses and the final index.
+        publish_json(args.out/'completion.json',{'artifact_index_sha256':sha256(args.out/'artifact_index.json'),
+            'attempted_panel_sha256':sha256(args.out/'attempted_panel.json') if (args.out/'attempted_panel.json').exists() else None})
     except BaseException as exc:
         if budget:
-            budget.close_panel(args.out.name)
-            records=budget.report(args.out.name)['records']
+            budget.close_panel(panel_id)
+            records=budget.report(panel_id)['records']
             if records: artifacts.rows('llm_calls.parquet',records)
         if client: save_json(args.out/'raw_responses.json',client.raw)
         save_json(args.out/'terminal_results.json',[{'example_id':i.example_id,'terminal_error':'interrupted_or_unfinished_'+type(exc).__name__} for i in items])
@@ -276,7 +314,7 @@ def execute(args):
                              'comparison':'incomplete_not_completed_case_ranking'},status='blocked')
         raise
     finally:
-        if budget: budget.close_panel(args.out.name)
+        if budget: budget.close_panel(panel_id)
 
 
 def main():

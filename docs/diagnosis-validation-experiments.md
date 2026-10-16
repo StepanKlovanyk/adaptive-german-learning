@@ -56,6 +56,18 @@ multi-valued features remain unknown. Verb enumeration stays **partial**. Only
 the finite, authored definite-article table has an enumeration certificate.
 Consequently many ordinary verb negatives legitimately abstain.
 
+The separated-head projection revision keeps the **full lexical lemma**. It can
+project an explicit finite source cell such as a head plus particle, including a
+recognized Flexion subject wrapper, only when blind task facts identify that
+particle and its base relation. The cell is marked separable and remains partial;
+its original source line/form index is retained. Key preparation verifies the
+supplied `svp` fact, the exact particle span outside the gap, the corresponding
+unchanged candidate span, and the full-lemma/base relation. It passes that particle
+to the existing analyzer guard. No head is invented by stripping a lexical prefix,
+no base-paradigm forms are borrowed into a compound paradigm, and analytical or
+nonfinite phrases do not become finite head cells. Unsupported complete joint
+answer tuples remain preparation failures, even when one answer has support.
+
 The adapter derives *all applicable* expected comparisons from blind task facts,
 not a supplied failing-skill label. A perfect auxiliary can have both auxiliary
 selection and finite agreement comparisons. Article number is a fixed
@@ -211,6 +223,73 @@ including prior pilot accrual against the same total cap. Counts are projections
 until authorized test selection; this command does not select or read tests.
 Without pilot arguments, the command emits a clearly illustrative token model.
 Measured means never replace maximum-token/tree reservations.
+
+## Frozen multi-cohort commands and technical recovery
+
+A single `e2 batch` command covers the frozen diagnosis cohorts, and a single
+`e3 batch` command covers the validation cohorts. Both use the same **existing**
+USD 40 ledger, including previous attempts and unresolved liabilities; a live
+batch refuses a missing, empty, or differently capped ledger. No invocation
+implicitly creates a fresh live spending allowance.
+
+First export an anchor of the verified existing history (this makes no model
+calls). Keep it unchanged in the later batch specifications:
+
+```bash
+uv run dlab evaluation ledger-anchor --budget-db runs/evaluation-pilot/evaluation-budget.sqlite --out runs/prior-evaluation-spend.json
+uv run dlab e2 batch --plan runs/diagnosis-batch.json --out runs/diagnosis-test --estimate-only
+uv run dlab e3 batch --plan runs/validation-batch.json --out runs/validation-test --estimate-only
+# Only after accepted data, development freeze, explicit authorization and pricing:
+uv run dlab e2 batch --plan runs/diagnosis-batch.json --out runs/diagnosis-test
+uv run dlab e3 batch --plan runs/validation-batch.json --out runs/validation-test
+```
+
+Each batch JSON has `mode` (`live` or exact `fixtures`), `split`, a shared frozen
+`config` path, `budget_db`, a `ledger_anchor` object copied from the anchor export,
+and `datasets`. Each dataset object has unique `name`, `data`, `resources`,
+`gold`, `approval`, and `panel` paths. Fixture operation additionally supplies
+`fixture_dir` and, for E3, `languagetool_fixtures`. Live E3 instead requires an
+explicit `languagetool_url` and the complete frozen policy in its configuration.
+No credentials belong in these files. Exported split gold stays separate from
+construction code and is opened for scoring only after blind rows are saved.
+
+Before the first call, both cohorts' approvals, sealed inputs, resources, panels,
+route, source/configuration fingerprints and previous ledger history are checked.
+The command prints the full-tree estimate with prior spend and liability, then
+atomically reserves **both cohorts**. An unfundable combination fails before
+transport; it does not select a cheaper sample. The route still requires enforced
+physical token bounds and one endpoint attempt. Its six-attempt application
+retry/repair tree is unchanged. Real accrued usage is never clamped to a
+reservation; an observed physical-bound violation is recorded and durably halts
+later allocation.
+
+An OS owner lock protects publication and recovery. Stable live panel identities
+bind experiment, sealed cohort and split, not output paths or model settings.
+Prompt/schema/route/input/configuration/source fingerprints are immutable
+attributes: changing them cannot create a new paid cache miss. The ledger saves
+raw responses and parsed outputs with physical accounting, terminal logical
+outcomes, E2 prediction rows and E3 local-stage results, including technical
+failures and original timing. A final atomic completion marker binds the last
+artifact index; an earlier metrics file is not a completion signal.
+
+If a genuine technical interruption occurs, the **same command and directory**
+may use explicit `--resume`. Completed cohorts are verified and skipped;
+incomplete artifact directories are archived. Completed or terminal logical
+requests replay from the ledger without HTTP dispatch; local LanguageTool/check
+results replay too. Only never-claimed logical work is funded again, while all
+uncertain physical liabilities remain reserved. An interrupted claim whose
+response was not durably recovered becomes an explicit failure, never a repeated
+request. This is conservative at-most-once logical recovery, not a guarantee that
+a provider answer cannot be lost. A recovered answer lacking its final timing
+checkpoint uses the saved physical-attempt sum and is explicitly marked; it must
+not be presented as newly measured pipeline latency.
+
+A new directory, edited frozen settings, or a completed run is **not** permission
+to rerun for better results. Repeats stay in their separate artifact, never replace
+primary predictions, and their costs remain in the full attempt ledger even when
+normal/shadow-only cost tables exclude them. Subset LLM predictions are explicitly
+retained in scored rows; independent arithmetic compares them on their actual
+common panel, not an artificially padded full population.
 
 ## Metrics and uncertainty
 

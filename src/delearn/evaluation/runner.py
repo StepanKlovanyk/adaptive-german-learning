@@ -14,6 +14,7 @@ from .adapters import prepare, dictionary_prediction, copy_heuristic
 from .records import Prediction, Stage, terminal, retain_attempted
 from .io import read_gold
 from .metrics import diagnosis_metrics, diagnosis_bootstrap, stage_metrics, acceptance_bootstrap, precision_gate
+from .transport import failure_name
 
 STAGES = ('preflight','analyzer','languagetool','judge')
 PROTOCOL = {'version':'diagnosis-validation-v2', 'bootstrap_draws':5000, 'bootstrap_seed':424242,
@@ -35,7 +36,15 @@ def e2_predictions(items, resources, spacy_baseline, *, client=None, route=None,
     output={m:[] for m in methods}; raw=[]
     for item in items:
         for method in methods:
-            started=time.perf_counter_ns()
+            if method=='llm' and allowed_llm_ids is not None and item.example_id not in allowed_llm_ids: continue
+            checkpoint='prediction:'+method+':'+item.example_id
+            journal=getattr(client,'journal',False)
+            cached=client.budget.checkpoint(client.panel_id,checkpoint) if journal else None
+            if cached is not None:
+                output[method].append(Prediction.model_validate(cached['prediction']))
+                if cached['raw'] is not None: raw.append(cached['raw'])
+                continue
+            started=time.perf_counter_ns(); body=None; observed=None
             try:
                 if method=='dictionary': p,body=dictionary_prediction(item,resources)
                 elif method=='spacy': p,body=spacy_baseline(item)
@@ -49,10 +58,15 @@ def e2_predictions(items, resources, spacy_baseline, *, client=None, route=None,
                     p=Prediction(example_id=item.example_id,method=method,outcome=result.outcome,labels=result.violated_skills,
                                  call_id=call,actual_model=route.actual_model,raw_output_ref=call)
                     body=result.model_dump(mode='json')
-                output[method].append(p.model_copy(update={'latency_ms':(time.perf_counter_ns()-started)/1e6}))
-                raw.append({'example_id':item.example_id,'method':method,'payload':body})
+                recovered=getattr(client,'recovered_latency_ms',None) if method=='llm' else None
+                output[method].append(p.model_copy(update={'latency_ms':recovered if recovered is not None else (time.perf_counter_ns()-started)/1e6}))
+                observed={'example_id':item.example_id,'method':method,'payload':body}
+                if recovered is not None: observed['latency_source']='sum_saved_physical_attempts_after_interrupted_row_write'
+                raw.append(observed)
             except Exception as exc:
-                output[method].append(terminal(item.example_id,method,type(exc).__name__))
+                output[method].append(terminal(item.example_id,method,failure_name(exc)))
+            if journal:
+                client.budget.checkpoint(client.panel_id,checkpoint,{'prediction':output[method][-1].model_dump(mode='json'),'raw':observed})
     for method in methods:
         attempted=[i for i in ids if method!='llm' or allowed_llm_ids is None or i in allowed_llm_ids]
         output[method]=retain_attempted(attempted,output[method],method)
@@ -121,9 +135,16 @@ def summarize_e2(artifacts, items, by_method, raw, *, gold_path=None, draws=5000
             row['difference']=(a[name] if name=='macro_f1' else a[name]['value'])-(b[name] if name=='macro_f1' else b[name]['value'])
             paired.append(row)
         metrics[panel_name]=panel
-    # LLM rows are retained in a separately scored panel artifact too.
+    # Preserve blind LLM rows even when it ran only the frozen common subset.
+    # This changes saved-row completeness, not any panel metric or denominator.
+    written={(r['example_id'],r['method']) for r in scored}; by_gold={g.example_id:g for g in gold}
+    for method,rows in by_method.items():
+        for prediction in rows:
+            if (prediction.example_id,method) not in written:
+                scored.append({'example_id':prediction.example_id,'method':method,'gold':by_gold[prediction.example_id].model_dump(mode='json'),
+                               'prediction':prediction.model_dump(mode='json')})
     artifacts.rows('scored.parquet',scored)
-    metrics['family_status']={'confirmatory_claim':'not_made','reason':'development_or_unaccepted_test_panel',
+    metrics['family_status']={'confirmatory_claim':'not_made','reason':'registered_estimates_only_no_positive_claim' if getattr(artifacts,'resolved',{}).get('accepted_split_authorization') else 'development_or_unaccepted_test_panel',
                               'registered_contrasts':PROTOCOL['diagnosis_family'], 'llm_comparison':'not_run' if not by_method.get('llm') else 'attempted'}
     artifacts.table('diagnosis',table)
     artifacts.table('diagnosis_paired',paired)
@@ -176,6 +197,19 @@ def skipped(item,mode,name):
 
 def e3_stages(items,resources,analyzer,languagetool,client,route):
     output=[]
+    def observed(item,mode,name,action):
+        checkpoint='check:'+item.example_id+':'+mode+':'+name
+        journal=getattr(client,'journal',False)
+        cached=client.budget.checkpoint(client.panel_id,checkpoint) if journal else None
+        if cached is not None: return CheckResult.model_validate(cached['result']),cached['latency_ms']
+        started=time.perf_counter_ns()
+        try: result=CheckResult.model_validate_json(action().model_dump_json())
+        except Exception as exc: result=CheckResult(result='error',reason_codes=['technical_'+failure_name(exc)])
+        recovered=getattr(client,'recovered_latency_ms',None) if name=='judge' and result.call_id else None
+        latency=recovered if recovered is not None else (time.perf_counter_ns()-started)/1e6
+        if journal: client.budget.checkpoint(client.panel_id,checkpoint,{'result':result.model_dump(mode='json'),'latency_ms':latency,
+            'latency_source':'sum_saved_physical_attempts_after_interrupted_row_write' if recovered is not None else 'original_stage_wall_time'})
+        return result,latency
     for item in items:
         try: key,lexicon,target=prepare(item,resources)
         except Exception as exc:
@@ -186,23 +220,21 @@ def e3_stages(items,resources,analyzer,languagetool,client,route):
         judge=JudgeBridge(item,client,route)
         # Production preflight construction on the actual candidate; the original
         # authoritative key remains unchanged for all linguistic shadow checks.
-        started=time.perf_counter_ns()
-        try:
-            candidate=Candidate(sentence=item.candidate_sentence,source_kind='curated_fixture',sources=target.cells[0].sources,cluster_id='evaluation')
-            built,_=construct(target,candidate,item.example_id,0)
-            require(built.answer_key.gap_span==item.candidate_span,'Preflight found another occurrence')
-            result=CheckResult(result='pass',reason_codes=[])
-        except ValueError: result=CheckResult(result='fail',reason_codes=['contract_preflight_failed'])
-        output.append(stage_row(item,'normal','preflight',result,(time.perf_counter_ns()-started)/1e6))
+        def preflight():
+            try:
+                candidate=Candidate(sentence=item.candidate_sentence,source_kind='curated_fixture',sources=target.cells[0].sources,cluster_id='evaluation')
+                built,_=construct(target,candidate,item.example_id,0)
+                require(built.answer_key.gap_span==item.candidate_span,'Preflight found another occurrence')
+                return CheckResult(result='pass',reason_codes=[])
+            except ValueError: return CheckResult(result='fail',reason_codes=['contract_preflight_failed'])
+        result,latency=observed(item,'normal','preflight',preflight)
+        output.append(stage_row(item,'normal','preflight',result,latency))
         active=result.result=='pass'
         options={'candidate_sentence':item.candidate_sentence,'candidate_span':item.candidate_span}
         for name,checker in [('analyzer',analyzer),('languagetool',languagetool),('judge',judge)]:
             if not active: output.append(skipped(item,'normal',name)); continue
-            started=time.perf_counter_ns()
-            try:
-                result=checker.evaluate(target,key,'evaluation','evaluation',1,**options) if name=='judge' else checker.evaluate(target,key,**options)
-            except Exception as exc: result=CheckResult(result='error',reason_codes=['technical_'+type(exc).__name__])
-            output.append(stage_row(item,'normal',name,result,(time.perf_counter_ns()-started)/1e6))
+            result,latency=observed(item,'normal',name,lambda:checker.evaluate(target,key,'evaluation','evaluation',1,**options) if name=='judge' else checker.evaluate(target,key,**options))
+            output.append(stage_row(item,'normal',name,result,latency))
             active=result.result=='pass'
         # Use the production read-only shadow adapter, including its error policy.
         judge.mode='shadow'
@@ -210,9 +242,9 @@ def e3_stages(items,resources,analyzer,languagetool,client,route):
         class Timed:
             def __init__(self,name,checker): self.name,self.checker=name,checker
             def evaluate(self,*args,**kwargs):
-                start=time.perf_counter_ns()
-                try: return self.checker.evaluate(*args,**kwargs)
-                finally: measured[self.name]=(time.perf_counter_ns()-start)/1e6
+                result,latency=observed(item,'shadow',self.name,lambda:self.checker.evaluate(*args,**kwargs))
+                measured[self.name]=latency
+                return result
         results=shadow_checks(target,key,item.candidate_sentence,item.candidate_span,
             Timed('analyzer',analyzer),Timed('languagetool',languagetool),Timed('judge',judge),
             job_id='evaluation',owner='evaluation',candidate_number=1)

@@ -45,6 +45,16 @@ class SpendCapExceeded(ValueError):
     """A physical attempt was refused before allocation/transport dispatch."""
 
 
+class SavedCompletionError(RuntimeError):
+    def __init__(self, original_error_type, message):
+        self.original_error_type=original_error_type
+        super().__init__(message)
+
+
+def failure_name(exc):
+    return getattr(exc,'original_error_type',type(exc).__name__)
+
+
 class Budget:
     """Global tree funding plus optional cross-panel physical-spend ceiling."""
     def __init__(self, path: Path, cap_usd, *, spend_scope=None, spend_cap_usd=None):
@@ -61,6 +71,11 @@ class Budget:
                     status TEXT NOT NULL, request TEXT NOT NULL, record TEXT);
                 CREATE TABLE IF NOT EXISTS spend_limits(id TEXT PRIMARY KEY, cap INTEGER NOT NULL);
                 CREATE TABLE IF NOT EXISTS attempt_spend_scopes(attempt_id TEXT PRIMARY KEY, scope TEXT NOT NULL);
+                CREATE TABLE IF NOT EXISTS logical_outcomes(id TEXT PRIMARY KEY, panel TEXT NOT NULL,
+                    identity TEXT NOT NULL, state TEXT NOT NULL, output TEXT, call_id TEXT, error TEXT);
+                CREATE TABLE IF NOT EXISTS checkpoints(panel TEXT NOT NULL, name TEXT NOT NULL, output TEXT NOT NULL,
+                    PRIMARY KEY(panel,name));
+                CREATE TABLE IF NOT EXISTS dispatch_halt(id INTEGER PRIMARY KEY CHECK(id=1), call_id TEXT NOT NULL);
             ''')
             if 'cohort' not in {r[1] for r in db.execute('PRAGMA table_info(panels)')}:
                 db.execute('ALTER TABLE panels ADD COLUMN cohort TEXT')
@@ -115,6 +130,84 @@ class Budget:
             db.execute('INSERT INTO panels(id,unspent,plan,cohort) VALUES(?,?,?,?)', (panel_id, amount, canonical(plan).decode(),cohort))
             return True
 
+    def reserve_batch(self, entries, *, resume=False):
+        """Atomically fund all cohorts before any transport is constructed."""
+        require(bool(entries) and len({e['id'] for e in entries})==len(entries),'Unique batch panels required')
+        with self.connection() as db:
+            db.execute('BEGIN IMMEDIATE')
+            require(db.execute('SELECT 1 FROM dispatch_halt').fetchone() is None,'Physical cost bound violated; dispatch halted')
+            updates=[]; extra=0
+            for entry in entries:
+                panel,plan,amount=entry['id'],entry['plan'],entry['amount']
+                require(type(amount) is int and amount>=0,'Integer commitment required')
+                old=db.execute('SELECT * FROM panels WHERE id=?',(panel,)).fetchone()
+                if old is None:
+                    updates.append((panel,amount,canonical(plan).decode(),True)); extra+=amount
+                else:
+                    require(resume and old['plan']==canonical(plan).decode() and old['cohort'] is None,'Batch resume differs from frozen plan')
+                    claimed=db.execute('SELECT COUNT(*) FROM logical_outcomes WHERE panel=?',(panel,)).fetchone()[0]
+                    maximum=plan['per_logical_commitment_micro_usd']
+                    remaining=(plan['requests']-claimed)*maximum
+                    allocated=db.execute('SELECT COALESCE(SUM(liability),0) FROM attempts WHERE panel=?',(panel,)).fetchone()[0]
+                    require(0<=remaining<=amount-allocated,'Invalid remaining logical funding')
+                    extra+=remaining-old['unspent']; updates.append((panel,remaining,canonical(plan).decode(),False))
+            cap,accrued=db.execute('SELECT cap,accrued FROM budget').fetchone()
+            if accrued+self.liability(db)+extra>cap: return False
+            for panel,remaining,encoded,new in updates:
+                if new: db.execute('INSERT INTO panels VALUES(?,?,?,NULL)',(panel,remaining,encoded))
+                else:
+                    db.execute("UPDATE attempts SET status='unresolved' WHERE panel=? AND status='active'",(panel,))
+                    db.execute('UPDATE panels SET unspent=? WHERE id=?',(remaining,panel))
+            return True
+
+    def verify_reserved(self, panel_id, plan):
+        with self.connection() as db:
+            old=db.execute('SELECT plan FROM panels WHERE id=?',(panel_id,)).fetchone()
+            require(old is not None and old['plan']==canonical(plan).decode(),'Reserved plan differs')
+        return True
+
+    def checkpoint(self, panel_id, name, output=None):
+        with self.connection() as db:
+            if output is None:
+                row=db.execute('SELECT output FROM checkpoints WHERE panel=? AND name=?',(panel_id,name)).fetchone()
+                return json.loads(row[0]) if row else None
+            encoded=canonical(output).decode()
+            db.execute('BEGIN IMMEDIATE')
+            old=db.execute('SELECT output FROM checkpoints WHERE panel=? AND name=?',(panel_id,name)).fetchone()
+            require(old is None or old[0]==encoded,'Completed checkpoint cannot change')
+            db.execute('INSERT OR IGNORE INTO checkpoints VALUES(?,?,?)',(panel_id,name,encoded))
+            return output
+
+    def claim_logical(self, panel_id, identity):
+        key=digest({'panel':panel_id,'request':{k:identity[k] for k in ('example_id','component','replicate','evaluation_mode')}})
+        with self.connection() as db:
+            db.execute('BEGIN IMMEDIATE')
+            parent=db.execute('SELECT plan FROM panels WHERE id=?',(panel_id,)).fetchone()
+            require(parent is not None,'Panel must be reserved before dispatch')
+            plan=json.loads(parent['plan'])
+            slot={k:identity[k] for k in ('example_id','component','replicate','evaluation_mode')}
+            require('logical_slots' not in plan or slot in plan['logical_slots'],'Logical request outside frozen worklist')
+            old=db.execute('SELECT * FROM logical_outcomes WHERE id=?',(key,)).fetchone()
+            if old is not None:
+                require(old['identity']==canonical(identity).decode(),'Logical identity changed')
+                return key,False,dict(old)
+            db.execute("INSERT INTO logical_outcomes VALUES(?,?,?,'active',NULL,NULL,NULL)",(key,panel_id,canonical(identity).decode()))
+            return key,True,None
+
+    def finish_logical(self, key, *, output=None, call_id=None, error=None):
+        require((output is None)!=(error is None),'Logical outcome must be success or failure')
+        state='completed' if output is not None else 'failed'
+        encoded=canonical(output).decode() if output is not None else None
+        encoded_error=canonical(error).decode() if error is not None else None
+        with self.connection() as db:
+            db.execute('BEGIN IMMEDIATE')
+            old=db.execute('SELECT * FROM logical_outcomes WHERE id=?',(key,)).fetchone()
+            require(old is not None,'Unclaimed logical request')
+            if old['state']!='active':
+                require((old['state'],old['output'],old['call_id'],old['error'])==(state,encoded,call_id,encoded_error),'Logical reconciliation differs')
+                return
+            db.execute('UPDATE logical_outcomes SET state=?,output=?,call_id=?,error=? WHERE id=?',(state,encoded,call_id,encoded_error,key))
+
     def available(self, *, cohort=None, cohort_cap_usd=None):
         """Pre-dispatch snapshot; atomic reservation remains authoritative."""
         with self.connection() as db:
@@ -135,9 +228,15 @@ class Budget:
         with self.connection() as db:
             db.execute('BEGIN IMMEDIATE')
             cap, accrued = db.execute('SELECT cap,accrued FROM budget').fetchone()
+            require(db.execute('SELECT 1 FROM dispatch_halt').fetchone() is None,'Physical cost bound violated; dispatch halted')
             require(accrued + self.liability(db) <= cap, 'Budget exceeded')
             parent = db.execute('SELECT unspent FROM panels WHERE id=?', (panel_id,)).fetchone()
             require(parent is not None and parent[0] >= maximum >= 0, 'Panel must be fully reserved before dispatch')
+            if request.get('logical_key') is not None:
+                logical=db.execute('SELECT state,panel FROM logical_outcomes WHERE id=?',(request['logical_key'],)).fetchone()
+                require(logical is not None and logical['state']=='active' and logical['panel']==panel_id,'Terminal logical request cannot dispatch')
+                claimed=db.execute("SELECT COUNT(*) FROM attempts WHERE panel=? AND json_extract(request,'$.logical_key')=?",(panel_id,request['logical_key'])).fetchone()[0]
+                require(claimed<6,'Logical attempt tree exhausted')
             if self.spend_scope is not None:
                 limit=db.execute('SELECT cap FROM spend_limits WHERE id=?',(self.spend_scope,)).fetchone()[0]
                 used=self.scoped_spend(db,self.spend_scope)
@@ -168,6 +267,7 @@ class Budget:
                 charge = money(actual)
                 db.execute('UPDATE budget SET accrued=accrued+?', (charge,))
                 db.execute('UPDATE cohort_budgets SET accrued=accrued+? WHERE id=(SELECT cohort FROM panels WHERE id=?)',(charge,old['panel']))
+                if charge>old['liability']: db.execute('INSERT OR IGNORE INTO dispatch_halt VALUES(1,?)',(call_id,))
         if actual is not None: require(charge <= old['liability'], 'Actual cost exceeds physical commitment')
 
     def close_panel(self, panel_id):
@@ -187,7 +287,7 @@ class Budget:
             return {'cap_micro_usd': cap, 'accrued_micro_usd': accrued, 'liability_micro_usd': self.liability(db),
                     'unresolved_attempts': sum(r['status']=='unresolved' for r in rows),
                     'global_unresolved_attempts': db.execute("SELECT COUNT(*) FROM attempts WHERE status='unresolved'").fetchone()[0],
-                    'panel_id':panel_id, 'records': records,
+                    'panel_id':panel_id, 'records': records,'dispatch_halted':db.execute('SELECT 1 FROM dispatch_halt').fetchone() is not None,
                     'cohort_budgets':[dict(r) for r in db.execute('SELECT id,cap,accrued FROM cohort_budgets ORDER BY id')],
                     'spend_limits':[dict(r)|self.scoped_spend(db,r['id']) for r in db.execute('SELECT id,cap FROM spend_limits ORDER BY id')]}
 
@@ -204,14 +304,57 @@ class FixtureTransport:
 
 
 class EvaluationClient:
-    def __init__(self, budget: Budget, panel_id: str, *, transport=None, live=False):
+    def __init__(self, budget: Budget, panel_id: str, *, transport=None, live=False, journal=False):
         require(transport is not None or live, 'Explicit transport or live opt-in required')
         self.budget, self.panel_id = budget, panel_id
         self.transport = transport if transport is not None else HTTPTransport()
-        self.live = live
-        self.raw = {}
+        self.live, self.journal = live, journal
+        self.raw = {r['call_id']:r['raw_response'] for r in budget.report(panel_id)['records'] if r.get('raw_response') is not None} if journal else {}
+
+    @staticmethod
+    def _raise_saved(error):
+        classes={'ValueError':ValueError,'RuntimeError':RuntimeError,'SpendCapExceeded':SpendCapExceeded}
+        if error['type'] in classes: raise classes[error['type']](error['message'])
+        raise SavedCompletionError(error['type'],error['message'])
 
     def complete(self, item, component, route: Route, replicate=0, *, evaluation_mode='diagnosis'):
+        self.recovered_latency_ms=None
+        if not self.journal:
+            return self._complete(item,component,route,replicate,evaluation_mode=evaluation_mode)
+        text,schema=prompt(component,item)
+        identity={'example_id':item.example_id,'component':component,'replicate':replicate,'evaluation_mode':evaluation_mode,'source':'live' if self.live else 'fixture',
+                  'prompt_sha256':digest(text),'schema_sha256':digest(schema.model_json_schema()),
+                  'route_sha256':digest(route.model_dump(mode='json'))}
+        key,created,old=self.budget.claim_logical(self.panel_id,identity)
+        if not created:
+            if old['state']=='completed':
+                records=[r for r in self.budget.report(self.panel_id)['records'] if r.get('logical_key')==key]
+                self.recovered_latency_ms=sum(r.get('latency_ms',0) for r in records)
+                return schema.model_validate_json(old['output']),old['call_id']
+            if old['state']=='failed': self._raise_saved(json.loads(old['error']))
+            # A crash can occur after physical settlement but before logical commit.
+            history=[r for r in self.budget.report(self.panel_id)['records'] if r.get('logical_key')==key]
+            completed=[r for r in history if r.get('outcome')=='completed' and r.get('parsed_output') is not None]
+            if completed:
+                require(len(completed)==1,'Duplicate completed logical request')
+                saved=completed[0]; parsed=schema.model_validate(saved['parsed_output'])
+                self.recovered_latency_ms=sum(r.get('latency_ms',0) for r in history)
+                self.budget.finish_logical(key,output=parsed.model_dump(mode='json'),call_id=saved['call_id'])
+                return parsed,saved['call_id']
+            # Even an uncertain/unfinished attempt is not dispatched again.
+            error=({'type':'ValueError','message':'invalid_output_after_one_repair'} if history and history[-1].get('outcome')=='invalid_output' and history[-1].get('repair_of') is not None else
+                   {'type':'RuntimeError','message':'interrupted_logical_request_not_redispatched'})
+            self.budget.finish_logical(key,error=error)
+            self._raise_saved(error)
+        try:
+            parsed,call=self._complete(item,component,route,replicate,evaluation_mode=evaluation_mode,logical_key=key)
+        except Exception as exc:
+            self.budget.finish_logical(key,error={'type':type(exc).__name__,'message':str(exc)})
+            raise
+        self.budget.finish_logical(key,output=parsed.model_dump(mode='json'),call_id=call)
+        return parsed,call
+
+    def _complete(self, item, component, route: Route, replicate=0, *, evaluation_mode='diagnosis', logical_key=None):
         text, schema = prompt(component, item)
         initial = str(uuid4())
         for repair in (False, True):
@@ -229,6 +372,7 @@ class EvaluationClient:
                             'price_snapshot_id': route.tariff.snapshot_id, 'billing_kind': route.tariff.billing_kind,
                             'output_cap_enforced': route.hard_output_limit, 'endpoint_max_attempts': route.endpoint_max_attempts,
                             'source': 'live' if self.live else 'fixture', 'evaluation_mode': evaluation_mode}
+                if logical_key is not None: metadata['logical_key']=logical_key
                 maximum = route.maximum if self.live and route.tariff.billing_kind == 'metered_api' else 0
                 call_id = self.budget.allocate(self.panel_id, maximum, metadata)
                 record = {**metadata, 'call_id': call_id, 'raw_provider_usage': None, 'usage': None,
@@ -240,11 +384,12 @@ class EvaluationClient:
                 try:
                     response = self.transport(payload)
                     self.raw[call_id] = response
+                    if logical_key is not None: record['raw_response']=dict(response)
                     record.update(response_sha256=digest(response), raw_provider_usage=response.get('usage'), returned_model=response.get('model'),
                                   http_status=getattr(response,'http_status',None),provider_request_id=getattr(response,'provider_request_id',None) or response.get('id'))
                     usage, components, bill = route.tariff.bill(response.get('usage'))
                     record.update(usage=usage.model_dump(mode='json'), billed_components=[c.model_dump(mode='json') for c in components])
-                    actual = bill if self.live else Decimal(0)
+                    actual = bill if self.live and response.get('model')==route.actual_model else None if self.live else Decimal(0)
                     if not self.live: record['fixture_equivalent_usd'] = str(bill) if bill is not None else None
                     record['accrued_usd'] = str(actual) if actual is not None else None
                     require(response.get('model') == route.actual_model, 'Frozen model identity changed')
@@ -255,6 +400,7 @@ class EvaluationClient:
                     try: parsed = schema.model_validate_json(content)
                     except (ValidationError, ValueError): invalid = True; record['outcome'] = 'invalid_output'
                     else: record['outcome'] = 'completed'
+                    if logical_key is not None and parsed is not None: record['parsed_output']=parsed.model_dump(mode='json')
                 except Exception as exc:
                     failure = type(exc).__name__; record['error_code'] = failure
                     if isinstance(exc, urllib.error.HTTPError): record['http_status'] = exc.code

@@ -14,7 +14,9 @@ from .io import verify_artifacts
 def recompute(path: Path):
     verify_artifacts(path)
     rows=pl.read_parquet(path/'scored.parquet').to_dicts()
-    primary=json.loads((path/'metrics.json').read_text(encoding='utf8'))['full']['methods']
+    reports=json.loads((path/'metrics.json').read_text(encoding='utf8'))
+    primary=reports['full']['methods']
+    common=reports.get('llm_common',{}).get('methods',{})
     grouped=defaultdict(list)
     for row in rows: grouped[row['method']].append((json.loads(row['gold']),json.loads(row['prediction'])))
     comparisons={}
@@ -50,7 +52,7 @@ def recompute(path: Path):
                 'selective_accuracy':selective/decisive if decisive else None,
                 'invalid_output':invalid, 'explained_away_rate':explained/errors if errors else None,
                 'classes':per_class,'outcome_confusion':confusion}
-        expected=primary[method]
+        expected=primary[method] if method in primary else common[method]
         for key,value in result.items():
             if key=='classes':
                 for c,values in value.items():
@@ -63,7 +65,7 @@ def recompute(path: Path):
                 if isinstance(y,dict) and 'value' in y: y=y['value']
                 require(value==y,'Independent diagnosis metric/confusion differs: '+key)
         comparisons[method]=result
-    require(set(grouped)==set(primary),'Missing method in independent scored rows')
+    require(set(grouped)==set(primary)|set(common),'Missing method in independent scored rows')
     return {'status':'exact_agreement','methods':comparisons,'source':'saved_scored_rows','primary_scorer_imported':False,
             'cost':recompute_cost(path)}
 

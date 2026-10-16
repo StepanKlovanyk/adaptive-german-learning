@@ -35,6 +35,12 @@ def import_cells(raw: Path, inputs, out: Path):
     table has an explicit enumeration certificate. No dictionary absence oracle.
     """
     wanted = {i.lemma_id.split(':',2)[2] for i in inputs} | {'haben','sein','werden'}
+    particles={lemma:set() for lemma in wanted}
+    for item in inputs:
+        facts={f.name:f.value for f in item.fixed_context_facts}
+        particle=facts.get('particle_surface'); base=facts.get('inflection_base_lemma')
+        lemma=item.lemma_id.split(':',2)[2]
+        if particle and base and lemma==particle+base and facts.get('particle_dependency')=='svp': particles[lemma].add(particle)
     raw_hash = sha256(raw)
     cells = article_cells()
     pronouns = {'ich': (1,'Sing'), 'du': (2,'Sing'), 'er': (3,'Sing'), 'es': (3,'Sing'),
@@ -55,8 +61,13 @@ def import_cells(raw: Path, inputs, out: Path):
                 parts=surface.split(' ')
                 # The explicit finite Flexion export prefixes an agreeing pronoun.
                 # Strip that source wrapper only, never analytical multiword forms.
-                if len(parts)==2 and parts[0] in {'ich','du','er/sie/es','wir','ihr','sie','Sie'} and form.get('source','').startswith('Flexion:') and 'person' in features:
-                    surface=parts[1]
+                if len(parts) in {2,3} and parts[0] in {'ich','du','er/sie/es','wir','ihr','sie','Sie'} and form.get('source','').startswith('Flexion:') and 'person' in features:
+                    parts=parts[1:]; surface=' '.join(parts)
+                separated=False
+                if len(parts)==2 and parts[1] in particles[lemma]:
+                    finite=('person' in features or bool(form.get('pronouns')) and bool(tags & {'present','past'}))
+                    nonfinite=bool(tags & {'infinitive','participle','participle-1','participle-2','gerund'}) or features.get('verb_form') in {'Infinitive','ParticipleII','Inf','Part'}
+                    if finite and not nonfinite and parts[0].isalpha(): surface=parts[0]; separated=True
                 if not surface.isalpha(): continue
                 translated = {'Subj':'Sub','ParticipleII':'Part','Infinitive':'Inf'}
                 values = {k:translated.get(v,v) for k,v in features.items() if isinstance(v,str) and k in valid and translated.get(v,v) in valid[k]}
@@ -72,13 +83,14 @@ def import_cells(raw: Path, inputs, out: Path):
                 # entries are explicit and never become indicative by this rule.
                 if ps and tags & {'present','past'} and not tags & {'subjunctive-i','subjunctive-ii','subjunctive','imperative'}: values.setdefault('mood','Ind')
                 if not values: continue
+                if separated: values['separable']=True
                 src = SourceRef(dataset='kaikki-de',release='supplied-compressed-bytes',record_id=f'{line_number}:{index}',
                         artifact_sha256=raw_hash, license_id='CC-BY-SA-4.0',attribution='German Wiktionary contributors via Kaikki',uri='https://de.wiktionary.org/wiki/'+quote(lemma))
                 for pos in (['VERB','AUX'] if lemma in {'haben','sein','werden'} else ['VERB']):
                     extra = {'auxiliary':lemma} if pos == 'AUX' else {}
                     cells.append(FormCell(cell_id=f'raw.{line_number}.{index}.{pos.lower()}.v1',lemma_id='de:'+pos+':'+lemma,
                                           surface=unicodedata.normalize('NFC',surface),morph=Morph(pos=pos,**values,**extra),sources=[src],coverage='partial'))
-    manifest = digest({'raw_sha256':raw_hash,'adapter':'source-projection-v1','cells':[c.model_dump(mode='json') for c in cells]})
+    manifest = digest({'raw_sha256':raw_hash,'adapter':'source-projection-v2-explicit-separated-heads','cells':[c.model_dump(mode='json') for c in cells]})
     lexicon = FrozenLexicon(cells,manifest)
     enumeration = [EnumerationCertificate(scope_lemma_ids=[ARTICLE_LEMMA_ID], construction=c,
         resource_manifest_sha256=manifest,cells_sha256=lexicon.inventory_hash([ARTICLE_LEMMA_ID]),
@@ -119,6 +131,20 @@ def prepare(item, resources: Resources):
     answers=accepted_answers(item)
     expected = [c for c in cells if normalize_answer(c.surface,normalization)[0] in answers and all(v is None or getattr(c.morph,k) == v for k,v in m.model_dump().items())]
     require(bool(expected) and {normalize_answer(c.surface,normalization)[0] for c in expected}==set(answers), 'No sourced dictionary cell matches the supplied joint key tuple')
+    particle=None
+    if any(c.morph.separable is True for c in expected):
+        facts={f.name:f.value for f in item.fixed_context_facts}
+        particle=facts.get('particle_surface'); base=facts.get('inflection_base_lemma')
+        require(bool(particle) and bool(base) and item.lemma_id.split(':',2)[2]==particle+base and facts.get('particle_dependency')=='svp',
+                'Separated source head requires explicit full-lemma/particle context')
+        encoded=facts.get('particle_span','').split(':')
+        require(len(encoded)==2 and all(p.isdigit() for p in encoded),'Explicit particle span required')
+        start,end=map(int,encoded)
+        require(0<=start<end<=len(item.canonical_sentence) and item.canonical_sentence[start:end]==particle and
+                (end<=item.key_span.start or start>=item.key_span.end),'Particle span differs or overlaps key')
+        delta=(item.candidate_span.end-item.candidate_span.start)-(item.key_span.end-item.key_span.start)
+        shifted=start+delta if start>=item.key_span.end else start
+        require(item.candidate_sentence[shifted:shifted+len(particle)]==particle,'Candidate particle context changed')
     canonical=next(c for c in expected if normalize_answer(c.surface,normalization)[0]==item.key_surface)
     masked = item.canonical_sentence[:item.key_span.start]+'{gap}'+item.canonical_sentence[item.key_span.end:]
     context_hash=digest({'masked_sentence':masked,'expected':m.model_dump(mode='json'),'facts':safe_facts(item),'answers':answers})
@@ -148,6 +174,7 @@ def prepare(item, resources: Resources):
     # diagnosis receives every applicable comparison above, not a copied focus.
     c = constraints[-1] if item.required_construction == 'prepositional' else constraints[0]
     facts = {f.name:f.value for f in item.fixed_context_facts if f.name in {'subject','preposition'}}
+    if particle is not None: facts['separable_particle']=particle
     if c.auxiliary_license_id: facts['auxiliary'] = m.auxiliary
     if m.verb_form == 'Part':
         facts['auxiliary'] = next((f.value for f in item.fixed_context_facts if f.name == 'perfect_auxiliary'), '')
