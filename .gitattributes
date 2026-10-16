@@ -1,0 +1,5 @@
+# Portable source text; archival source bytes must never be transformed.
+* text=auto eol=lf
+vendor/** -text
+# These frozen recipe hashes were registered over CRLF bytes.
+fixtures/manifests/*.json text eol=crlf
