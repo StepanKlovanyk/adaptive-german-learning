@@ -85,6 +85,20 @@ def source_dictionary(tmp_path):
                 {"tense": "Pres"},
                 {"form": "wird", "pronouns": ["er", "sie", "es"], "tags": ["present"]},
             ),
+            (
+                "Frau",
+                "noun",
+                "Frau",
+                {"case": "Nom", "number": "Sing"},
+                {"form": "Frau", "article": "die", "tags": ["nominative", "singular"]},
+            ),
+            (
+                "Frau",
+                "noun",
+                "Frau",
+                {"case": "Dat", "number": "Sing"},
+                {"form": "Frau", "article": "der", "tags": ["dative", "singular"]},
+            ),
         ]
         for i, (lemma, pos, surface, features, raw) in enumerate(rows, 1):
             db.execute("INSERT INTO lemma VALUES(?,?,?,?)", (i, "de", pos, lemma))
@@ -214,11 +228,11 @@ def test_canonical_article_identity_maps_to_real_pinned_analyzer(
 def test_variable_auxiliary_seed_is_excluded(source_dictionary):
     cfg, paths = source_dictionary
     with sqlite3.connect(paths["dictionary_database"]) as db:
-        db.execute("INSERT INTO form_cell VALUES(10,6,'haben','{}')")
+        db.execute("INSERT INTO form_cell VALUES(100,6,'haben','{}')")
         db.execute(
             "INSERT INTO source_form VALUES(?,?,?,?,?,?)",
             (
-                10,
+                100,
                 "authored",
                 "control",
                 6,
@@ -238,3 +252,121 @@ def test_variable_auxiliary_seed_is_excluded(source_dictionary):
         )
         == 2
     )
+
+
+@pytest.fixture(scope="module")
+def pinned_analyzer():
+    return SpacyAnalyzer()
+
+
+@pytest.mark.parametrize(
+    "skill,lemma,sentence,reason",
+    [
+        (
+            "noun_gender",
+            "Frau",
+            "Ich besuche heute die Frau vor dem großen Bahnhof.",
+            "hard_context_contradiction",
+        ),
+        (
+            "praeteritum_strong",
+            "gehen",
+            "Ich glaube, dass der Mann gestern nach Hause ging.",
+            "fixed_subject_unconfirmed",
+        ),
+        (
+            "prep_case",
+            "Mann",
+            "Der Mann kommt heute mit dem Bruder in die Stadt.",
+            "local_construction_unconfirmed",
+        ),
+        (
+            "prep_case",
+            "Mann",
+            "Ich lese heute von dem Mann mit einer großen Tasche.",
+            "local_construction_unconfirmed",
+        ),
+        (
+            "prep_case",
+            "Mann",
+            "Ich kenne den Mann, mit dem du gestern gesprochen hast.",
+            "hard_context_contradiction",
+        ),
+    ],
+)
+def test_fixed_context_and_declared_arguments_are_required(
+    source_dictionary, pinned_analyzer, skill, lemma, sentence, reason
+):
+    cfg, paths = source_dictionary
+    paths["curriculum"].write_text(
+        json.dumps([{"skill": skill, "lemma": lemma}]), encoding="utf-8"
+    )
+    targets, _, report = compile_curriculum(cfg, paths)
+    assert report["excluded"] == []
+    target = targets[0]
+    sentence_source = SourceRef(
+        dataset="authored",
+        release="software-control",
+        record_id="context-counterexample",
+        artifact_sha256="c" * 64,
+        license_id="authored-control",
+        attribution="Authored software control sentence",
+        uri="https://example.test/context",
+    )
+    item, _ = construct(
+        target,
+        Candidate(
+            sentence=sentence,
+            source_kind="curated_fixture",
+            sources=[sentence_source],
+            cluster_id="authored",
+        ),
+        "context-control",
+        0,
+    )
+    result = pinned_analyzer(target, item.answer_key)
+    assert result.result == "abstain"
+    assert reason in result.reason_codes
+
+
+def test_ambiguous_case_observation_does_not_prove_fixed_context(
+    source_dictionary, pinned_analyzer
+):
+    cfg, paths = source_dictionary
+    targets, _, _ = compile_curriculum(cfg, paths)
+    target = next(t for t in targets if t.constraint.skill == "noun_gender")
+    sentence = "Heute kommt der Mann mit einem großen Hund in die Stadt."
+    source = SourceRef(
+        dataset="authored",
+        release="software-control",
+        record_id="ambiguous-observation",
+        artifact_sha256="c" * 64,
+        license_id="authored-control",
+        attribution="Authored software control sentence",
+        uri="https://example.test/ambiguity",
+    )
+    item, _ = construct(
+        target,
+        Candidate(
+            sentence=sentence,
+            source_kind="curated_fixture",
+            sources=[source],
+            cluster_id="authored",
+        ),
+        "ambiguity-control",
+        0,
+    )
+    doc = pinned_analyzer.nlp(sentence)
+    token = next(t for t in doc if t.text == "der")
+    assert token.morph.get("Case") == ["Nom"]
+    # Instrument an explicitly ambiguous analyzer observation, not the bank key.
+    token.set_morph(str(token.morph).replace("Case=Nom", "Case=Acc,Nom"))
+
+    def observed(_):
+        return doc
+
+    observed.meta = pinned_analyzer.nlp.meta
+    observed.pipe_names = pinned_analyzer.nlp.pipe_names
+    result = SpacyAnalyzer(observed)(target, item.answer_key)
+    assert result.result == "abstain"
+    assert result.reason_codes == ["hard_context_ambiguous"]

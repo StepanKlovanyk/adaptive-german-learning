@@ -21,6 +21,7 @@ _WORD = re.compile(r"\w+", re.UNICODE)
 class RetrievalHint(Strict):
     host_surfaces: list[str] = Field(default_factory=list)
     required_tokens: list[str] = Field(default_factory=list)
+    required_phrases: list[str] = Field(default_factory=list)
 
     @model_validator(mode="after")
     def token_hints(self):
@@ -37,6 +38,13 @@ class RetrievalHint(Strict):
                 for value in self.required_tokens
             ),
             "Each required-token hint must be one nonempty trimmed token",
+        )
+        require(
+            all(
+                value and value == value.strip() and len(value.split()) >= 2
+                for value in self.required_phrases
+            ),
+            "Each required phrase must contain at least two trimmed words",
         )
         return self
 
@@ -105,6 +113,18 @@ class TargetAwareCorpus:
                 required = {token.casefold() for token in hint.required_tokens}
                 if not required <= tokens:
                     counts["required_token_rejected"] += 1
+                    continue
+                if hint.required_phrases and not any(
+                    re.search(
+                        r"(?<!\w)"
+                        + r"\s+".join(re.escape(part) for part in phrase.split())
+                        + r"(?!\w)",
+                        sentence,
+                        flags=re.IGNORECASE,
+                    )
+                    for phrase in hint.required_phrases
+                ):
+                    counts["required_phrase_rejected"] += 1
                     continue
                 sentence_hash = digest(
                     unicodedata.normalize("NFC", " ".join(sentence.split()))

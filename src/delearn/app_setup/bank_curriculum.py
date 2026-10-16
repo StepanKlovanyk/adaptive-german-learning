@@ -259,7 +259,7 @@ def compile_curriculum(
         {
             "dictionary_database": config.dictionary.database_sha256,
             "source_manifest": config.dictionary.manifest_sha256,
-            "adapter": "source_pronouns_articles_v1",
+            "adapter": "source_pronouns_articles_context_v2",
             "article_table": ARTICLE_TABLE,
         }
     )
@@ -299,6 +299,7 @@ def compile_curriculum(
                 else:
                     gender = next(iter(genders))
                     case = "Nom" if skill == "noun_gender" else "Dat"
+                    facts.update(case=case, gender=gender, number="Sing")
                     expected = Morph(pos="DET", case=case, gender=gender, number="Sing")
                     lookup = article_cells()
                     chosen = selected(lookup, case=case, gender=gender, number="Sing")
@@ -510,6 +511,15 @@ def compile_curriculum(
             materials[target_id] = material
             hints[target_id] = {
                 "host_surfaces": host_surfaces,
+                "required_phrases": [
+                    " ".join(
+                        (["mit"] if skill == "prep_case" else [])
+                        + [target.required_surface, host]
+                    )
+                    for host in host_surfaces
+                ]
+                if skill in {"noun_gender", "prep_case"}
+                else [],
                 "required_tokens": ["mit"]
                 if skill == "prep_case"
                 else ["ich"]
@@ -522,7 +532,7 @@ def compile_curriculum(
         targets,
         materials,
         {
-            "policy": "source_pronouns_articles_v1",
+            "policy": "source_pronouns_articles_context_v2",
             "requested": len(seeds),
             "compiled": len(targets),
             "excluded": excluded,

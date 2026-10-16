@@ -16,7 +16,7 @@ FEATURES = {'case': 'Case', 'gender': 'Gender', 'number': 'Number', 'person': 'P
 
 
 class SpacyAnalyzer:
-    revision = 'spacy-de-core-news-md-3.8.0-local-v2'
+    revision = 'spacy-de-core-news-md-3.8.0-local-v3'
 
     def __init__(self, nlp=None):
         if nlp is None:
@@ -63,6 +63,11 @@ class SpacyAnalyzer:
             evidence.append(row)
             if lemma not in lemmas:
                 return CheckResult(result='abstain', reason_codes=['dictionary_analyzer_contradiction'], evidence={'variants': evidence})
+            subject = target.fixed_argument_facts.get('subject')
+            if subject is not None and constraint.construction in {'present', 'preterite'}:
+                witnesses = [t for t in token.children if t.dep_ in {'sb', 'nsubj'}]
+                if len(witnesses) != 1 or witnesses[0].text.casefold() != subject.casefold():
+                    return CheckResult(result='abstain', reason_codes=['fixed_subject_unconfirmed'], evidence={'variants': evidence})
             for name in constraint.assessed_feature_names:
                 if name == 'separable' and not particle:
                     return CheckResult(result='abstain', reason_codes=['separability_unconfirmed'], evidence={'variants': evidence})
@@ -72,6 +77,29 @@ class SpacyAnalyzer:
                 expected = str(getattr(constraint.expected_morph, name))
                 if expected not in values:
                     return CheckResult(result='abstain', reason_codes=['dictionary_analyzer_contradiction' if values else 'analyzer_feature_unknown'], evidence={'variants': evidence})
+            # Certificates may rely on unassessed fixed context. Those facts
+            # need the same positive contextual evidence as assessed features.
+            for label, morph in [('hard_context', constraint.hard_context_morph),
+                                 ('expected_morph', constraint.expected_morph)]:
+                if morph is None:
+                    continue
+                for name, value in morph.model_dump(exclude_none=True).items():
+                    values = ([token.pos_] if name == 'pos' else
+                              [token.lemma_] if name == 'auxiliary' else
+                              token.morph.get(FEATURES.get(name, name)))
+                    observed = {str(v) for v in values}
+                    if observed != {str(value)}:
+                        reason = ('feature_unknown' if not observed else
+                                  'ambiguous' if str(value) in observed else 'contradiction')
+                        return CheckResult(result='abstain', reason_codes=[label + '_' + reason],
+                            evidence={'variants': evidence, 'feature': name, 'expected': value, 'observed': values})
+            # A nominative article analysis contradicts an accusative-object
+            # dependency. Require a positive subject/predicative role rather
+            # than certifying a syncretic surface from morphology alone.
+            if (constraint.construction == 'nominal' and constraint.expected_morph.case == 'Nom'
+                    and token.head.dep_ not in {'sb', 'nsubj', 'pd'}):
+                return CheckResult(result='abstain', reason_codes=['hard_context_contradiction'],
+                    evidence={'variants': evidence, 'host_dependency': token.head.dep_})
             neighbors = list(token.children) + ([token.head] if token.head != token else [])
             construction = constraint.construction
             supported = False
@@ -79,7 +107,10 @@ class SpacyAnalyzer:
                 supported = token.pos_ == 'DET' and token.head.lemma_ == target.unit.lemma
             elif construction == 'prepositional':
                 prep = target.fixed_argument_facts.get('preposition')
-                supported = any(t.text == prep and t.pos_ == 'ADP' for t in neighbors + [n.head for n in neighbors] + [t for n in neighbors for t in n.children])
+                governor = token.head.head
+                supported = (token.pos_ == 'DET' and token.head.lemma_ == target.unit.lemma
+                             and governor.pos_ == 'ADP' and isinstance(prep, str)
+                             and governor.text.casefold() == prep.casefold())
             elif construction in {'present', 'preterite'}:
                 supported = token.pos_ in {'VERB', 'AUX'} and 'Fin' in token.morph.get('VerbForm') and any(t.dep_ in {'sb', 'nsubj'} for t in token.children)
             elif construction in {'perfect', 'process_passive'}:

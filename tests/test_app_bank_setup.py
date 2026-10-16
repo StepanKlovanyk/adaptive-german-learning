@@ -146,6 +146,33 @@ def test_target_aware_retrieval_filters_before_two_candidate_bound(tmp_path):
     assert stats["reserved_or_excluded"] == 1
 
 
+def test_source_phrase_retrieval_does_not_bind_an_unrelated_noun(tmp_path):
+    target = _target()
+    index = _index(
+        tmp_path / "phrases.sqlite",
+        [
+            ("1", "Das Kind kommt heute mit dem Vater in die Stadt."),
+            ("2", "Das Kind spielt heute mit dem Hund draußen im Garten."),
+            ("3", "Anna spricht mit dem Kind heute nach der Schule über ein Buch."),
+        ],
+    )
+    corpus = TargetAwareCorpus(
+        index,
+        {
+            target.target_id: {
+                "host_surfaces": ["Kind"],
+                "required_tokens": ["mit"],
+                "required_phrases": ["mit dem Kind"],
+            }
+        },
+        reserved_ids=set(),
+    )
+    assert [c.cluster_id for c in corpus.search(target, reserved_ids=set())] == [
+        "tatoeba:3"
+    ]
+    assert corpus.report()[target.target_id]["required_phrase_rejected"] == 2
+
+
 def test_reservation_expands_to_all_normalized_sentence_duplicates(tmp_path):
     detailed = tmp_path / "detailed.tsv.bz2"
     sentence = "Heute besucht Anna einen Termin am Morgen."

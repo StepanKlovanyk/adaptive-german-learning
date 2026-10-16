@@ -46,7 +46,26 @@ The first build creates the Tatoeba index at the configured path. Reservation ID
 
 ## Retrieval and validation
 
-The compiler supplies per-target `host_surfaces` and `required_tokens`. Retrieval requires the answer surface exactly once, a host-surface token when that list is nonempty, all required tokens, an 8–25-token sentence, a sentence no longer than 240 characters, and nonreserved provenance. These checks run before the two-candidate bound, so unrelated early surface matches cannot crowd out a later target-compatible context. Retrieval hints are conservative filters, not linguistic approval. Every returned context still passes the ordinary contract, analyzer, LanguageTool, and independent-judge stages. Once a compatible corpus candidate reaches that cascade and fails a stage, generation is not substituted for it.
+The compiler supplies per-target `host_surfaces`, `required_tokens` and optional
+`required_phrases`. Nominal queries require the selected article directly before
+a sourced host form; governed-case queries require `mit` + article + host. Retrieval
+requires the answer surface exactly once, a host-surface token when supplied, all
+required tokens, at least one listed phrase when supplied, an 8–25-token sentence,
+a sentence no longer than 240 characters, and nonreserved provenance. These lexical
+checks run before the two-candidate bound. They are not linguistic approval.
+Every returned context still passes the ordinary contract, analyzer, LanguageTool
+and independent-judge stages. A compatible candidate's cascade failure never
+turns into a generation fallback.
+
+The pinned analyzer must positively confirm every known expected and hard-context
+feature; a missing or multi-valued observation cannot prove a fixed fact. Declared
+subjects bind to the target predicate. Nominal nominatives require a compatible
+subject/predicative dependency, and governed articles require the exact requested
+noun and its direct governing preposition, not another matching word elsewhere.
+The judge receives the target lemma and these explicit morphological facts, but
+no earlier verdicts or model metadata. These checks remain fallible linguistic
+validation, not a claim of zero contextual error. Changing their qualification
+policy requires a fresh bank build; an old ready item is not silently re-certified.
 
 Multiple-choice availability is derived only from current certificates validated with the exported material. A certified multiple-choice template is also available for typing in the app; a typing-only template does not become multiple choice. The report separates stored template counts from available formats and lists skills without currently certified multiple choice.
 
