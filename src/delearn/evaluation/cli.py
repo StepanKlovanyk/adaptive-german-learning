@@ -11,7 +11,7 @@ from delearn.generation.checks import SpacyAnalyzer, LanguageToolCheck, RulePoli
 from delearn.generation.llm import Route
 from delearn.repro import sha256, digest, save_json
 from .adapters import Resources, SpacyBaseline, import_cells
-from .io import read_inputs, Artifacts, verify_artifacts
+from .io import read_inputs, Artifacts, check_gold_path, verify_artifacts
 from .panels import choose_panel, verify_panel
 from .transport import Budget, EvaluationClient, FixtureTransport, tree_commitment, projection, prompt
 from .runner import PROTOCOL, e2_predictions, summarize_e2, e3_stages, summarize_e3
@@ -151,6 +151,7 @@ def execute(args):
         from .figures import render
         render(args.out); return
     allow_test=authorize(args.data,args.split,args.approval)
+    if args.gold is not None: check_gold_path(args.gold,split=args.split)
     if allow_test: require(args.gold is not None,'Scientific test requires separately exported split-scoped gold')
     items,source=read_inputs(args.data,args.split,allow_test=allow_test)
     resources=Resources.model_validate(load(args.resources))

@@ -11,7 +11,7 @@ import polars as pl
 from delearn.domain.contracts import require
 from delearn.generation.ledger import money
 from delearn.repro import digest, save_json, sha256
-from .io import Artifacts, read_inputs, verify_artifacts
+from .io import Artifacts, check_gold_path, read_inputs, verify_artifacts
 from .records import Prediction, Stage
 from .runner import PROTOCOL, summarize_e2, summarize_e3
 from .transport import Budget, EvaluationClient, prompt, tree_commitment
@@ -29,6 +29,7 @@ def decode_rows(path, model):
 
 def rescore(source_run: Path, data: Path, gold: Path, out: Path):
     """Read immutable saved decisions; gold cannot change predictions or calls."""
+    check_gold_path(gold)
     source=verify_artifacts(source_run)
     require(source['split']=='development', 'Rescoring command is development only')
     items,identity=read_inputs(data)

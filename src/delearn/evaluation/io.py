@@ -41,12 +41,17 @@ def read_inputs(data: Path, split='development', *, allow_test=False):
                   'reviewer_status': seal['reviewer_status'], 'builder_commit': seal['source_commit']}
 
 
-def read_gold(path: Path, ids, *, split='development', frozen_subset=False):
-    # In development mode the combined builder artifact is off-limits, including
-    # "verify_seal", which would traverse every test file and gold row.
+def check_gold_path(path: Path, *, split='development'):
+    """Reject forbidden artifact names before hashing or opening their bytes."""
     require(path.name != 'labels.jsonl', 'Supply separately exported split gold, not the mixed-split labels artifact')
     require(split!='development' or 'test' not in path.stem.replace('_','-').replace('.','-').split('-'),
             'Development cannot open a test-named gold artifact')
+
+
+def read_gold(path: Path, ids, *, split='development', frozen_subset=False):
+    # In development mode the combined builder artifact is off-limits, including
+    # "verify_seal", which would traverse every test file and gold row.
+    check_gold_path(path, split=split)
     rows = []
     for line in path.read_text(encoding='utf8').splitlines():
         body = json.loads(line)

@@ -287,5 +287,37 @@ uv run dlab evaluation development-selection --data <worktree-data-dir> --gold <
 
 The rescoring command verifies the original artifact index and exact development
 source identity, preserves decisions and call records, and records both producing
-and scoring commits. It has no test split option. All development tables/plots
+and scoring commits. It has no test split option. Forbidden mixed/test artifact
+names are rejected before even hashing them. All development tables/plots
 are labeled development engineering outputs, not independent scientific evidence.
+
+## Measured development pilot: engineering finding
+
+The bounded DeepSeek Flash pilot used 4,096 input / 1,024 output token bounds,
+one gateway physical attempt per request, and the published peak tariff above.
+Across synthetic and MERLIN development pairs, 40 logical requests produced 48
+physical attempts (including authorized schema repairs). All actual identities
+were `deepseek-flash`; no usage remained unresolved. Typed Decimal accrued cost
+was USD 0.046024416. The shared ledger conservatively charged USD 0.046046 after
+per-attempt micro-USD ceilings. Gateway token totals agreed exactly: 21,912 input
+(11,136 cached, 10,776 uncached), 35,604 output, including 33,708 reasoning tokens.
+The gateway's floating-point cost serialization differed from the Decimal total
+by less than USD 1e-15; it is not represented as exact Decimal cost agreement.
+
+Only 12/40 logical requests ended with a schema-valid output: synthetic baseline
+7/14 and judge 2/14; MERLIN baseline 2/6 and judge 1/6. Many completions exhausted
+the output bound during reasoning; other outputs failed the strict schema.
+This frozen configuration is **not a production-readiness endorsement** and is
+not suitable for an unqualified main-experiment launch. No failed request was
+dropped or silently reclassified as a linguistic abstention. Revising the route
+or its bounds requires another explicit, recorded development decision/pilot
+inside the same shared caps, not a silent test-time adjustment.
+
+For unselected assumptions of 608 synthetic inputs / 61 repeats and 126 MERLIN
+inputs / 13 repeats, full baseline plus normal/shadow judge trees reserve
+USD 36.840504. With pilot ceiling charges, the total is USD 36.886550, within
+USD 40. The measured uncached first-pass token proxy is approximately USD 2.797253;
+it is neither a reservation bound nor an expected retry-inclusive cost. Actual
+held-out panel counts must be frozen only after independent acceptance.
+A validated LanguageTool endpoint and policy remain separate prerequisites;
+the development LanguageTool fixtures are not a tuned policy.

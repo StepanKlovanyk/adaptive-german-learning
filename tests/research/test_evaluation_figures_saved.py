@@ -240,6 +240,12 @@ def test_pilot_plots_use_saved_calls_and_keep_fixture_cost_unmeasured(tmp_path):
     assert live_judge['output_validity'] == {'value': None, 'numerator': 0, 'denominator': 0, 'reason': 'no_returned_outputs'}
     assert live_judge['measured_accrued_usd_total'] is None
     assert cost['quality_is_linguistic_accuracy'] is False
+    # Captured browser review found footer/legend overlap with the x-axis label.
+    for name, prefix in [('llm_cost_quality', 'Denominator details'),
+                         ('llm_latency', 'Sidecar retains sorted')]:
+        texts = ET.parse(destination / (name + '.svg')).getroot().findall('.//{http://www.w3.org/2000/svg}text')
+        note = next(node for node in texts if (node.text or '').startswith(prefix))
+        assert float(note.attrib['y']) >= 490
 
     validity = _sidecar(destination, 'llm_output_validity')['series']
     assert validity['quality_is_linguistic_accuracy'] is False

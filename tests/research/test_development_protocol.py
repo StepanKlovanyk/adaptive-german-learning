@@ -48,6 +48,12 @@ def test_development_rejects_test_gold_before_open(tmp_path,monkeypatch):
     def forbidden(*a,**k): raise AssertionError('Test gold opened')
     monkeypatch.setattr(Path,'read_text',forbidden)
     with pytest.raises(ValueError,match='test-named'): read_gold(tmp_path/'test.jsonl',['not-opened'])
+    def forbidden_hash(*a,**k): raise AssertionError('Forbidden artifact hashed before path check')
+    monkeypatch.setattr('delearn.evaluation.development.sha256',forbidden_hash)
+    with pytest.raises(ValueError,match='test-named'):
+        rescore(tmp_path/'missing-run',tmp_path/'data',tmp_path/'test.jsonl',tmp_path/'scored')
+    with pytest.raises(ValueError,match='mixed-split'):
+        rescore(tmp_path/'missing-run',tmp_path/'data',tmp_path/'labels.jsonl',tmp_path/'scored')
 
 
 def test_panel_rejects_duplicate_and_incomplete_pair():

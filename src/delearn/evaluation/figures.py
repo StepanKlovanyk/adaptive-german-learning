@@ -557,9 +557,9 @@ def _stage_tradeoff(destination, metrics, source):
         label = f"{mode[0].upper()}:{row['stage']} {row['axis']} {row['strength']}"
         body.append(_txt(x + 7, y - 7, label, size=8, fill=color))
         points.append((x, y))
-    body.append(_txt(120, 475, 'Filled = normal; hollow = shadow. Circle = task validity; square = grammaticality.', size=11, fill=MUTED))
+    body.append(_txt(120, 510, 'Filled = normal; hollow = shadow. Circle = task validity; square = grammaticality.', size=11, fill=MUTED))
     for index, stage in enumerate(color_for):
-        body.append(_legend_item(145 + index * 175, 510, color_for[stage], stage))
+        body.append(_legend_item(145 + index * 175, 545, color_for[stage], stage))
     _write_chart(destination, 'validation_stage_tradeoff', 'Per-stage detection and admission trade-off',
                  'Each point is a saved mode, stage, axis, and strength row. X is admitted invalid share; Y is stage detection recall.', body,
                  {'points': series}, source, ['metrics.json'],
@@ -817,7 +817,7 @@ def _cost_quality(destination, groups, source):
             body.append(_circle(x, y, 6, fill=color))
             label = f"{group['component']} · {group['source']} · {group['evaluation_mode']}"
             body.append(_txt(x + 8, y - 8, label, size=10, fill=color))
-        body.append(_txt(480, 460, 'Denominator details, outcome classes, usage summaries, and unsupported fixture groups are in the sidecar.', size=11, anchor='middle', fill=MUTED))
+        body.append(_txt(480, 490, 'Denominator details, outcome classes, usage summaries, and unsupported fixture groups are in the sidecar.', size=11, anchor='middle', fill=MUTED))
     _write_chart(destination, 'llm_cost_quality', 'Measured cost and output validity',
                  'Measured live metered actual accrued cost per physical attempt versus structured-output validity.', body,
                  series, source, ['llm_calls.parquet', 'metrics.json'],
@@ -866,9 +866,9 @@ def _latency(destination, calls, groups, source):
                 points.append((x, y))
             body.append(_path(points, stroke=color, width=2))
             label = f"{row['component']} · {row['source']} · {row['evaluation_mode']} · {row['billing_kind']} (n={len(values)})"
-            body.append(_legend_item(120, 455 + index * 22, color, label))
-        body.append(_txt(480, 455 + len(available) * 22 + 15, 'Sidecar retains sorted observed values, missing counts, and interpolated quantiles.', size=11, anchor='middle', fill=MUTED))
-        chart_height = max(560, 455 + len(available) * 22 + 60)
+            body.append(_legend_item(120, 490 + index * 22, color, label))
+        body.append(_txt(480, 490 + len(available) * 22 + 15, 'Sidecar retains sorted observed values, missing counts, and interpolated quantiles.', size=11, anchor='middle', fill=MUTED))
+        chart_height = max(560, 490 + len(available) * 22 + 60)
     _write_chart(destination, 'llm_latency', 'Saved physical-call latency distributions',
                  'Empirical cumulative distributions of saved physical-call latency values.', body,
                  {'groups': series, 'distribution': 'empirical_cdf', 'latency_field': 'latency_ms',
