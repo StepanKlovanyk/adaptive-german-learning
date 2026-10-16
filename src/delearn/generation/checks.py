@@ -60,7 +60,7 @@ class SpacyAnalyzer:
             for name in constraint.assessed_feature_names:
                 if name == 'separable' and not particle:
                     return CheckResult(result='abstain', reason_codes=['separability_unconfirmed'], evidence={'variants': evidence})
-                if name in {'auxiliary', 'separable'}:
+                if name in {'auxiliary', 'separable', 'licensed_form'}:
                     continue
                 values = token.morph.get(FEATURES.get(name, name))
                 expected = str(getattr(constraint.expected_morph, name))

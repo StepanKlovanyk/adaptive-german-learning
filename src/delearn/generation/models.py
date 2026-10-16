@@ -42,7 +42,7 @@ class Target(Strict):
         for cell in self.cells:
             require(bool(cell.sources) and all(s.license_id and s.attribution for s in cell.sources), 'Dictionary source license and attribution required')
             require(cell.lemma_id in c.lookup_lemma_ids, 'Unexpected lookup lemma')
-            require(all(getattr(cell.morph, f) == getattr(c.expected_morph, f) for f in c.assessed_feature_names), 'Variants differ on an assessed feature')
+            require(all(f == 'licensed_form' or getattr(cell.morph, f) == getattr(c.expected_morph, f) for f in c.assessed_feature_names), 'Variants differ on an assessed feature')
             require(cell.surface == unicodedata.normalize('NFC', cell.surface).strip(), 'Dictionary surfaces must be NFC')
         # Auxiliary is a joint construction license, never a Cartesian product.
         if c.auxiliary_license_id:

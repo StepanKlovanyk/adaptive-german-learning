@@ -1,0 +1,10 @@
+{
+  "model_directory": "data/models/hlr_history",
+  "model_id": "hlr_history",
+  "model_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "encodings": [],
+  "calibration": {
+    "kind": "logit_temperature",
+    "parameter": 2.5030548448775112
+  }
+}

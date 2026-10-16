@@ -41,7 +41,8 @@ class IndependentJudge:
 
 class GenerationService:
     def __init__(self, store: Store, corpus, analyzer, languagetool, client: PortableClient,
-                 generator_route: Route, judge_route: Route, *, reserved_ids: set[str], clock=None, observer=None):
+                 generator_route: Route, judge_route: Route, *, reserved_ids: set[str], clock=None, observer=None,
+                 prepare=None, on_publish=None):
         require(generator_route.actual_model != judge_route.actual_model and generator_route.family != judge_route.family,
                 'Generator and judge require different frozen actual models and families')
         self.store, self.ledger, self.corpus = store, Ledger(store), corpus
@@ -51,6 +52,7 @@ class GenerationService:
         self.reserved_ids = set(reserved_ids)
         self.clock = clock or (lambda: time.time_ns() // 1_000_000)
         self.observer = observer or (lambda event: None)
+        self.prepare, self.on_publish = prepare, on_publish
 
     def bank(self, target: Target) -> tuple[str, int] | None:
         with self.store.connection() as db:
@@ -132,6 +134,8 @@ class GenerationService:
                 candidate_id = job_id + ':' + str(number)
                 try:
                     item, exercise = construct(target, candidate, str(uuid4()), self.clock())
+                    if self.prepare is not None:
+                        item, exercise = self.prepare(target, item, exercise)
                 except ValueError as exc:
                     self.ledger.evidence(job_id, candidate_id + ':contract', {'stage': 'contract', 'result': 'fail',
                         'reason_codes': ['contract_preflight_failed'], 'candidate_sha256': digest(candidate.model_dump(mode='json')),
@@ -183,6 +187,8 @@ class GenerationService:
                         db.execute('INSERT INTO items VALUES(?,?,?,?,?,?)', (ready.item_id, ready.revision,
                             target.dictionary_manifest_sha256, ready.answer_key.contract_sha256, encoded(ready), encoded(exercise)))
                         self.observer('item_inserted')
+                        if self.on_publish is not None:
+                            self.on_publish(db, ready, exercise)
                         db.execute("INSERT INTO active_items VALUES(?,?,'ready')", (ready.item_id, ready.revision))
                         self.observer('item_activated')
                         db.execute("UPDATE generation_jobs SET status='ready',result_item_id=?,result_item_revision=?,lease_owner=NULL,lease_until_ms=NULL WHERE job_id=?", (ready.item_id, ready.revision, job_id))

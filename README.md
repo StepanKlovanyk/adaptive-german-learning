@@ -2,7 +2,7 @@
 
 A reproducible Python research foundation for an adaptive German-learning system. The first experiment studies recall prediction with half-life regression (HLR), including strictly causal personal lemma and morphology histories. It tests predictive association on held-out users—not whether a scheduler improves human learning.
 
-**Current implementation:** resource acquisition, provenance, preregistration, full dataset audit and resolution, a memory-bounded source-port reference reproduction, strictly causal German features, train/validation fitting with offline verification, frozen-model test evaluation under the frozen E1 decision rule, strict domain contracts, durable SQLite evidence, linguistic resources, conservative dictionary/rule answer diagnosis with certified distractors, corpus-first generation with a validation cascade, and pure learning-state/scheduler algorithms. The end-to-end application is not implemented. Neither reference reproduction nor validation selection establishes the history extension's held-out quality.
+**Current implementation:** resource acquisition, provenance, preregistration, full dataset audit and resolution, a memory-bounded source-port reference reproduction, strictly causal German features, train/validation fitting with offline verification, frozen-model test evaluation under the frozen E1 decision rule, strict domain contracts, durable SQLite evidence, linguistic resources, conservative dictionary/rule answer diagnosis with certified distractors, corpus-first generation with a validation cascade, and pure learning-state/scheduler algorithms. An authenticated local FastAPI backend connects these modules; a populated production bank and web UI remain external prerequisites. Neither reference reproduction nor validation selection establishes the history extension's held-out quality.
 
 [Learning state and scheduling](docs/learning.md) documents the frozen HLR/calibration adapter, decayed skill priors, evidence replay, feedback clocks, constrained direct-gain policy, duration reservations and small exact adaptive oracle. Its offline control commands are:
 
@@ -13,7 +13,7 @@ uv run dlab scheduler oracle-check --max-units 8 --run scheduler-oracle
 uv run dlab verify learning --run state-replay,scheduler-constraints,scheduler-oracle
 ```
 
-These use authored mathematical fixtures, not a final deployed model or human-learning evidence. Final diagnosis integration and multi-learner policy evaluation remain separate.
+These use authored mathematical fixtures, not a final deployed model or human-learning evidence. The local application integrates diagnosis with this reducer; multi-learner policy evaluation remains separate.
 
 ## Setup
 
@@ -308,6 +308,32 @@ results. The package must stay below 100 MB. Export uses Parquet when a pandas
 Parquet engine is available; otherwise `predictions.csv.gz` with round-trip
 float64 parsing. The runner invokes `uv run --with pandas` solely for the isolated
 load check; pandas is not a model dependency and the project lock is unchanged.
+
+## Local learning backend
+
+The [application guide](docs/application.md) documents the authenticated loopback
+FastAPI API, portable predictor/bank configuration, both response formats, durable
+feedback/session recovery, background content worker and Ukrainian explanations.
+No UI, production bank, provider credentials or fitted weights are bundled.
+Inference is off by default. The app's explicit engineering default is frozen
+`hlr_history` plus the all-validation temperature map; it is not evaluated evidence
+of app calibration or a reversal of the original research conclusion.
+
+```powershell
+uv run dlab app init --db runs/app.sqlite
+uv run pytest tests/e2e -q
+uv run dlab app self-test --restart-at-each-boundary --run app-e2e
+uv run dlab verify app --run app-e2e
+# After supplying APP_SECRET, APP_PREDICTOR_CONFIG and a trusted local bank:
+uv run dlab app import-bank --from-file data/processed/app-bank.json
+uv run dlab app serve --port 8000
+```
+
+Offline evidence uses real transactions, dictionary grading, learning/replay and
+scheduling, authored protocol record/replay, and hard process exits at observed
+SQL write/transaction boundaries. It does not replace a live provider smoke,
+external LanguageTool acceptance, real-resource bank coverage or linguistic
+quality evaluation. The guide gives the separately authorized live-smoke command.
 
 ## Sources and licenses
 
