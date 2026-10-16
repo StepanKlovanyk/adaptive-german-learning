@@ -4,16 +4,16 @@ from delearn.repro import digest
 
 
 def credit(answer: LearnerAnswer, diagnosis: Diagnosis, key: AnswerKey, exercise: Exercise) -> list[EvidenceAtom]:
+    require(diagnosis.answer_id == answer.answer_id, 'Diagnosis belongs to another answer')
+    if diagnosis.outcome == 'invalid_item':
+        return []
     require(len(key.target_units) == 1, 'Current credit policy requires exactly one assessed unit')
     unit = key.target_units[0]
-    require(diagnosis.answer_id == answer.answer_id, 'Diagnosis belongs to another answer')
     constraints = {c.constraint_id: c for c in key.tested_constraints}
     for violation in diagnosis.violations:
         require(violation.constraint_id in constraints, 'Violation not assessed by this key')
         c = constraints[violation.constraint_id]
         require(violation.skill == c.skill and violation.expected == c.expected_morph and violation.expected_cell_ids == c.expected_cells, 'Violation differs from frozen constraint')
-    if diagnosis.outcome == 'invalid_item':
-        return []
     if answer.kind == 'dont_know':
         require(not diagnosis.scoreable, 'Do-not-know cannot assert a grammatical diagnosis')
         unit_outcome, weight = 'failure', 1.0

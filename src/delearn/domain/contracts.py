@@ -414,6 +414,10 @@ class ValidationStage(Strict):
     evidence_artifact_sha256: Digest | None
 
 class TaskBankItem(Strict):
+    model_config = ConfigDict(json_schema_extra={
+        'if': {'properties': {'status': {'const': 'ready'}}, 'required': ['status']},
+        'then': {'properties': {'answer_key': {'properties': {'target_units': {'minItems': 1, 'maxItems': 1}}}}},
+    })
     schema_version: Literal["1.0"] = "1.0"
     item_id: ID
     revision: Annotated[int, Field(ge=1)]
@@ -438,6 +442,7 @@ class TaskBankItem(Strict):
         require(self.updated_at_ms >= self.created_at_ms, 'Item update predates creation')
         unique([v.stage for v in self.validation], 'validation stages')
         if self.status == 'ready':
+            require(len(self.answer_key.target_units) == 1, 'Ready requires exactly one target unit')
             require([v.stage for v in self.validation] == ['contract', 'analyzer', 'languagetool', 'judge'] and all(v.result == 'pass' for v in self.validation), 'Ready requires four ordered passing checks')
             require(self.quarantine_reason is None, 'Quarantined item cannot be ready')
             require(all(v.item_revision == self.revision and v.contract_sha256 == self.answer_key.contract_sha256

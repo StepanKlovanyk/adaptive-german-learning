@@ -1,7 +1,7 @@
 """Cross-record checks that require immutable external records, not JSON alone."""
 from collections.abc import Callable, Mapping
 
-from delearn.domain.contracts import (AnswerKey, Exercise, FormCell, TaskBankItem, require)
+from delearn.domain.contracts import (AnswerKey, Diagnosis, Exercise, FormCell, LearnerAnswer, TaskBankItem, normalized, require)
 from delearn.repro import digest
 
 
@@ -31,6 +31,18 @@ def validate_pair(exercise: Exercise, item: TaskBankItem) -> None:
         require({d.choice_id for d in key.distractors} == set(choices) - accepted, 'Every incorrect choice needs a certificate')
         require(len(key.distractors) == len(choices) - 1, 'Duplicate distractor certificates')
         require(all(choices[d.choice_id] == d.surface for d in key.distractors), 'Distractor surface differs from public choice')
+
+
+def validate_submission(answer: LearnerAnswer, diagnosis: Diagnosis, key: AnswerKey, exercise: Exercise) -> None:
+    """The same answer-surface checks apply on admission and saved evidence."""
+    require(diagnosis.answer_id == answer.answer_id, 'Diagnosis belongs to another answer')
+    require((exercise.format == 'type_form' and answer.kind != 'choice') or (exercise.format == 'multiple_choice' and answer.kind != 'text'), 'Submission kind differs from exercise format')
+    choices = {c.choice_id: c.text for c in exercise.choices}
+    require(answer.choice_id is None or answer.choice_id in choices, 'Unknown choice')
+    surface = normalized(answer.raw_text) if answer.kind == 'text' else choices[answer.choice_id] if answer.kind == 'choice' else ''
+    require(diagnosis.normalized_answer == surface, 'Diagnosis does not describe the submitted surface')
+    if diagnosis.scoreable and diagnosis.outcome == 'correct' and diagnosis.evidence_kind == 'exact_key':
+        require(surface in key.accepted_answers, 'Exact-key diagnosis is not an accepted surface')
 
 
 def validate_lexicon(key: AnswerKey, cells: Mapping[str, FormCell], manifest_hash: str,

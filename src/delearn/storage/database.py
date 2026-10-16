@@ -28,6 +28,10 @@ def connect(path: Path) -> sqlite3.Connection:
     db = sqlite3.connect(path, timeout=5, isolation_level=None)
     db.row_factory = sqlite3.Row
     db.execute('PRAGMA foreign_keys=ON')
+    db.execute('PRAGMA recursive_triggers=ON')
+    if db.execute('PRAGMA recursive_triggers').fetchone()[0] != 1:
+        db.close()
+        raise RuntimeError('Recursive SQLite triggers are required')
     db.execute('PRAGMA busy_timeout=5000')
     db.execute('PRAGMA synchronous=FULL')
     return db
@@ -63,10 +67,15 @@ def migrate(path: Path) -> None:
                 version = int(script.name.split('_')[0])
                 if version in applied:
                     continue
-                # Scripts contain plain DDL only; executescript would commit implicitly.
-                for statement in script.read_text(encoding='utf-8').split(';'):
-                    if statement.strip():
+                # complete_statement preserves trigger bodies; executescript would commit.
+                statement = ''
+                for line in script.read_text(encoding='utf-8').splitlines(keepends=True):
+                    statement += line
+                    if sqlite3.complete_statement(statement):
                         db.execute(statement)
+                        statement = ''
+                if statement.strip():
+                    raise ValueError('Incomplete SQL migration statement')
                 for table in APPEND_ONLY:
                     for operation in ('UPDATE', 'DELETE'):
                         db.execute(f"CREATE TRIGGER IF NOT EXISTS {table}_no_{operation.lower()} BEFORE {operation} ON {table} BEGIN SELECT RAISE(ABORT, 'append-only record'); END")

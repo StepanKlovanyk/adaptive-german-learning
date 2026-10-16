@@ -7,7 +7,7 @@ import pytest
 from delearn.domain.contracts import Diagnosis, LLMCallRecord, TaskBankItem
 from delearn.domain.supporting import Presentation, SplitRef
 from delearn.storage.probes import FIXTURE_HASH, example, initialize
-from delearn.storage.repository import Store
+from delearn.storage.repository import StalePresentation, Store
 from delearn.storage.database import migrate
 
 pytestmark = pytest.mark.integration
@@ -59,14 +59,16 @@ def test_unresolved_answers_and_invalid_items_survive_restart_without_false_cred
     assert all(a.outcome == 'neutral' for a in event.atoms)
     pending = Store(path).checkpoint().pending_feedback_answer_ids
     assert pending == ([] if outcome == 'invalid_item' else [answer.answer_id])
-    ack = Store(path).acknowledge_feedback(answer.answer_id, received_at_ms=3000, recorded_at_ms=3001)
-    assert not ack.atoms
     if outcome == 'invalid_item':
-        assert not ack.exposure_unit_ids
+        with pytest.raises(StalePresentation, match='unavailable'):
+            Store(path).acknowledge_feedback(answer.answer_id, received_at_ms=3000, recorded_at_ms=3001)
+        assert len(store.events()) == 1
         assert store.checkpoint().units == []
         with store.connection() as db:
             assert db.execute('SELECT status FROM active_items').fetchone()[0] == 'quarantined'
     else:
+        ack = Store(path).acknowledge_feedback(answer.answer_id, received_at_ms=3000, recorded_at_ms=3001)
+        assert not ack.atoms
         assert store.checkpoint().units[0].successes == store.checkpoint().units[0].failures == 0.0
         assert store.checkpoint().units[0].last_exposure_at_ms == 3000
 
@@ -85,7 +87,7 @@ def test_physical_call_attempts_are_unique_and_unknown_usage_stays_null(tmp_path
         'http_status': 200, 'provider_request_id': None, 'error_code': 'interrupted', 'retry_of_call_id': None, 'replay_of_call_id': None,
     })
     store.put_call(call)
-    with pytest.raises(sqlite3.IntegrityError, match='UNIQUE'):
+    with pytest.raises(sqlite3.IntegrityError, match='append-only'):
         store.put_call(LLMCallRecord.model_validate({**call.model_dump(), 'call_id': 'different-id'}))
     retry = LLMCallRecord.model_validate({**call.model_dump(), 'call_id': 'retry', 'attempt_number': 2, 'retry_of_call_id': call.call_id})
     store.put_call(retry)
@@ -100,7 +102,7 @@ def test_supporting_records_are_append_only(tmp_path):
     store = Store(path)
     ref = SplitRef(experiment='e1', split='train', manifest_sha256=FIXTURE_HASH, policy_version='authored-test-only', seed=1729)
     store.put_record('reference', ref)
-    with pytest.raises(sqlite3.IntegrityError, match='UNIQUE'):
+    with pytest.raises(sqlite3.IntegrityError, match='append-only'):
         store.put_record('reference', ref)
     with pytest.raises(ValueError, match='Unsupported record'):
         store.put_record('untyped', {'key': 'value'})

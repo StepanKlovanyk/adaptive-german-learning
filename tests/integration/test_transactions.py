@@ -85,6 +85,7 @@ def test_new_item_revision_invalidates_old_open_presentation(tmp_path):
     exercise = Exercise.model_validate({**exercise.model_dump(), 'revision': 2})
     revised = TaskBankItem.model_validate({**item.model_dump(), 'revision': 2, 'status': 'pending', 'answer_key': key.model_dump(), 'exercise_template_sha256': template_hash(exercise)})
     store.put_item(revised, exercise)
+    store.activate_item(revised.item_id, revised.revision)
     with pytest.raises(StalePresentation):
         submit(store, item, answer, diagnosis)
     assert store.events() == []

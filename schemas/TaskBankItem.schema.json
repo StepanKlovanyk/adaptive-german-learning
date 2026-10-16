@@ -728,6 +728,16 @@
   },
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
+  "if": {
+    "properties": {
+      "status": {
+        "const": "ready"
+      }
+    },
+    "required": [
+      "status"
+    ]
+  },
   "properties": {
     "answer_key": {
       "$ref": "#/$defs/AnswerKey"
@@ -889,6 +899,18 @@
     "updated_at_ms",
     "quarantine_reason"
   ],
+  "then": {
+    "properties": {
+      "answer_key": {
+        "properties": {
+          "target_units": {
+            "maxItems": 1,
+            "minItems": 1
+          }
+        }
+      }
+    }
+  },
   "title": "TaskBankItem",
   "type": "object"
 }

@@ -6,7 +6,7 @@ import sqlite3
 from pathlib import Path
 
 from delearn.domain.contracts import Diagnosis, Exercise, LearnerAnswer, LearningEvent, ModelState, TaskBankItem, require
-from delearn.domain.boundaries import validate_pair
+from delearn.domain.boundaries import validate_pair, validate_submission
 from delearn.domain.evidence import credit
 from delearn.domain.replay import EvidenceCheckpoint, replay
 from delearn.domain.schemas import REQUIRED, SUPPORTING, export, inspect_public_schema, schema_for
@@ -19,6 +19,7 @@ from delearn.storage.probes import duplicate_probe, initialize
 def inspect_database(path: Path) -> dict:
     store = Store(path)
     with store.connection() as db:
+        require(db.execute('PRAGMA recursive_triggers').fetchone()[0] == 1, 'Recursive triggers are disabled')
         require(db.execute('PRAGMA integrity_check').fetchone()[0] == 'ok', 'SQLite integrity check failed')
         require(not db.execute('PRAGMA foreign_key_check').fetchall(), 'Foreign key violation')
         migrations = {r[0]: r[1] for r in db.execute('SELECT version,sha256 FROM migrations')}
@@ -26,8 +27,14 @@ def inspect_database(path: Path) -> dict:
         require(migrations == expected, 'Migrations differ')
         schema = {r[0]: r[1] for r in db.execute("SELECT name,sql FROM sqlite_master WHERE sql IS NOT NULL ORDER BY name")}
         for table in APPEND_ONLY:
-            for operation in ('update', 'delete'):
+            for operation in ('update', 'delete', 'replace'):
                 require(f'{table}_no_{operation}' in schema, 'Append-only guard missing')
+        for name in ('active_items_no_replace', 'active_items_monotonic', 'active_items_no_delete',
+                     'active_items_no_reapproval', 'active_items_ready_insert_guard', 'active_items_ready_update_guard'):
+            require(name in schema, 'Active revision guard missing')
+        for row in db.execute("SELECT i.body FROM active_items a JOIN items i USING(item_id,revision) WHERE a.status='ready'"):
+            active = TaskBankItem.model_validate_json(row[0])
+            require(active.status == 'ready' and len(active.answer_key.target_units) == 1, 'Active ready item is not serveable')
         counts = {name: db.execute(f'SELECT count(*) FROM {name}').fetchone()[0] for name in ('answers', 'diagnoses', 'events', 'checkpoints')}
         events = store._events(db)
         prior = None
@@ -62,6 +69,7 @@ def inspect_database(path: Path) -> dict:
             item_row = db.execute('SELECT body,exercise FROM items WHERE item_id=? AND revision=?', (answer.exercise_id, answer.exercise_revision)).fetchone()
             item = TaskBankItem.model_validate_json(item_row['body'])
             require(diagnosis.resource_manifest_sha256 == item.answer_key.dictionary_manifest_sha256, 'Diagnosis resource hash differs from key')
+            validate_submission(answer, diagnosis, item.answer_key, Exercise.model_validate_json(item_row['exercise']))
             scored = next(e for e in events if e.answer_id == answer.answer_id and e.kind == 'answer_scored')
             require(scored.atoms == credit(answer, diagnosis, item.answer_key, Exercise.model_validate_json(item_row['exercise'])), 'Saved credit differs from frozen policy')
         for row in db.execute('SELECT * FROM events'):
@@ -98,12 +106,55 @@ def sql_uniqueness_probes(path: Path) -> dict:
             candidate = {**row, **updates}
             try:
                 with transaction(db):
+                    # Isolate native uniqueness constraints from the insert guard.
+                    # The failed transaction rolls this DDL back too.
+                    db.execute(f'DROP TRIGGER {table}_no_replace')
                     db.execute(f"INSERT INTO {table} ({','.join(candidate)}) VALUES ({','.join('?' for _ in candidate)})", tuple(candidate.values()))
             except sqlite3.IntegrityError as error:
                 require('UNIQUE constraint failed' in str(error), f'{label} failed for another reason')
                 results[label] = str(error)
             else:
                 raise ValueError(f'SQL allowed {label}')
+    return results
+
+
+def sql_replacement_probes(path: Path) -> dict:
+    """Exercise both replacement spellings on every immutable table.
+
+    Unused tables get transaction-local SQL fixtures only; no LLM inference or
+    learner activity is fabricated in the persisted ledger.
+    """
+    results = {}
+    with Store(path).connection() as db:
+        try:
+            for recursive in (0, 1):
+                db.execute(f'PRAGMA recursive_triggers={recursive}')
+                for table in APPEND_ONLY:
+                    with transaction(db):
+                        db.execute('SAVEPOINT replacement_probe')
+                        try:
+                            if table == 'llm_calls' and not db.execute('SELECT 1 FROM llm_calls').fetchone():
+                                db.execute("INSERT INTO llm_calls VALUES ('sql-probe','sql-probe',1,'{}')")
+                            if table == 'records' and not db.execute('SELECT 1 FROM records').fetchone():
+                                db.execute("INSERT INTO records VALUES ('sql-probe','sql-probe','{}')")
+                            row = db.execute(f'SELECT * FROM {table} LIMIT 1').fetchone()
+                            require(row is not None, f'Replacement probe lacks an authored {table} row')
+                            before = [tuple(r) for r in db.execute(f'SELECT * FROM {table}')]
+                            candidate = {**dict(row), 'body': '{}'}
+                            for verb in ('INSERT OR REPLACE', 'REPLACE'):
+                                try:
+                                    db.execute(f"{verb} INTO {table} ({','.join(candidate)}) VALUES ({','.join('?' for _ in candidate)})", tuple(candidate.values()))
+                                except sqlite3.IntegrityError as error:
+                                    require('append-only' in str(error), 'Replacement failed for an unrelated reason')
+                                    results[f'{table}/{recursive}/{verb}'] = str(error)
+                                else:
+                                    raise ValueError(f'Replacement overwrote immutable {table}')
+                                require([tuple(r) for r in db.execute(f'SELECT * FROM {table}')] == before, 'Replacement changed saved rows')
+                        finally:
+                            db.execute('ROLLBACK TO replacement_probe')
+                            db.execute('RELEASE replacement_probe')
+        finally:
+            db.execute('PRAGMA recursive_triggers=ON')
     return results
 
 
@@ -146,17 +197,18 @@ def verify_storage(path: Path, run: Run) -> dict:
     require(migration == load_json(path / 'migration.json'), 'Migration evidence differs from actual SQLite')
     concurrency = duplicate_probe(run.path / 'duplicates.sqlite')
     uniqueness = sql_uniqueness_probes(run.path / 'duplicates.sqlite')
+    replacements = sql_replacement_probes(run.path / 'duplicates.sqlite')
     rollback = rollback_probe(run.path / 'rollback.sqlite')
     duplicate_database = inspect_database(run.path / 'duplicates.sqlite')
     require(duplicate_database['counts'] == {'answers': 1, 'diagnoses': 1, 'events': 2, 'checkpoints': 2}, 'Exactly-once counts differ')
     rollback_database = inspect_database(run.path / 'rollback.sqlite')
     result = {'artifact_kind': 'storage', 'verified': path.name, 'required_schema_families': [m.__name__ for m in REQUIRED],
               'public_schema_reachable_properties': sorted(inspect_public_schema(schema_for(Exercise))),
-              'concurrency': concurrency, 'sql_uniqueness': uniqueness, 'rollback': rollback,
+              'concurrency': concurrency, 'sql_uniqueness': uniqueness, 'sql_replacement_guards': replacements, 'rollback': rollback,
               'duplicate_database': duplicate_database, 'rollback_database': rollback_database,
               'learning_model_status': 'not_run; checkpoints are model-independent evidence indexes'}
     save_json(run.path / 'storage-evidence.json', result)
     return {k: result[k] for k in ('artifact_kind', 'verified', 'required_schema_families', 'concurrency', 'sql_uniqueness', 'rollback', 'learning_model_status')} | {
         'counts': duplicate_database['counts'], 'checkpoints_replayed': duplicate_database['checkpoints_replayed'],
-        'evidence_file': 'storage-evidence.json',
+        'replacement_probes_passed': len(replacements), 'evidence_file': 'storage-evidence.json',
     }

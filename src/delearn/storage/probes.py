@@ -57,6 +57,7 @@ def initialize(path: Path):
     store = Store(path)
     item, exercise, presentation, decision, answer, diagnosis = example()
     store.put_item(item, exercise)
+    store.activate_item(item.item_id, item.revision)
     store.put_decision(decision)
     store.present(presentation)
     return store, item, answer, diagnosis

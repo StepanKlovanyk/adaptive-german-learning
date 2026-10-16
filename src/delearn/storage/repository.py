@@ -9,9 +9,9 @@ import math
 from decimal import Decimal
 from uuid import uuid4
 
-from delearn.domain.boundaries import validate_pair
+from delearn.domain.boundaries import validate_pair, validate_submission
 from delearn.domain.contracts import (Diagnosis, Exercise, LearnerAnswer, LearningEvent, LLMCallRecord,
-                                      ModelState, TaskBankItem, normalized, require)
+                                      ModelState, TaskBankItem, require)
 from delearn.domain.evidence import credit
 from delearn.domain.projector import ModelProjector
 from delearn.domain.replay import EvidenceCheckpoint, advance, event_hash, replay
@@ -67,11 +67,19 @@ class Store:
             original = Presentation.model_validate_json(row['body']).model_dump()
             return Presentation.model_validate({**original, 'status': row['status'], 'accepted_answer_id': row['accepted_answer_id'], 'closed_at_ms': row['closed_at_ms']})
 
+    @staticmethod
+    def _require_available(db: sqlite3.Connection, item_id: str, revision: int) -> None:
+        current = db.execute('SELECT revision,status FROM active_items WHERE item_id=?', (item_id,)).fetchone()
+        if current is None or current['revision'] != revision or current['status'] != 'ready':
+            raise StalePresentation('Item revision is unavailable')
+
     def public_exercise(self, presentation_id: str) -> Exercise:
-        with self.connection() as db:
+        """Live serving only; internal item/answer getters retain archival evidence."""
+        with self.connection() as db, transaction(db):
             row = db.execute('SELECT i.exercise, p.body FROM presentations p JOIN items i ON i.item_id=p.item_id AND i.revision=p.revision WHERE presentation_id=?', (presentation_id,)).fetchone()
             require(row is not None, 'Unknown presentation')
             presentation = Presentation.model_validate_json(row['body'])
+            self._require_available(db, presentation.item_id, presentation.revision)
             public = Exercise.model_validate_json(row['exercise']).model_dump()
             return Exercise.model_validate({**public, 'presentation_id': presentation.id, 'expires_at_ms': presentation.expires_at_ms})
 
@@ -96,8 +104,22 @@ class Store:
                 require(prior['body'] == encoded(item) and prior['exercise'] == encoded(exercise), 'Item revisions are immutable')
                 return
             db.execute('INSERT INTO items VALUES (?,?,?,?,?,?)', (item.item_id, item.revision, item.answer_key.dictionary_manifest_sha256, item.answer_key.contract_sha256, encoded(item), encoded(exercise)))
+
+    def activate_item(self, item_id: str, revision: int) -> None:
+        """Select an already stored revision without permitting rollback or reapproval."""
+        with self.connection() as db, transaction(db):
+            row = db.execute('SELECT body FROM items WHERE item_id=? AND revision=?', (item_id, revision)).fetchone()
+            require(row is not None, 'Unknown item revision')
+            item = TaskBankItem.model_validate_json(row['body'])
+            current = db.execute('SELECT revision FROM active_items WHERE item_id=?', (item_id,)).fetchone()
+            require(current is None or revision >= current['revision'], 'Active revision cannot decrease')
+            if current is not None and revision == current['revision']:
+                return  # Re-selecting an identity never restores its former ready status.
             status = item.status if item.status in {'ready', 'quarantined', 'retired'} else 'pending'
-            db.execute('INSERT INTO active_items VALUES (?,?,?) ON CONFLICT(item_id) DO UPDATE SET revision=excluded.revision, status=excluded.status', (item.item_id, item.revision, status))
+            if current is None:
+                db.execute('INSERT INTO active_items VALUES (?,?,?)', (item_id, revision, status))
+            else:
+                db.execute('UPDATE active_items SET revision=?,status=? WHERE item_id=?', (revision, status, item_id))
 
     def set_item_status(self, item_id: str, revision: int, status: str) -> None:
         require(status in {'pending', 'quarantined', 'retired'}, 'Ready requires a new validated revision')
@@ -203,17 +225,12 @@ class Store:
             if presentation.expires_at_ms is not None and recorded_at_ms >= presentation.expires_at_ms:
                 raise StalePresentation('Presentation expired before commit')
             exercise = Exercise.model_validate_json(row['exercise'])
-            require((exercise.format == 'type_form' and answer.kind != 'choice') or (exercise.format == 'multiple_choice' and answer.kind != 'text'), 'Submission kind differs from exercise format')
-            require(answer.choice_id is None or answer.choice_id in {c.choice_id for c in exercise.choices}, 'Unknown choice')
-            surface = normalized(answer.raw_text) if answer.kind == 'text' else next((c.text for c in exercise.choices if c.choice_id == answer.choice_id), '')
-            require(diagnosis.normalized_answer == surface, 'Diagnosis does not describe the submitted surface')
-            if diagnosis.scoreable and diagnosis.outcome == 'correct' and diagnosis.evidence_kind == 'exact_key':
-                require(surface in key.accepted_answers, 'Exact-key diagnosis is not an accepted surface')
+            validate_submission(answer, diagnosis, key, exercise)
             if self.projector is not None:
                 decision = SchedulerDecision.model_validate_json(db.execute('SELECT body FROM scheduler_decisions WHERE decision_id=?', (presentation.scheduler_decision_id,)).fetchone()[0])
                 if decision.predictor_artifact_sha256 != self.projector.model_artifact_sha256:
                     raise StalePresentation('Predictor artifact changed since presentation')
-            atoms = credit(answer, diagnosis, key, exercise)
+            atoms = [] if diagnosis.outcome == 'invalid_item' else credit(answer, diagnosis, key, exercise)
             db.execute('INSERT INTO answers(answer_id,presentation_id,idempotency_key,payload_hash,body) VALUES (?,?,?,?,?)', (answer.answer_id, answer.presentation_id, answer.idempotency_key, answer.payload_sha256, encoded(answer)))
             db.execute('INSERT INTO diagnoses VALUES (?,?,?)', (diagnosis.diagnosis_id, answer.answer_id, encoded(diagnosis)))
             exposure = [u.unit_id for u in key.target_units] if diagnosis.scoreable and diagnosis.outcome == 'correct' else []
@@ -233,6 +250,7 @@ class Store:
             row = db.execute("SELECT body FROM events WHERE answer_id=? AND kind='answer_scored'", (answer_id,)).fetchone()
             require(row is not None, 'Unknown scored answer')
             scored = LearningEvent.model_validate_json(row[0])
+            self._require_available(db, scored.item_id, scored.item_revision)
             require(received_at_ms >= scored.occurred_at_ms, 'Feedback predates answer')
             require(not db.execute("SELECT 1 FROM events WHERE supersedes_event_id=?", (scored.event_id,)).fetchone(), 'Cannot acknowledge voided evidence')
             # Unknown/ambiguous answers can receive verified-key feedback too.
