@@ -1,0 +1,178 @@
+{
+  "$defs": {
+    "ErrorRule": {
+      "additionalProperties": false,
+      "properties": {
+        "add_prefix": {
+          "default": "",
+          "title": "Add Prefix",
+          "type": "string"
+        },
+        "add_suffix": {
+          "default": "",
+          "title": "Add Suffix",
+          "type": "string"
+        },
+        "approved_expected_history_targets": {
+          "items": {
+            "const": "verb_form:Part",
+            "type": "string"
+          },
+          "title": "Approved Expected History Targets",
+          "type": "array"
+        },
+        "lemma_id": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Lemma Id",
+          "type": "string"
+        },
+        "remove_prefix": {
+          "default": "",
+          "title": "Remove Prefix",
+          "type": "string"
+        },
+        "remove_suffix": {
+          "default": "",
+          "title": "Remove Suffix",
+          "type": "string"
+        },
+        "rule_id": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Rule Id",
+          "type": "string"
+        },
+        "skill": {
+          "enum": [
+            "noun_gender",
+            "prep_case",
+            "perfekt_aux",
+            "partizip_ii",
+            "praeteritum_strong",
+            "praesens_form",
+            "passive_aux"
+          ],
+          "title": "Skill",
+          "type": "string"
+        },
+        "source_cell_ids": {
+          "items": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Source Cell Ids",
+          "type": "array"
+        },
+        "source_surface": {
+          "title": "Source Surface",
+          "type": "string"
+        },
+        "sources": {
+          "items": {
+            "$ref": "#/$defs/SourceRef"
+          },
+          "title": "Sources",
+          "type": "array"
+        },
+        "supported_atom": {
+          "const": "licensed_form",
+          "default": "licensed_form",
+          "title": "Supported Atom",
+          "type": "string"
+        },
+        "transformation": {
+          "enum": [
+            "weak_past_regularization",
+            "participle_affix",
+            "present_ending"
+          ],
+          "title": "Transformation",
+          "type": "string"
+        },
+        "version": {
+          "const": "1.0",
+          "default": "1.0",
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "rule_id",
+        "lemma_id",
+        "skill",
+        "transformation",
+        "source_cell_ids",
+        "source_surface",
+        "sources"
+      ],
+      "title": "ErrorRule",
+      "type": "object"
+    },
+    "SourceRef": {
+      "additionalProperties": false,
+      "properties": {
+        "artifact_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Artifact Sha256",
+          "type": "string"
+        },
+        "attribution": {
+          "title": "Attribution",
+          "type": "string"
+        },
+        "dataset": {
+          "title": "Dataset",
+          "type": "string"
+        },
+        "license_id": {
+          "title": "License Id",
+          "type": "string"
+        },
+        "record_id": {
+          "title": "Record Id",
+          "type": "string"
+        },
+        "release": {
+          "title": "Release",
+          "type": "string"
+        },
+        "uri": {
+          "title": "Uri",
+          "type": "string"
+        }
+      },
+      "required": [
+        "dataset",
+        "release",
+        "record_id",
+        "artifact_sha256",
+        "license_id",
+        "attribution",
+        "uri"
+      ],
+      "title": "SourceRef",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "policy_id": {
+      "const": "malformed_form_rules_v1",
+      "default": "malformed_form_rules_v1",
+      "title": "Policy Id",
+      "type": "string"
+    },
+    "rules": {
+      "items": {
+        "$ref": "#/$defs/ErrorRule"
+      },
+      "title": "Rules",
+      "type": "array"
+    }
+  },
+  "title": "RuleBook",
+  "type": "object"
+}

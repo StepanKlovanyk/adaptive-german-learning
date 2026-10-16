@@ -1,0 +1,544 @@
+{
+  "$defs": {
+    "Choice": {
+      "additionalProperties": false,
+      "properties": {
+        "choice_id": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Choice Id",
+          "type": "string"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "choice_id",
+        "text"
+      ],
+      "title": "Choice",
+      "type": "object"
+    },
+    "DistractorCertificate": {
+      "additionalProperties": false,
+      "properties": {
+        "alternative_analyses": {
+          "items": {
+            "$ref": "#/$defs/FormCell"
+          },
+          "title": "Alternative Analyses",
+          "type": "array"
+        },
+        "checking_contract_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Checking Contract Sha256",
+          "type": "string"
+        },
+        "choice_id": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Choice Id",
+          "type": "string"
+        },
+        "coverage_certificate_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Coverage Certificate Sha256",
+          "type": "string"
+        },
+        "diagnosis_policy_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Diagnosis Policy Sha256",
+          "type": "string"
+        },
+        "grammar_status": {
+          "enum": [
+            "invalid",
+            "valid_other_construction",
+            "unknown"
+          ],
+          "title": "Grammar Status",
+          "type": "string"
+        },
+        "minimal_violation_sets": {
+          "items": {
+            "items": {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "title": "Minimal Violation Sets",
+          "type": "array"
+        },
+        "normalization_policy_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Normalization Policy Sha256",
+          "type": "string"
+        },
+        "resource_manifest_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Resource Manifest Sha256",
+          "type": "string"
+        },
+        "rule_id": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Rule Id",
+          "type": "string"
+        },
+        "rulebook_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Rulebook Sha256",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": "1.0",
+          "default": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "source_cells": {
+          "items": {
+            "$ref": "#/$defs/FormCell"
+          },
+          "title": "Source Cells",
+          "type": "array"
+        },
+        "surface": {
+          "title": "Surface",
+          "type": "string"
+        },
+        "violated_constraint_ids": {
+          "items": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Violated Constraint Ids",
+          "type": "array"
+        },
+        "violated_skills": {
+          "items": {
+            "enum": [
+              "noun_gender",
+              "prep_case",
+              "perfekt_aux",
+              "partizip_ii",
+              "praeteritum_strong",
+              "praesens_form",
+              "passive_aux"
+            ],
+            "type": "string"
+          },
+          "title": "Violated Skills",
+          "type": "array"
+        }
+      },
+      "required": [
+        "choice_id",
+        "surface",
+        "checking_contract_sha256",
+        "normalization_policy_sha256",
+        "diagnosis_policy_sha256",
+        "rulebook_sha256",
+        "resource_manifest_sha256",
+        "coverage_certificate_sha256",
+        "source_cells",
+        "alternative_analyses",
+        "violated_skills",
+        "violated_constraint_ids",
+        "minimal_violation_sets",
+        "rule_id",
+        "grammar_status"
+      ],
+      "title": "DistractorCertificate",
+      "type": "object"
+    },
+    "FormCell": {
+      "additionalProperties": false,
+      "properties": {
+        "cell_id": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Cell Id",
+          "type": "string"
+        },
+        "coverage": {
+          "enum": [
+            "enumerated",
+            "partial",
+            "unknown"
+          ],
+          "title": "Coverage",
+          "type": "string"
+        },
+        "lemma_id": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Lemma Id",
+          "type": "string"
+        },
+        "morph": {
+          "$ref": "#/$defs/Morph"
+        },
+        "sources": {
+          "items": {
+            "$ref": "#/$defs/SourceRef"
+          },
+          "title": "Sources",
+          "type": "array"
+        },
+        "surface": {
+          "title": "Surface",
+          "type": "string"
+        }
+      },
+      "required": [
+        "cell_id",
+        "lemma_id",
+        "surface",
+        "morph",
+        "sources",
+        "coverage"
+      ],
+      "title": "FormCell",
+      "type": "object"
+    },
+    "Morph": {
+      "additionalProperties": false,
+      "properties": {
+        "auxiliary": {
+          "anyOf": [
+            {
+              "enum": [
+                "haben",
+                "sein",
+                "werden"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Auxiliary"
+        },
+        "case": {
+          "anyOf": [
+            {
+              "enum": [
+                "Nom",
+                "Acc",
+                "Dat",
+                "Gen"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Case"
+        },
+        "gender": {
+          "anyOf": [
+            {
+              "enum": [
+                "Masc",
+                "Fem",
+                "Neut"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Gender"
+        },
+        "mood": {
+          "anyOf": [
+            {
+              "enum": [
+                "Ind",
+                "Sub",
+                "Imp"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Mood"
+        },
+        "number": {
+          "anyOf": [
+            {
+              "enum": [
+                "Sing",
+                "Plur"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Number"
+        },
+        "person": {
+          "anyOf": [
+            {
+              "enum": [
+                1,
+                2,
+                3
+              ],
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Person"
+        },
+        "pos": {
+          "enum": [
+            "NOUN",
+            "VERB",
+            "AUX",
+            "DET",
+            "ADJ",
+            "OTHER"
+          ],
+          "title": "Pos",
+          "type": "string"
+        },
+        "separable": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Separable"
+        },
+        "tense": {
+          "anyOf": [
+            {
+              "enum": [
+                "Pres",
+                "Past"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tense"
+        },
+        "verb_form": {
+          "anyOf": [
+            {
+              "enum": [
+                "Fin",
+                "Inf",
+                "Part"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Verb Form"
+        }
+      },
+      "required": [
+        "pos"
+      ],
+      "title": "Morph",
+      "type": "object"
+    },
+    "SourceRef": {
+      "additionalProperties": false,
+      "properties": {
+        "artifact_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Artifact Sha256",
+          "type": "string"
+        },
+        "attribution": {
+          "title": "Attribution",
+          "type": "string"
+        },
+        "dataset": {
+          "title": "Dataset",
+          "type": "string"
+        },
+        "license_id": {
+          "title": "License Id",
+          "type": "string"
+        },
+        "record_id": {
+          "title": "Record Id",
+          "type": "string"
+        },
+        "release": {
+          "title": "Release",
+          "type": "string"
+        },
+        "uri": {
+          "title": "Uri",
+          "type": "string"
+        }
+      },
+      "required": [
+        "dataset",
+        "release",
+        "record_id",
+        "artifact_sha256",
+        "license_id",
+        "attribution",
+        "uri"
+      ],
+      "title": "SourceRef",
+      "type": "object"
+    },
+    "TaggedDistractor": {
+      "additionalProperties": false,
+      "properties": {
+        "certificate_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Certificate Sha256",
+          "type": "string"
+        },
+        "choice_id": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Choice Id",
+          "type": "string"
+        },
+        "grammar_status": {
+          "enum": [
+            "invalid",
+            "valid_other_construction",
+            "unknown"
+          ],
+          "title": "Grammar Status",
+          "type": "string"
+        },
+        "rule_id": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Rule Id",
+          "type": "string"
+        },
+        "surface": {
+          "title": "Surface",
+          "type": "string"
+        },
+        "violated_constraint_ids": {
+          "items": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Violated Constraint Ids",
+          "type": "array"
+        },
+        "violated_skills": {
+          "items": {
+            "enum": [
+              "noun_gender",
+              "prep_case",
+              "perfekt_aux",
+              "partizip_ii",
+              "praeteritum_strong",
+              "praesens_form",
+              "passive_aux"
+            ],
+            "type": "string"
+          },
+          "title": "Violated Skills",
+          "type": "array"
+        }
+      },
+      "required": [
+        "choice_id",
+        "surface",
+        "violated_skills",
+        "violated_constraint_ids",
+        "rule_id",
+        "certificate_sha256",
+        "grammar_status"
+      ],
+      "title": "TaggedDistractor",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "certificates": {
+      "items": {
+        "$ref": "#/$defs/DistractorCertificate"
+      },
+      "title": "Certificates",
+      "type": "array"
+    },
+    "choices": {
+      "items": {
+        "$ref": "#/$defs/Choice"
+      },
+      "title": "Choices",
+      "type": "array"
+    },
+    "distractors": {
+      "items": {
+        "$ref": "#/$defs/TaggedDistractor"
+      },
+      "title": "Distractors",
+      "type": "array"
+    },
+    "format": {
+      "enum": [
+        "multiple_choice",
+        "type_form"
+      ],
+      "title": "Format",
+      "type": "string"
+    },
+    "reason_code": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Reason Code",
+      "type": "string"
+    }
+  },
+  "required": [
+    "format",
+    "choices",
+    "distractors",
+    "certificates",
+    "reason_code"
+  ],
+  "title": "ChoiceSet",
+  "type": "object"
+}

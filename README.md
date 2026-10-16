@@ -2,7 +2,7 @@
 
 A reproducible Python research foundation for an adaptive German-learning system. The first experiment studies recall prediction with half-life regression (HLR), including strictly causal personal lemma and morphology histories. It tests predictive association on held-out users—not whether a scheduler improves human learning.
 
-**Current implementation:** resource acquisition, provenance, preregistration, full dataset audit and resolution, a memory-bounded source-port reference reproduction, strictly causal German features, train/validation fitting with offline verification, frozen-model test evaluation under the frozen E1 decision rule, strict domain contracts, durable SQLite evidence, linguistic resources, and pure learning-state/scheduler algorithms. The end-to-end application is not implemented. Neither reference reproduction nor validation selection establishes the history extension's held-out quality.
+**Current implementation:** resource acquisition, provenance, preregistration, full dataset audit and resolution, a memory-bounded source-port reference reproduction, strictly causal German features, train/validation fitting with offline verification, frozen-model test evaluation under the frozen E1 decision rule, strict domain contracts, durable SQLite evidence, linguistic resources, conservative dictionary/rule answer diagnosis with certified distractors, corpus-first generation with a validation cascade, and pure learning-state/scheduler algorithms. The end-to-end application is not implemented. Neither reference reproduction nor validation selection establishes the history extension's held-out quality.
 
 [Learning state and scheduling](docs/learning.md) documents the frozen HLR/calibration adapter, decayed skill priors, evidence replay, feedback clocks, constrained direct-gain policy, duration reservations and small exact adaptive oracle. Its offline control commands are:
 
@@ -99,6 +99,20 @@ uv run pytest tests/integration/test_cascade.py tests/integration/test_bank_jobs
 No live corpus-coverage, language-quality or provider-cost result is implied by the
 offline tests. The application UI and certified multiple-choice integration remain
 separate from this builder.
+
+## Deterministic answer diagnosis
+
+The known-slot checker compares all dictionary readings, keeps syncretism and unknown facts, separates certain skills from certain primitive errors, and uses source-bound malformed-form rules rather than parser guesses. Keys bind an explicit normalization policy and jointly licensed answer variants. Multiple-choice distractors require current, exhaustive-coverage certificates; partial dictionaries fall back to typing. No LLM or analyzer call grades a learner answer.
+
+```powershell
+uv run pytest tests/unit/test_diagnosis_*.py tests/property/test_paradigm_sets.py -q
+uv run dlab diagnosis evaluate-dev --dataset <dataset-id> --from-file <development-panel.json> --run diagnosis-dev
+uv run dlab distractors audit --from-file <development-panel.json> --run distractor-certificates
+uv run dlab verify diagnosis --run diagnosis-dev
+uv run dlab verify distractors --run distractor-certificates
+```
+
+The input is a portable `DevelopmentPanel`, not an automatically discovered or sealed benchmark. Handcrafted controls do not certify deployment precision. See [`docs/diagnosis.md`](docs/diagnosis.md) for the Python interfaces, coverage/slot licenses, normalization, rule restrictions, evidence compatibility and artifact format.
 
 ## Research contracts
 

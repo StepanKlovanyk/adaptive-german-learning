@@ -172,6 +172,14 @@
     "Violation": {
       "additionalProperties": false,
       "properties": {
+        "approved_expected_history_targets": {
+          "items": {
+            "const": "verb_form:Part",
+            "type": "string"
+          },
+          "title": "Approved Expected History Targets",
+          "type": "array"
+        },
         "assessed_feature_names": {
           "items": {
             "enum": [
@@ -197,6 +205,40 @@
             "type": "string"
           },
           "title": "Candidate Cell Ids",
+          "type": "array"
+        },
+        "certain_features": {
+          "items": {
+            "enum": [
+              "case",
+              "gender",
+              "number",
+              "person",
+              "tense",
+              "mood",
+              "verb_form",
+              "auxiliary",
+              "separable"
+            ],
+            "type": "string"
+          },
+          "title": "Certain Features",
+          "type": "array"
+        },
+        "certain_skills": {
+          "items": {
+            "enum": [
+              "noun_gender",
+              "prep_case",
+              "perfekt_aux",
+              "partizip_ii",
+              "praeteritum_strong",
+              "praesens_form",
+              "passive_aux"
+            ],
+            "type": "string"
+          },
+          "title": "Certain Skills",
           "type": "array"
         },
         "certainty": {
@@ -255,6 +297,19 @@
           ],
           "title": "Rule Id"
         },
+        "rule_sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[a-f0-9]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rule Sha256"
+        },
         "skill": {
           "enum": [
             "noun_gender",
@@ -267,6 +322,34 @@
           ],
           "title": "Skill",
           "type": "string"
+        },
+        "source_cells": {
+          "items": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Source Cells",
+          "type": "array"
+        },
+        "violated_assessment_names": {
+          "items": {
+            "enum": [
+              "case",
+              "gender",
+              "number",
+              "person",
+              "tense",
+              "mood",
+              "verb_form",
+              "auxiliary",
+              "separable",
+              "licensed_form"
+            ],
+            "type": "string"
+          },
+          "title": "Violated Assessment Names",
+          "type": "array"
         }
       },
       "required": [
@@ -300,11 +383,32 @@
       ],
       "title": "Advisory Llm Call Id"
     },
+    "analysis_sets": {
+      "items": {
+        "items": {
+          "maxLength": 200,
+          "minLength": 1,
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "title": "Analysis Sets",
+      "type": "array"
+    },
     "answer_id": {
       "maxLength": 200,
       "minLength": 1,
       "title": "Answer Id",
       "type": "string"
+    },
+    "assessed_comparison_ids": {
+      "items": {
+        "maxLength": 200,
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Assessed Comparison Ids",
+      "type": "array"
     },
     "candidate_cell_ids": {
       "items": {
@@ -315,10 +419,67 @@
       "title": "Candidate Cell Ids",
       "type": "array"
     },
+    "certain_features": {
+      "items": {
+        "enum": [
+          "case",
+          "gender",
+          "number",
+          "person",
+          "tense",
+          "mood",
+          "verb_form",
+          "auxiliary",
+          "separable"
+        ],
+        "type": "string"
+      },
+      "title": "Certain Features",
+      "type": "array"
+    },
+    "certain_skills": {
+      "items": {
+        "enum": [
+          "noun_gender",
+          "prep_case",
+          "perfekt_aux",
+          "partizip_ii",
+          "praeteritum_strong",
+          "praesens_form",
+          "passive_aux"
+        ],
+        "type": "string"
+      },
+      "title": "Certain Skills",
+      "type": "array"
+    },
+    "coverage_certificate_sha256": {
+      "anyOf": [
+        {
+          "pattern": "^[a-f0-9]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Coverage Certificate Sha256"
+    },
     "diagnosis_id": {
       "maxLength": 200,
       "minLength": 1,
       "title": "Diagnosis Id",
+      "type": "string"
+    },
+    "enumeration_status": {
+      "default": "unknown",
+      "enum": [
+        "enumerated",
+        "partial",
+        "unknown"
+      ],
+      "title": "Enumeration Status",
       "type": "string"
     },
     "evidence_kind": {
@@ -328,7 +489,8 @@
         "dictionary",
         "error_rule",
         "distractor_tag",
-        "abstention"
+        "abstention",
+        "explicit_dont_know"
       ],
       "title": "Evidence Kind",
       "type": "string"
@@ -342,9 +504,43 @@
       "title": "Grammaticality",
       "type": "string"
     },
+    "hard_filter_fact_ids": {
+      "items": {
+        "maxLength": 200,
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Hard Filter Fact Ids",
+      "type": "array"
+    },
     "method_version": {
       "title": "Method Version",
       "type": "string"
+    },
+    "minimal_violation_sets": {
+      "items": {
+        "items": {
+          "maxLength": 200,
+          "minLength": 1,
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "title": "Minimal Violation Sets",
+      "type": "array"
+    },
+    "normalization_policy_sha256": {
+      "anyOf": [
+        {
+          "pattern": "^[a-f0-9]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Normalization Policy Sha256"
     },
     "normalized_answer": {
       "title": "Normalized Answer",
@@ -360,6 +556,26 @@
       ],
       "title": "Outcome",
       "type": "string"
+    },
+    "raw_answer": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Raw Answer"
+    },
+    "raw_to_normalized_offsets": {
+      "items": {
+        "minimum": 0,
+        "type": "integer"
+      },
+      "title": "Raw To Normalized Offsets",
+      "type": "array"
     },
     "reason_code": {
       "maxLength": 200,
@@ -378,8 +594,8 @@
       "title": "Schema Version",
       "type": "string"
     },
-    "scoreable": {
-      "title": "Scoreable",
+    "skill_scoreable": {
+      "title": "Skill Scoreable",
       "type": "boolean"
     },
     "task_compatibility": {
@@ -390,6 +606,10 @@
       ],
       "title": "Task Compatibility",
       "type": "string"
+    },
+    "unit_scoreable": {
+      "title": "Unit Scoreable",
+      "type": "boolean"
     },
     "violations": {
       "items": {
@@ -412,8 +632,9 @@
     "violations",
     "evidence_kind",
     "advisory_llm_call_id",
-    "scoreable",
-    "reason_code"
+    "reason_code",
+    "unit_scoreable",
+    "skill_scoreable"
   ],
   "title": "Diagnosis",
   "type": "object"

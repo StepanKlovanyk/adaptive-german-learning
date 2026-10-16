@@ -14,7 +14,8 @@
               "mood",
               "verb_form",
               "auxiliary",
-              "separable"
+              "separable",
+              "licensed_form"
             ],
             "type": "string"
           },
@@ -92,6 +93,26 @@
           ],
           "default": null,
           "title": "Government Rule Id"
+        },
+        "hard_context_morph": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Morph"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "hard_context_source_ids": {
+          "items": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Hard Context Source Ids",
+          "type": "array"
         },
         "kind": {
           "enum": [
@@ -316,6 +337,42 @@
         "pos"
       ],
       "title": "Morph",
+      "type": "object"
+    },
+    "NormalizationPolicy": {
+      "additionalProperties": false,
+      "properties": {
+        "collapse_internal_space": {
+          "default": false,
+          "title": "Collapse Internal Space",
+          "type": "boolean"
+        },
+        "outer_trim": {
+          "const": true,
+          "default": true,
+          "title": "Outer Trim",
+          "type": "boolean"
+        },
+        "policy_id": {
+          "default": "nfc_outer_trim_v1",
+          "title": "Policy Id",
+          "type": "string"
+        },
+        "surface_aliases": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Surface Aliases",
+          "type": "object"
+        },
+        "unicode_form": {
+          "const": "NFC",
+          "default": "NFC",
+          "title": "Unicode Form",
+          "type": "string"
+        }
+      },
+      "title": "NormalizationPolicy",
       "type": "object"
     },
     "SourceRef": {
@@ -575,6 +632,29 @@
       "maxLength": 200,
       "minLength": 1,
       "title": "Key Id",
+      "type": "string"
+    },
+    "normalization_policy": {
+      "$ref": "#/$defs/NormalizationPolicy",
+      "default": {
+        "collapse_internal_space": false,
+        "outer_trim": true,
+        "policy_id": "nfc_outer_trim_v1",
+        "surface_aliases": {},
+        "unicode_form": "NFC"
+      }
+    },
+    "normalization_policy_id": {
+      "default": "nfc_outer_trim_v1",
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Normalization Policy Id",
+      "type": "string"
+    },
+    "normalization_policy_sha256": {
+      "default": "a6479419c20ccdb013a7cddd6d486b3165f7f7ff9705f400cda9e222b8eea3fd",
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Normalization Policy Sha256",
       "type": "string"
     },
     "revision": {

@@ -4,13 +4,20 @@ from pathlib import Path
 from delearn.domain.contracts import (Exercise, AnswerKey, LearnerAnswer, Diagnosis, LearningEvent,
                                       ModelState, TaskBankItem, LLMCallRecord)
 from delearn.domain.replay import EvidenceCheckpoint
+from delearn.domain.normalization import NormalizationPolicy
+from delearn.diagnosis.resources import SurfaceLookup, SlotLicense, EnumerationCertificate
+from delearn.diagnosis.rules import ErrorRule, RuleBook
+from delearn.diagnosis.distractors import DistractorCertificate, ChoiceSet
+from delearn.diagnosis.evaluation import DevelopmentPanel
 from delearn.domain.supporting import (Presentation, SchedulerDecision, Job, ModelArtifact, AuditFinding,
                                        TextRequest, BudgetReservation, SplitRef)
 from delearn.repro import ResourceManifest, RunManifest, save_json
 
 REQUIRED = (Exercise, AnswerKey, LearnerAnswer, Diagnosis, LearningEvent, ModelState, TaskBankItem, LLMCallRecord)
 SUPPORTING = (Presentation, SchedulerDecision, Job, ResourceManifest, ModelArtifact, RunManifest,
-              AuditFinding, TextRequest, BudgetReservation, SplitRef, EvidenceCheckpoint)
+              AuditFinding, TextRequest, BudgetReservation, SplitRef, EvidenceCheckpoint,
+              NormalizationPolicy, SurfaceLookup, SlotLicense, EnumerationCertificate,
+              ErrorRule, RuleBook, DistractorCertificate, ChoiceSet, DevelopmentPanel)
 
 
 def schema_for(model) -> dict:
