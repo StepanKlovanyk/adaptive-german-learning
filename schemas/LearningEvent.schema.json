@@ -3,6 +3,20 @@
     "EvidenceAtom": {
       "additionalProperties": false,
       "properties": {
+        "assessed_atom_name": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Assessed Atom Name"
+        },
         "assessed_feature_names": {
           "items": {
             "enum": [
@@ -20,6 +34,20 @@
           },
           "title": "Assessed Feature Names",
           "type": "array"
+        },
+        "assessment_id": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Assessment Id"
         },
         "atom_id": {
           "maxLength": 200,

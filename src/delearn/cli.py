@@ -18,7 +18,7 @@ def parser() -> argparse.ArgumentParser:
     doctor.add_argument("--offline", action="store_true", required=True)
     doctor.add_argument("--run", default="doctor")
     verify = sub.add_parser("verify")
-    verify.add_argument("kind", choices=["bootstrap", "e1-audit", "e1-reference", "e1-audit-resolution", "e1-fit", "storage", "resources"])
+    verify.add_argument("kind", choices=["bootstrap", "e1-audit", "e1-reference", "e1-audit-resolution", "e1-fit", "storage", "resources", "diagnosis", "distractors"])
     verify.add_argument("--run", required=True)
     resources = sub.add_parser("resources").add_subparsers(dest="operation", required=True)
     freeze = resources.add_parser("freeze")
@@ -67,6 +67,12 @@ def parser() -> argparse.ArgumentParser:
     evaluate.add_argument("--fit-check-run", required=True)
     evaluate.add_argument("--reference-run", default="e1-reference-full")
     evaluate.add_argument("--run", required=True)
+    for component, operation in (("diagnosis", "evaluate-dev"), ("distractors", "audit")):
+        component_parser = sub.add_parser(component).add_subparsers(dest="operation", required=True)
+        action = component_parser.add_parser(operation)
+        action.add_argument("--from-file", type=Path, required=True)
+        action.add_argument("--dataset")
+        action.add_argument("--run", required=True)
     schemas = sub.add_parser("schemas").add_subparsers(dest="operation", required=True)
     export = schemas.add_parser("export")
     export.add_argument("--out", type=Path, required=True)
@@ -96,6 +102,9 @@ def run_operation(args: argparse.Namespace, run: Run) -> None:
         result = smoke(args.base_url)
         save_json(run.path / "smoke.json", result)
         run.log(f"LanguageTool HTTP smoke passed: {result}")
+    elif args.command in {"diagnosis", "distractors"}:
+        from delearn.diagnosis.evaluation import run_development
+        run_development(run, args.from_file, args.dataset, audit=args.command == "distractors")
     elif args.operation == "audit":
         from delearn.data.audit import audit
         audit(run)
@@ -163,6 +172,9 @@ def main() -> None:
             elif args.kind == "e1-fit":
                 from delearn.experiments.verification import verify_fit
                 result = verify_fit(path)
+            elif args.kind in {"diagnosis", "distractors"}:
+                from delearn.diagnosis.evaluation import verify_development
+                result = verify_development(path)
             elif args.kind == "resources":
                 from delearn.linguistics.paradigms import verify_build_run
                 result = verify_build_run(path)
@@ -180,7 +192,7 @@ def main() -> None:
     kind = {"audit": "e1-audit", "resolve-audit": "e1-audit-resolution", "reference-parity": "e1-reference-parity", "reference": "e1-reference", "prepare": "e1-german-data", "fit": "e1-fit", "evaluate": "e1-test"}[args.operation] if args.command == "e1" else args.command
     # Never persist the import source's machine-local path.
     command = ["dlab", args.command]
-    if args.command in {"resources", "e1", "linguistics", "languagetool"}:
+    if args.command in {"resources", "e1", "linguistics", "languagetool", "diagnosis", "distractors"}:
         command += [args.operation]
     command += ["--run", args.run]
     if args.command == "doctor":

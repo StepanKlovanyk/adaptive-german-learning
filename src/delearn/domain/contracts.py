@@ -5,6 +5,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 import unicodedata
 
 from delearn.repro import ResourceManifest, RunManifest
+from delearn.domain.normalization import DEFAULT_POLICY, NormalizationPolicy, check_collisions
 
 NonNeg = Annotated[float, Field(ge=0, allow_inf_nan=False)]
 Prob = Annotated[float, Field(ge=0, le=1, allow_inf_nan=False)]
@@ -23,6 +24,7 @@ Topic = Literal["general", "appointments", "work", "housing", "shopping", "trave
 
 SKILLS = get_args(Skill)
 Feature = Literal['case', 'gender', 'number', 'person', 'tense', 'mood', 'verb_form', 'auxiliary', 'separable']
+Assessment = Literal['case', 'gender', 'number', 'person', 'tense', 'mood', 'verb_form', 'auxiliary', 'separable', 'licensed_form']
 
 
 def require(condition: bool, message: str) -> None:
@@ -115,10 +117,7 @@ class Constraint(Strict):
     ]
     target_lemma_id: ID          # lexical host whose knowledge is assessed
     lookup_lemma_ids: list[ID]   # lemmas of forms that can occupy this slot
-    assessed_feature_names: list[Literal[
-        "case", "gender", "number", "person", "tense", "mood",
-        "verb_form", "auxiliary", "separable"
-    ]]
+    assessed_feature_names: list[Assessment]
     expected_cells: list[ID]
     expected_morph: Morph
     fixed_context_spans: list[Span]
@@ -129,6 +128,8 @@ class Constraint(Strict):
     government_rule_id: ID | None = None
     auxiliary_license_id: ID | None = None
     evidence_sources: list[SourceRef]
+    hard_context_morph: Morph | None = None
+    hard_context_source_ids: list[ID] = Field(default_factory=list)
 
     @model_validator(mode='after')
     def licensed_structure(self):
@@ -138,7 +139,10 @@ class Constraint(Strict):
         require(self.kind == kinds[self.skill], 'Constraint kind differs from assessed skill')
         require(bool(self.expected_cells) and bool(self.lookup_lemma_ids), 'Expected cells and lookup lemmas required')
         require(bool(self.assessed_feature_names), 'Explicit assessed features required')
-        require(all(getattr(self.expected_morph, f) is not None for f in self.assessed_feature_names), 'Assessed expected values must be known')
+        require(all(f == 'licensed_form' or getattr(self.expected_morph, f) is not None for f in self.assessed_feature_names), 'Assessed expected values must be known')
+        if self.hard_context_morph is not None:
+            require(bool(self.hard_context_source_ids), 'Hard context needs sourced facts')
+            require(all(getattr(self.hard_context_morph, f) is None for f in self.assessed_feature_names if f != 'licensed_form'), 'Assessed facts cannot be hard filters')
         if self.kind == 'governed_case':
             require(self.government_rule_id is not None, 'Government license required')
         if self.kind in {'perfect_auxiliary', 'process_passive_auxiliary'}:
@@ -206,9 +210,14 @@ class AnswerKey(Strict):
     distractors: list[TaggedDistractor]
     dictionary_manifest_sha256: Digest
     contract_sha256: Digest
+    normalization_policy_id: ID = DEFAULT_POLICY.policy_id
+    normalization_policy_sha256: Digest = DEFAULT_POLICY.sha256
+    normalization_policy: NormalizationPolicy = DEFAULT_POLICY
 
     @model_validator(mode='after')
     def key_contract(self):
+        require(self.normalization_policy_id == self.normalization_policy.policy_id and self.normalization_policy_sha256 == self.normalization_policy.sha256, 'Normalization policy hash/identity mismatch')
+        check_collisions(self.accepted_answers, self.normalization_policy)
         require(self.gap_span.end <= len(self.canonical_sentence), 'Gap outside sentence')
         require(self.canonical_sentence[self.gap_span.start:self.gap_span.end] == self.canonical_answer, 'Gap differs from canonical answer')
         require(unicodedata.normalize('NFC', self.canonical_sentence) == self.canonical_sentence, 'Canonical sentence must be NFC')
@@ -262,6 +271,12 @@ class Violation(Strict):
     certainty: Literal["unique", "ambiguous", "unknown"]
     explanation_fact_codes: list[ID]
     assessed_feature_names: list[Feature] = Field(default_factory=list)
+    certain_features: list[Feature] = Field(default_factory=list)
+    certain_skills: list[Skill] = Field(default_factory=list)
+    violated_assessment_names: list[Assessment] = Field(default_factory=list)
+    source_cells: list[ID] = Field(default_factory=list)
+    rule_sha256: Digest | None = None
+    approved_expected_history_targets: list[Literal['verb_form:Part']] = Field(default_factory=list)
 
 class Diagnosis(Strict):
     schema_version: Literal["1.0"] = "1.0"
@@ -277,14 +292,61 @@ class Diagnosis(Strict):
     violations: list[Violation]
     evidence_kind: Literal[
         "exact_key", "licensed_variant", "dictionary", "error_rule",
-        "distractor_tag", "abstention"
+        "distractor_tag", "abstention", "explicit_dont_know"
     ]
     advisory_llm_call_id: ID | None
-    scoreable: bool
     reason_code: ID
+    unit_scoreable: bool
+    skill_scoreable: bool
+    certain_features: list[Feature] = Field(default_factory=list)
+    certain_skills: list[Skill] = Field(default_factory=list)
+    raw_answer: str | None = None
+    raw_to_normalized_offsets: list[Count] = Field(default_factory=list)
+    analysis_sets: list[list[ID]] = Field(default_factory=list)
+    minimal_violation_sets: list[list[ID]] = Field(default_factory=list)
+    hard_filter_fact_ids: list[ID] = Field(default_factory=list)
+    assessed_comparison_ids: list[ID] = Field(default_factory=list)
+    coverage_certificate_sha256: Digest | None = None
+    enumeration_status: Literal['enumerated', 'partial', 'unknown'] = 'unknown'
+    normalization_policy_sha256: Digest | None = None
+
+    @model_validator(mode='before')
+    @classmethod
+    def legacy_scoring_input(cls, values):
+        # Read old durable records/clients without exporting the obsolete flag.
+        # New records carry two required, nonnullable scoring axes.
+        if isinstance(values, dict) and 'scoreable' in values:
+            values = dict(values)
+            legacy = values.pop('scoreable')
+            require(isinstance(legacy, bool), 'Legacy scoreable must be boolean')
+            if values.get('method_version') == 'paradigm_sets_v1' and 'unit_scoreable' in values and 'skill_scoreable' in values:
+                require(legacy == (values['unit_scoreable'] and values['skill_scoreable']), 'Legacy flag differs from explicit scoring axes')
+            else:
+                values['unit_scoreable'] = values['skill_scoreable'] = legacy
+        return values
+
+    @property
+    def scoreable(self) -> bool:
+        """Deprecated Python accessor for grammatical-evidence clients."""
+        return self.skill_scoreable
 
     @model_validator(mode='after')
     def safe_scoring(self):
+        if self.evidence_kind == 'explicit_dont_know':
+            require(self.outcome == 'incorrect' and self.task_compatibility == self.grammaticality == 'undetermined' and not self.violations and not self.certain_features and not self.certain_skills and self.unit_scoreable and not self.skill_scoreable and not self.scoreable and self.reason_code == 'explicit_dont_know', 'Invalid explicit dont-know evidence')
+        else:
+            require(self.unit_scoreable == self.skill_scoreable, 'Scoring axes differ without explicit no-recall evidence')
+        if self.method_version == 'paradigm_sets_v1':
+            require(self.unit_scoreable is not None and self.skill_scoreable is not None, 'New diagnoses require explicit scoring axes')
+            require(self.raw_answer is not None and len(self.raw_to_normalized_offsets) == len(self.raw_answer) + 1, 'Raw answer offset map is required')
+            require(self.raw_to_normalized_offsets == sorted(self.raw_to_normalized_offsets)
+                    and self.raw_to_normalized_offsets[0] == 0 and self.raw_to_normalized_offsets[-1] == len(self.normalized_answer), 'Invalid normalized offsets')
+            require(self.normalization_policy_sha256 is not None, 'Normalization provenance is required')
+            if self.outcome == 'incorrect' and self.evidence_kind != 'explicit_dont_know':
+                require(bool(self.certain_skills) and set(self.certain_skills) == {s for v in self.violations for s in v.certain_skills}, 'Incorrect diagnosis requires certified skills')
+                require(set(self.certain_features) == {f for v in self.violations for f in v.certain_features}, 'Primitive certainty differs from violations')
+            else:
+                require(not self.certain_skills and not self.certain_features and not self.violations, 'Nonviolation outcome cannot blame features or skills')
         require(self.normalized_answer == normalized(self.normalized_answer), 'Diagnosis answer must be trimmed NFC')
         if self.scoreable:
             correct = self.outcome == 'correct' and self.evidence_kind in {'exact_key', 'licensed_variant'} and self.task_compatibility == 'compatible'
@@ -304,12 +366,14 @@ class EvidenceAtom(Strict):
     constraint_ids: list[ID]
     reason_code: ID
     assessed_feature_names: list[Feature] = Field(default_factory=list)
+    assessment_id: ID | None = None
+    assessed_atom_name: ID | None = None
 
     @model_validator(mode='after')
     def neutral_weight(self):
         require((self.outcome == 'neutral') == (self.weight == 0), 'Neutral evidence has zero weight; credited evidence has positive weight')
         require(self.skill is None or bool(self.constraint_ids), 'Skill evidence requires constraints')
-        require(self.skill is None or bool(self.assessed_feature_names), 'Skill evidence requires explicit assessed features')
+        require(self.skill is None or bool(self.assessed_feature_names) or self.assessed_atom_name == 'skill_incompatibility', 'Skill evidence requires explicit assessed features')
         require(self.skill is not None or not self.assessed_feature_names, 'Unit projections cannot duplicate feature evidence')
         return self
 

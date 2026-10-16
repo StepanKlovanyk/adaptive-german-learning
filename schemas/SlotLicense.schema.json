@@ -1,0 +1,283 @@
+{
+  "$defs": {
+    "Morph": {
+      "additionalProperties": false,
+      "properties": {
+        "auxiliary": {
+          "anyOf": [
+            {
+              "enum": [
+                "haben",
+                "sein",
+                "werden"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Auxiliary"
+        },
+        "case": {
+          "anyOf": [
+            {
+              "enum": [
+                "Nom",
+                "Acc",
+                "Dat",
+                "Gen"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Case"
+        },
+        "gender": {
+          "anyOf": [
+            {
+              "enum": [
+                "Masc",
+                "Fem",
+                "Neut"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Gender"
+        },
+        "mood": {
+          "anyOf": [
+            {
+              "enum": [
+                "Ind",
+                "Sub",
+                "Imp"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Mood"
+        },
+        "number": {
+          "anyOf": [
+            {
+              "enum": [
+                "Sing",
+                "Plur"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Number"
+        },
+        "person": {
+          "anyOf": [
+            {
+              "enum": [
+                1,
+                2,
+                3
+              ],
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Person"
+        },
+        "pos": {
+          "enum": [
+            "NOUN",
+            "VERB",
+            "AUX",
+            "DET",
+            "ADJ",
+            "OTHER"
+          ],
+          "title": "Pos",
+          "type": "string"
+        },
+        "separable": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Separable"
+        },
+        "tense": {
+          "anyOf": [
+            {
+              "enum": [
+                "Pres",
+                "Past"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tense"
+        },
+        "verb_form": {
+          "anyOf": [
+            {
+              "enum": [
+                "Fin",
+                "Inf",
+                "Part"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Verb Form"
+        }
+      },
+      "required": [
+        "pos"
+      ],
+      "title": "Morph",
+      "type": "object"
+    },
+    "SourceRef": {
+      "additionalProperties": false,
+      "properties": {
+        "artifact_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Artifact Sha256",
+          "type": "string"
+        },
+        "attribution": {
+          "title": "Attribution",
+          "type": "string"
+        },
+        "dataset": {
+          "title": "Dataset",
+          "type": "string"
+        },
+        "license_id": {
+          "title": "License Id",
+          "type": "string"
+        },
+        "record_id": {
+          "title": "Record Id",
+          "type": "string"
+        },
+        "release": {
+          "title": "Release",
+          "type": "string"
+        },
+        "uri": {
+          "title": "Uri",
+          "type": "string"
+        }
+      },
+      "required": [
+        "dataset",
+        "release",
+        "record_id",
+        "artifact_sha256",
+        "license_id",
+        "attribution",
+        "uri"
+      ],
+      "title": "SourceRef",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "One joint construction tuple, never independent alternative value lists.",
+  "properties": {
+    "construction": {
+      "title": "Construction",
+      "type": "string"
+    },
+    "context_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Context Sha256",
+      "type": "string"
+    },
+    "expected_morph": {
+      "$ref": "#/$defs/Morph"
+    },
+    "grammatical_alternative_cell_ids": {
+      "items": {
+        "maxLength": 200,
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Grammatical Alternative Cell Ids",
+      "type": "array"
+    },
+    "license_id": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "License Id",
+      "type": "string"
+    },
+    "lookup_lemma_ids": {
+      "items": {
+        "maxLength": 200,
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Lookup Lemma Ids",
+      "type": "array"
+    },
+    "sources": {
+      "items": {
+        "$ref": "#/$defs/SourceRef"
+      },
+      "title": "Sources",
+      "type": "array"
+    },
+    "target_lemma_id": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Target Lemma Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "license_id",
+    "target_lemma_id",
+    "construction",
+    "lookup_lemma_ids",
+    "expected_morph",
+    "context_sha256",
+    "sources"
+  ],
+  "title": "SlotLicense",
+  "type": "object"
+}

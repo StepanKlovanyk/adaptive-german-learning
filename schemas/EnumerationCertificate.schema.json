@@ -1,0 +1,97 @@
+{
+  "$defs": {
+    "SourceRef": {
+      "additionalProperties": false,
+      "properties": {
+        "artifact_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Artifact Sha256",
+          "type": "string"
+        },
+        "attribution": {
+          "title": "Attribution",
+          "type": "string"
+        },
+        "dataset": {
+          "title": "Dataset",
+          "type": "string"
+        },
+        "license_id": {
+          "title": "License Id",
+          "type": "string"
+        },
+        "record_id": {
+          "title": "Record Id",
+          "type": "string"
+        },
+        "release": {
+          "title": "Release",
+          "type": "string"
+        },
+        "uri": {
+          "title": "Uri",
+          "type": "string"
+        }
+      },
+      "required": [
+        "dataset",
+        "release",
+        "record_id",
+        "artifact_sha256",
+        "license_id",
+        "attribution",
+        "uri"
+      ],
+      "title": "SourceRef",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "cells_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Cells Sha256",
+      "type": "string"
+    },
+    "construction": {
+      "title": "Construction",
+      "type": "string"
+    },
+    "rationale": {
+      "title": "Rationale",
+      "type": "string"
+    },
+    "resource_manifest_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Resource Manifest Sha256",
+      "type": "string"
+    },
+    "scope_lemma_ids": {
+      "items": {
+        "maxLength": 200,
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Scope Lemma Ids",
+      "type": "array"
+    },
+    "sources": {
+      "items": {
+        "$ref": "#/$defs/SourceRef"
+      },
+      "title": "Sources",
+      "type": "array"
+    }
+  },
+  "required": [
+    "scope_lemma_ids",
+    "construction",
+    "resource_manifest_sha256",
+    "cells_sha256",
+    "sources",
+    "rationale"
+  ],
+  "title": "EnumerationCertificate",
+  "type": "object"
+}

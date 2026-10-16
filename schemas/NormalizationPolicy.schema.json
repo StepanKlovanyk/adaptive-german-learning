@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "collapse_internal_space": {
+      "default": false,
+      "title": "Collapse Internal Space",
+      "type": "boolean"
+    },
+    "outer_trim": {
+      "const": true,
+      "default": true,
+      "title": "Outer Trim",
+      "type": "boolean"
+    },
+    "policy_id": {
+      "default": "nfc_outer_trim_v1",
+      "title": "Policy Id",
+      "type": "string"
+    },
+    "surface_aliases": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "Surface Aliases",
+      "type": "object"
+    },
+    "unicode_form": {
+      "const": "NFC",
+      "default": "NFC",
+      "title": "Unicode Form",
+      "type": "string"
+    }
+  },
+  "title": "NormalizationPolicy",
+  "type": "object"
+}
