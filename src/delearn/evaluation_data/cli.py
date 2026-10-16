@@ -19,6 +19,8 @@ def register(sub):
     merlin.add_argument('--text-archive', type=Path, required=True)
     merlin.add_argument('--kaikki', type=Path, required=True)
     merlin.add_argument('--output', type=Path, required=True)
+    for builder in (synthetic, merlin):
+        builder.add_argument('--review-verdicts', type=Path, help='Freeze non-accepted source records from an independent JSONL review')
     for name in ('seal', 'verify'):
         command = commands.add_parser(name)
         command.add_argument('--data', type=Path, required=True)
@@ -29,10 +31,10 @@ def register(sub):
 def execute(args):
     if args.operation == 'build-synthetic':
         from .synthetic import build
-        result = build(args.tatoeba, args.kaikki, args.output)
+        result = build(args.tatoeba, args.kaikki, args.output, args.review_verdicts)
     elif args.operation == 'build-merlin':
         from .merlin import build
-        result = build(args.relannis, args.metadata, args.text_archive, args.kaikki, args.output)
+        result = build(args.relannis, args.metadata, args.text_archive, args.kaikki, args.output, args.review_verdicts)
     elif args.operation == 'seal':
         result = seal(args.data).model_dump(mode='json')
     elif args.operation == 'verify':

@@ -19,7 +19,7 @@ uv run dlab eval-data seal --data runs/data/synthetic-v1
 uv run dlab eval-data seal --data runs/data/merlin-v1
 uv run dlab eval-data verify --data runs/data/synthetic-v1
 uv run dlab eval-data verify --data runs/data/merlin-v1
-uv run pytest tests/research/test_evaluation_data.py -q
+uv run pytest tests/research/test_evaluation_data*.py -q
 ```
 
 Run construction and sealing from a committed checkout. The seal identifies the
@@ -27,7 +27,15 @@ Git commit, builder hash, environment and dependency-contract hash, and every
 artifact's SHA-256 and byte count. Verification detects additions, deletions,
 changed files, inconsistent joins, cluster leakage and missing paired controls.
 The seal is an integrity inventory, not a digital signature or a claim that an
-independent reviewer has approved the labels. Reviewer status remains pending.
+independent reviewer has approved the labels. Reviewer status remains `pending_independent_review`. Current construction rules
+are versioned `independent_v2`; changing the rules does not inherit approval of an
+older sample. Optionally pass `--review-verdicts $env:REVIEW_VERDICTS_FILE` to either
+builder. Non-accepted pair reviews (`reject` or `uncertain`) are frozen in
+`review_quarantine.jsonl`; their synthetic source sentences or MERLIN edit IDs
+are barred from primary pairs. The input review hash is recorded in `sources.json`.
+This is conservative quarantine in addition to generic rule fixes, not a
+blacklist masquerading as a general solution. Omission means no external review
+was supplied, not that unseen examples were approved.
 
 Export strict schemas with:
 
@@ -53,7 +61,12 @@ Eligibility excludes malformed encoding, URLs, quotations/ellipsis,
 missing attribution, multiple-sentence/unterminated records, and records outside
 3–30 tokenizer tokens (punctuation included). The preferred 8–25-token stratum is
 reported separately. These are conservative text rules, not a grammaticality
-filter. Nominal fragments may remain: only the local slot is certified.
+filter. Construction guards additionally exclude prepositional fragments without
+finite-clause evidence, isolated editorial dashes, and narrow unresolved
+unpunctuated clause patterns; they do not certify discourse or reference quality.
+`reference_quality.jsonl` separates finite-clause evidence, discourse sufficiency,
+register, punctuation and corpus-silver grammar. There is no automatically
+certified whole-sentence reviewed-reference subset.
 
 All eligible German records are clustered **before target selection**. Exact
 NFC/whitespace matches and token 5-gram Jaccard similarity at least .9 form
@@ -84,10 +97,47 @@ prepositions, overt-pronoun finite forms, and independently sourced perfect and
 process-passive constructions. Capitalized ambiguous `Sie`, noun number
 overlaps, variable perfect auxiliaries without a license, Ersatzinfinitiv and
 passive `worden` are excluded from primary transformations. Malformed
-regularizations that collide with **any observed German verb surface** are
-excluded; dictionary absence alone never creates a label. A separate declarative
+regularizations that collide with **any observed German verb surface** or an
+observed adjective surface are excluded; dictionary absence alone never creates
+a label. Candidate noun phrases are checked against all observed same-surface
+noun paradigms/aliases, not only the intended singular cell. Finite candidates
+are checked against observed agreeing and imperative/subjunctive readings across
+German verb entries. These are dump-scoped exclusions, not exhaustive linguistic
+analysis. A separate declarative
 certificate checker checks transformation parameters. Exact local licenses are
 not certificates of complete dictionary coverage or whole-sentence correctness.
+
+### Skill scopes and secure negatives
+
+The seven identifiers are unchanged. `noun_gender` assesses noun/article gender;
+`prep_case` assesses a single-case preposition's article case; `praesens_form`
+assesses present finite person/number; `partizip_ii` assesses a verbal participle;
+`perfekt_aux` assesses perfect-auxiliary selection. `praeteritum_strong` is the
+historical identifier for **non-regular preterite** formation, including strong,
+mixed (for example *bringen*, *denken*, *kennen*, *wenden*, *senden*) and
+preterite-present verbs (for example *wissen*), not a literal strong-verb-only
+category. Dictionary-listed standard keys for the same person/number are recorded
+in `accepted_key_surfaces`; *wandte/wendete* and *sandte/sendete* are never made
+negatives of one another. A single pair still has one canonical source key.
+The dictionary key API supports multiple accepted cells; this does not assert
+that every lemma has a production malformed-form rule. That small approved
+rule inventory remains intentionally narrower than the skill scope.
+
+`passive_aux` retains its task skill identifier but the new negative changes
+singular `wird` to plural/infinitival `werden` in a source-licensed process
+passive with an overt unambiguous singular subject. It no longer substitutes
+`sein`. State passives are not grammatical negatives, and a time adverb or
+`von` phrase does not prove otherwise. Perfect `haben` to `sein` substitutions
+require narrow overt accusative-object evidence ruling out a copular/state
+reading; unresolved cases are excluded. This is deliberately low coverage.
+Present-form certificates carry the actual controller's text, person/number,
+span and function. Presentational `Es` with *jemand/niemand* uses that real
+controller; other unresolved presentational subjects are excluded.
+
+Grammar boundaries follow the independent review and, for lexical/morphological
+checks, [German Wiktionary, Glaube](https://de.wiktionary.org/wiki/Glaube) and
+[IDS grammis, mixed verbs and standard variants](https://grammis.ids-mannheim.de/progr@mm/4073).
+Wiktionary ancestry remains shared with the frozen dictionary input.
 
 ## MERLIN adapter
 
@@ -109,7 +159,13 @@ uses all German verb entries in the supplied extraction, not the smaller
 synthetic construction whitelist. Surface/participle indexes avoid a repeated
 full-dictionary scan. Used target cells retain raw form data, line/form indices
 and line hashes in the certificates. A learner POS tag alone never establishes
-Partizip II. Finite verb-form edits require an
+Partizip II. A participial target requires a locally linked, source-supported
+auxiliary; copular/adjectival alternatives and fragments lacking that evidence
+are excluded. Final-e apocope of attested first-person present forms is excluded
+as register normalization, not grammar gold. AUX inflection remains `verb_form`
+but uses `pos=AUX`, the auxiliary lemma and perfect construction when a linked
+participle supplies that evidence; `auxiliary` means selection, not agreement.
+Finite verb-form edits require an
 overt unambiguous nominative pronoun in the punctuation-bounded local clause,
 so imperative or mood-ambiguous target forms are not guessed to be present-form
 agreement errors. Fine skill labels are not invented for MERLIN. Selection
@@ -120,10 +176,39 @@ established, so allocation groups texts and identifiable duplicate sentence
 components, approximately 20% development and 80% test. This limitation does not
 become an unverified assertion that every text is an independent writer.
 
+Changed TH1 anchors are grouped into conservative repair units. Possible
+nominal-government/agreement and subject/finite dependencies carry explicit
+edges and source spans in `repair_units.jsonl`. These are candidate dependency
+closures, not parser-certified semantics. Multi-anchor units are excluded from
+single-slot scoring. Additionally, an eligible singleton must yield the same
+broad group, host and expected morphology in the original learner context with
+only its own target repaired. A corrected TH1 background alone cannot license a
+singleton error. This rejects manufactured errors but reduces coverage; it does
+not prove every dependency has been found. Sentence-wide overlapping annotation
+layers do not veto unrelated inner edits. Retained source causes must resolve
+to the exact edit span, and all supporting source annotation IDs are preserved.
+
 `schema_review_ten_texts.jsonl` provides ten complete source texts, reconstructed
-TH1 and anchors for semantic review. `reviewer_sample.jsonl` provides up to 30
-MERLIN edits, or up to 20 per synthetic skill. Another reviewer must inspect these
-without the method under test; producing a sample is not that review.
+and official TH1, source annotations, all target anchors (including no-change
+and unannotated changes), and actual per-edit/per-annotation retained/excluded
+decisions. Each edit carries stable identity, source/TH1 spans, raw operations,
+observed target verb analyses, rule version, exclusion reason, dependency unit,
+acceptability/register caveats, geometric links and separately resolved causes.
+`merlin_schema_map.json` describes the actual archive mapping. The review rows
+include a warning when source annotations are absent despite TH1 changes; this
+is checked against the frozen archive, not attributed to a guessed adapter bug.
+`extraction_ledger.jsonl` covers every raw diff-node decision. The separate
+`coverage_inventory.json` reports operations, target-inventory/POS scope,
+observed verb-analysis tags, source-subject observations and repair-unit sizes.
+These counts are not corpus-wide recall or native judgments. Article scope is
+**definite DET replacement only**: adjective/noun declension, possessives,
+contractions and insertion/deletion are scope exclusions, not correct German.
+
+`reviewer_sample.jsonl` provides up to 30 MERLIN edits, or up to 20 per synthetic
+skill. `followup_reviewer_sample.jsonl` samples changed synthetic classes and
+MERLIN groups; `followup_repair_units.jsonl` separately exposes excluded complex
+repairs from the ten complete texts. Another reviewer must inspect these without
+the method under test; producing a sample is not that review.
 
 ## Blind artifacts and two axes
 
@@ -147,10 +232,13 @@ without the method under test; producing a sample is not that review.
   corruptions/sampling exclusions, form/lemma/template concentration and holdout.
 
 Paired synthetic clean contexts carry **corpus-silver** whole-sentence grammar,
-not strong grammatical gold. A certified local contradiction can be grammatical
-invalidity; passive `sein` substitutions can instead be grammatical but
-incompatible with a requested process passive. Uncertain grammar stays unknown.
-Gender/case task facts do not silently certify a whole-sentence grammar verdict.
+not strong grammatical gold. MERLIN TH1 backgrounds carry **unknown** whole-sentence
+grammar even when the local correction is accepted: residual spelling, lexical
+intent and other errors can remain. A certified local contradiction can support
+a negative; a grammatical construction mismatch cannot. Passive `sein`
+substitutions have been removed rather than relabeled as grammatical errors.
+Uncertain grammar stays unknown. Gender/case task facts do not silently certify
+a whole-sentence grammar verdict.
 
 Separate controls include source-listed indefinite articles with the same
 assessed tuple (definiteness is unassessed), arbitrary spelling noise, different
