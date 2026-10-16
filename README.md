@@ -2,7 +2,7 @@
 
 A reproducible Python research foundation for an adaptive German-learning system. The first experiment studies recall prediction with half-life regression (HLR), including strictly causal personal lemma and morphology histories. It tests predictive association on held-out users—not whether a scheduler improves human learning.
 
-**Current implementation:** resource acquisition, provenance, preregistration, full dataset audit and resolution, a memory-bounded source-port reference reproduction, strictly causal German features, train/validation fitting with offline verification, frozen-model test evaluation under the frozen E1 decision rule, strict domain contracts, durable SQLite evidence, linguistic resources, conservative dictionary/rule answer diagnosis with certified distractors, corpus-first generation with a validation cascade, and pure learning-state/scheduler algorithms. An authenticated local FastAPI backend connects these modules; a populated production bank and web UI remain external prerequisites. Neither reference reproduction nor validation selection establishes the history extension's held-out quality.
+**Current implementation:** resource acquisition, provenance, preregistration, full dataset audit and resolution, a memory-bounded source-port reference reproduction, strictly causal German features, train/validation fitting with offline verification, frozen-model test evaluation under the frozen E1 decision rule, strict domain contracts, durable SQLite evidence, linguistic resources, conservative dictionary/rule answer diagnosis with certified distractors, corpus-first generation with a validation cascade, and pure learning-state/scheduler algorithms. An authenticated local FastAPI backend connects these modules; the Ukrainian browser UI is served by the same application, while a populated production bank remains an external prerequisite. Neither reference reproduction nor validation selection establishes the history extension's held-out quality.
 
 [Learning state and scheduling](docs/learning.md) documents the frozen HLR/calibration adapter, decayed skill priors, evidence replay, feedback clocks, constrained direct-gain policy, duration reservations and small exact adaptive oracle. Its offline control commands are:
 
@@ -309,12 +309,26 @@ Parquet engine is available; otherwise `predictions.csv.gz` with round-trip
 float64 parsing. The runner invokes `uv run --with pandas` solely for the isolated
 load check; pandas is not a model dependency and the project lock is unchanged.
 
-## Local learning backend
+## Run the local learning app
+
+After the [configuration and bank setup](docs/application.md), one command serves
+both the API and the Ukrainian browser UI (no Node.js, build step or proxy):
+
+```powershell
+uv run dlab app serve --port 8000
+```
+
+Open **http://127.0.0.1:8000/** and privately enter the configured `APP_SECRET`
+(not a provider key). A same-origin HttpOnly, SameSite=Strict session cookie
+keeps browser authentication across a backend restart. The secret is never in
+the page source, URL or local storage. The UI has typing/choice exercises,
+keyboard controls, explicit don't-know, diagnosis, feedback acknowledgement,
+optional explanations, item reporting, session summaries and progress.
 
 The [application guide](docs/application.md) documents the authenticated loopback
 FastAPI API, portable predictor/bank configuration, both response formats, durable
 feedback/session recovery, background content worker and Ukrainian explanations.
-No UI, production bank, provider credentials or fitted weights are bundled.
+No production bank, provider credentials or fitted weights are bundled.
 Inference is off by default. The app's explicit engineering default is frozen
 `hlr_history` plus the all-validation temperature map; it is not evaluated evidence
 of app calibration or a reversal of the original research conclusion.
@@ -334,6 +348,20 @@ scheduling, authored protocol record/replay, and hard process exits at observed
 SQL write/transaction boundaries. It does not replace a live provider smoke,
 external LanguageTool acceptance, real-resource bank coverage or linguistic
 quality evaluation. The guide gives the separately authorized live-smoke command.
+
+Install the browser once for offline browser tests, then run them with the normal
+suite. Every browser HTTP request is intercepted and fulfilled by the real ASGI
+backend or deliberately failed; no provider/network call is permitted:
+
+```powershell
+uv run playwright install chromium
+uv run pytest tests/e2e/test_browser_ui.py -q
+uv run pytest -q
+```
+
+Optionally set `UI_SCREENSHOT_DIR` to an output directory to capture desktop and
+mobile states and rendered contrast checks. Captures are generated outputs; do
+not commit them. Details and limits: [browser interface](docs/browser.md).
 
 ## Sources and licenses
 
