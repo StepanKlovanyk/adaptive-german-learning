@@ -1,0 +1,94 @@
+{
+  "schema_version": "1.0",
+  "analysis": "post hoc calibration analysis",
+  "status": "registered before computing any calibrated metric; exploratory throughout",
+  "frozen_result": "E1 classification D is unchanged. The test split has already been seen.",
+  "scope": "Conditional predictive analysis, not a new confirmatory experiment, deployment decision, or causal effect.",
+  "models": ["constant", "leitner", "hlr_counts", "hlr_lex", "hlr_lemma_history", "hlr_morph_history", "hlr_history", "hlr_global_indicators"],
+  "inputs": {
+    "fit_freeze_sha256": "0e14fe2012cf6daec924fdda12a7b53765502829eb7c669cf5958e54517e3c93",
+    "test_predictions_sha256": "86ab3ed731992a3dc647821d45a399c5b9d59299cd7aa7a9a7c460d4351a425d",
+    "test_result_sha256": "ed95ca24e89fa094de3b96e3c3d78f18232731db87169c4c45e5c03010c0f98d",
+    "validation_predictions_sha256": {
+      "constant": "7d19b448958344d614431e1102d90a20f7ce2d3be395f7c22f63695a3dc39c36",
+      "leitner": "a713165f8947429d54449873ff049d5bbea159bb99455e56fddb4f9cdafff1ec",
+      "hlr_counts": "cd3238681966bd713803f4e15201f1344e3a32d6cb8e1ccee71cda899b24f9c6",
+      "hlr_lex": "53b75df09cbb1fffc768850cefdb47ef70718976396ac7b0204d8fe545bb16b4",
+      "hlr_lemma_history": "7576349b923a12571a6f7598499afc7ab32951c06d82985aa93dc1e573f7cb8a",
+      "hlr_morph_history": "3defc1c156e37fa3416f3fee29f134c0be10a41fd31e62f1a1bab48559b67edf",
+      "hlr_history": "4be55735936b0e10a74db5a68dfc22449379de7701145ec5100655de4230b552",
+      "hlr_global_indicators": "06fe524fce832041cc3d88fc3a5290639a6ba4b87c0f745c991f187732f6ad58"
+    },
+    "validation_users": 1438,
+    "validation_rows": 141861,
+    "test_users": 1439,
+    "target": "session_correct / session_seen, not rounded p_recall",
+    "policy": "Read saved frozen predictions only. Never refit HLR, change the frozen fit, overwrite a run, or select a calibrator using results. Authenticate registered input hashes before scoring."
+  },
+  "calibrators": {
+    "primary": "temperature",
+    "candidates": ["temperature", "half_life_power"],
+    "temperature": "p' = sigmoid(b * logit(p)); b = 1/T > 0, one parameter, no intercept",
+    "half_life_power": "p' = p^a; a > 0, one parameter, equivalent to h' = h/a before probability clipping",
+    "selection": "Temperature is primary by registration, not by observed performance. Power is a fixed exploratory alternative. No isotonic or further candidate search.",
+    "reason": "Both one-parameter maps directly address overconfidence without introducing a flexible selection search. A positive inverse temperature preserves ordering; the power alternative preserves the retention form. The constant baseline is also calibrated for completeness, but contrast denominators always use the original frozen constant.",
+    "objective": "Equal-user mean soft-label log-loss on calibration-training users; each user's rows share total weight 1/U. No trial weighting, regularization, or class expansion.",
+    "numerics": {
+      "dtype": "float64",
+      "input_and_output_clip": [0.000001, 0.999999],
+      "parameterization": "optimize log(b) or log(a)",
+      "log_parameter_bounds": [-6, 6],
+      "optimizer": "scipy.optimize.minimize_scalar bounded, xatol=1e-12, maxiter=1000",
+      "acceptance": "Require success and finite objective. Evaluate both bounds, identity (log parameter zero), and optimizer result; choose lowest objective, exact ties prefer identity then lower bound then upper bound then optimizer. Retain parameters and boundary flags; never expand bounds."
+    }
+  },
+  "validation_cv": {
+    "role": "primary exploratory estimate; no test dependence",
+    "folds": 10,
+    "seed_namespace": "e1-posthoc-calibration-folds-v1|271828|",
+    "assignment": "Sort validation users by SHA256(UTF8(seed_namespace + original user_id)), ascending hexadecimal digest; break a digest tie by original user_id. Assign sorted rank modulo 10. Every row of a user has one fold. Export validation_fold so anonymous outside users can reproduce the same assignment without original identifiers.",
+    "procedure": "For each model and each fixed candidate, fit on nine validation-user folds and predict the tenth. Assemble exactly one out-of-fold prediction per validation row. Never include test or held-out-fold labels in a calibrator fit.",
+    "limitation": "HLR hyperparameters were selected using this validation panel. Predictions are out-of-sample for HLR coefficient fitting, but the panel is not a fresh holdout for model selection. Cross-validation removes calibrator fitting leakage, not earlier HLR selection or post hoc design bias."
+  },
+  "secondary_test": {
+    "role": "secondary post hoc exploratory only; test was already seen",
+    "procedure": "After all out-of-fold predictions and primary summaries are saved, fit each fixed calibrator on all validation users, freeze its parameters, then apply once to saved test predictions. No test-based adjustment or candidate selection."
+  },
+  "metrics": {
+    "log_loss": "For each row -target*log(p)-(1-target)*log1p(-p); average rows within user then users equally.",
+    "mae": "Absolute target minus prediction; average rows within user then users equally.",
+    "ece": "Descriptive only, equal-user row weights 1/(U*n_u), ten fixed bins [0,.1,...,1], left-closed/right-open except final bin includes 1; sum bin mass times absolute weighted mean target-minus-p. No ECE CI.",
+    "intervals": "Report percentile user-bootstrap CIs for log-loss and MAE levels and paired differences. ECE remains descriptive without CIs."
+  },
+  "comparisons": {
+    "all_models": ["calibrated model - original frozen constant", "calibrated model - same uncalibrated model"],
+    "focus": ["calibrated hlr_lex - original frozen constant", "calibrated hlr_history - original frozen constant", "calibrated hlr_history - calibrated hlr_lex"],
+    "metrics": ["user_mean_log_loss", "user_mean_mae"],
+    "better": "negative",
+    "multiplicity": "All estimates exploratory, no significance stars or confirmatory selection. Report both candidates regardless of performance."
+  },
+  "bootstrap": {
+    "unit": "user, uniformly with replacement, sample U users per replicate",
+    "resamples": 5000,
+    "seed": 860281,
+    "generator": "NumPy PCG64",
+    "order": "ascending original user_id; anonymization does not change order; export README lists ordered user_hash values per split",
+    "pairing": "Identical user indices for every metric, calibrator and contrast within split. Bootstrap fixed out-of-fold predictions, not refitted calibrators.",
+    "interval": "2.5 and 97.5 percentile, NumPy quantile method linear",
+    "limitations": "Conditional on frozen HLR fit, selected validation panel, fixed fold allocation and empirical user support. Does not include HLR selection uncertainty or full calibrator fitting uncertainty; approximate percentile intervals need not cover rare-tail populations."
+  },
+  "independent_check": {
+    "method": "Separate scalar math.log/log1p and math.fsum code path reads saved calibrated predictions, recomputes per-user log-loss and MAE, paired differences, bootstrap draws and independently interpolated percentile bounds. No production scoring helpers.",
+    "tolerance": 1e-12,
+    "failure": "Retain failed evidence, report failure, and make no improvement claim. Any defect correction requires a numbered amendment with a written reason before recomputation."
+  },
+  "export": {
+    "content": "Only uncalibrated eight-model predictions and metadata, plus README. No calibrated results or parameters.",
+    "columns": ["trace_row_id", "user_hash", "split", "delta_days", "target", "session_seen", "validation_fold", "p_constant", "p_leitner", "p_hlr_counts", "p_hlr_lex", "p_hlr_lemma_history", "p_hlr_morph_history", "p_hlr_history", "p_hlr_global_indicators"],
+    "anonymization": "SHA256(salt + '|' + original user_id), using an externally supplied secret salt of at least 32 bytes. Salt and original identifiers are excluded from the package and committed material. Original user order is disclosed only through anonymous hashes for exact bootstrap reproduction.",
+    "format": "Parquet if a pandas parquet engine is available; otherwise csv.gz with float64 round-trip precision.",
+    "limits": "Package below 100000000 bytes; actually load in pandas in a fresh process and measure peak RSS below 2000000000 bytes."
+  },
+  "decision_language": "This post hoc calibration analysis is exploratory. It cannot overturn frozen E1 classification D, satisfy its original guardrail retroactively, license deployment, or establish causal transfer. A negative exploratory interval is conditional evidence only; an interval crossing zero is no improvement established, not equivalence.",
+  "amendments": []
+}
