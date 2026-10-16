@@ -21,9 +21,10 @@ def predicted_labels(prediction, dataset):
     return {GROUP[k] for k in prediction.labels} if dataset == 'merlin' else set(prediction.labels)
 
 
-def diagnosis_metrics(gold, predictions, method):
+def diagnosis_metrics(gold, predictions, method, *, fixed_classes=None):
     predictions = retain_attempted([g.example_id for g in gold], predictions, method)
-    fixed = classes(gold)
+    fixed = tuple(fixed_classes) if fixed_classes is not None else classes(gold)
+    require(bool(fixed) and set(fixed)<=set(classes(gold)), 'Invalid fixed metric classes')
     count = {c: Counter(tp=0, fp=0, fn=0, tn=0) for c in fixed}
     confusion = {c: {p: 0 for p in OUTCOMES} for c in OUTCOMES}
     joint = Counter()
@@ -103,8 +104,10 @@ def interval(values, adjusted=False):
             'interpretation': 'approximate_conditional_percentile'}
 
 
-def diagnosis_bootstrap(gold, by_method, *, draws=5000, seed=424242):
-    fixed = classes(gold); clusters, weights = cluster_weights(gold, draws, seed)
+def diagnosis_bootstrap(gold, by_method, *, draws=5000, seed=424242, fixed_classes=None):
+    fixed = tuple(fixed_classes) if fixed_classes is not None else classes(gold)
+    require(bool(fixed) and set(fixed)<=set(classes(gold)), 'Invalid fixed metric classes')
+    clusters, weights = cluster_weights(gold, draws, seed)
     indices = {c: i for i, c in enumerate(clusters)}
     distributions, summaries = {}, {}
     for method, rows in by_method.items():

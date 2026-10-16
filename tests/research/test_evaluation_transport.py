@@ -134,20 +134,24 @@ def selection(n):
 
 
 def test_panel_stratified_700_and_repeat_70_frozen_before_outputs():
-    p=choose_panel(selection(52),{'route':route()},cap_micro_usd=100_000_000)
+    p=choose_panel(selection(50),{'route':route()},cap_micro_usd=100_000_000)
     verify_panel(p)
     assert len(p['example_ids'])==700 and len(p['repeat_ids'])==70
     assert p['maximum_physical_attempts']==840*6
-    assert choose_panel(list(reversed(selection(52))),{'route':route()},cap_micro_usd=100_000_000)==p
+    assert choose_panel(list(reversed(selection(50))),{'route':route()},cap_micro_usd=100_000_000)==p
     order=execution_order(p,['a','b'])
     assert len(order)==840*2 and len(set(order))==len(order)
 
 
-def test_sparse_passive_and_budget_block_do_not_shrink_registered_design():
+def test_realized_passive_is_descriptive_and_budget_block_does_not_shrink_design():
     rows=[r for r in selection(50) if r['skill']!='passive_aux'] + [r for r in selection(1) if r['skill']=='passive_aux']
     p=choose_panel(rows,{'route':route()},cap_micro_usd=100_000_000)
-    assert p['status']=='blocked' and p['required_inputs']==700 and len(p['example_ids'])==602
-    with pytest.raises(ValueError,match='blocked'): verify_panel(p)
+    assert p['status']=='frozen' and p['required_inputs']==602 and len(p['example_ids'])==602
+    assert p['counts']['passive_aux']['required_pairs'] is None
+    assert 'passive_aux' not in p['confirmatory_skills']
+    verify_panel(p)
+    short=choose_panel(selection(1),{'route':route()},cap_micro_usd=100_000_000)
+    with pytest.raises(ValueError,match='blocked'): verify_panel(short)
     costly=choose_panel(selection(50),{'route':route()},cap_micro_usd=3_000_000)
     assert costly['status']=='blocked' and len(costly['example_ids'])==700
 
@@ -155,7 +159,7 @@ def test_sparse_passive_and_budget_block_do_not_shrink_registered_design():
 def test_difficult_responses_never_change_attempted_panel_or_prompts():
     p=choose_panel(selection(50),{'route':route()},cap_micro_usd=100_000_000)
     before=digest(p)
-    assert p['confirmatory_family']==['dictionary_minus_spacy_full_synthetic','dictionary_minus_frozen_llm_common_panel']
+    assert p['confirmatory_family']==['dictionary_minus_spacy_six_skill','dictionary_minus_frozen_llm_six_skill']
     assert before==digest(p)
     text,_=prompt('diagnosis_baseline',item())
     assert 'gold_outcome' not in text and 'pair_id' not in text and 'corruption' not in text
@@ -167,6 +171,7 @@ def test_price_projection_is_not_pilot_or_reservation_mean():
     p=projection()
     assert p['kind']=='projection_not_measured'
     d=p['components']['diagnosis_baseline']; j=p['components']['judge']
-    assert Decimal(d['projected_first_pass_usd'])==Decimal('.395640')
-    assert Decimal(j['projected_first_pass_usd'])==Decimal('.309960')
-    assert d['bounded_8000_input_512_output_micro_usd']==15_195_600
+    assert Decimal(d['projected_first_pass_usd'])==Decimal('.343830')
+    assert Decimal(j['projected_first_pass_usd'])==Decimal('.493722')
+    assert d['bounded_8000_input_512_output_micro_usd']==13_205_700
+    assert d['logical_requests']==730 and j['logical_requests']==1338

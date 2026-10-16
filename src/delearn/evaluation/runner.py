@@ -16,9 +16,12 @@ from .io import read_gold
 from .metrics import diagnosis_metrics, diagnosis_bootstrap, stage_metrics, acceptance_bootstrap, precision_gate
 
 STAGES = ('preflight','analyzer','languagetool','judge')
-PROTOCOL = {'version':'diagnosis-validation-v1', 'bootstrap_draws':5000, 'bootstrap_seed':424242,
-            'diagnosis_primary_metric':'fixed_seven_skill_macro_f1',
-            'diagnosis_family':['dictionary_minus_spacy_full_synthetic','dictionary_minus_frozen_llm_common_panel'],
+PROTOCOL = {'version':'diagnosis-validation-v2', 'bootstrap_draws':5000, 'bootstrap_seed':424242,
+            'diagnosis_primary_metric':'fixed_six_skill_macro_f1_passive_descriptive',
+            'diagnosis_family':['dictionary_minus_spacy_six_skill','dictionary_minus_frozen_llm_six_skill'],
+            'descriptive_strata':['passive_aux','all_merlin'],
+            'panel_registration':'six_times_50_pairs_plus_all_realized_passive_pairs',
+            'repeat_registration':'nearest_ten_percent_hamilton_stratified_hash_ties',
             'ordinary_quantiles':[.025,.975], 'family_quantiles':[.0125,.9875],
             'validation_inference':'descriptive_estimation_only',
             'low_support':'descriptive_no_confirmatory_claim', 'gold_join':'after_prediction_finalization',
@@ -75,15 +78,29 @@ def summarize_e2(artifacts, items, by_method, raw, *, gold_path=None, draws=5000
     require(artifacts.predictions_finalized,'Persist predictions before gold access')
     gold=read_gold(gold_path,[i.example_id for i in items],split=artifacts.source['split'])
     metrics={}; arrays={}; paired=[]; table=[]; scored=[]
-    for panel_name,ids in [('full',[g.example_id for g in gold]),('llm_common',[p.example_id for p in by_method.get('llm',[])])]:
+    from .panels import CONFIRMATORY_SKILLS
+    common=[p.example_id for p in by_method.get('llm',[])]
+    cluster_labels={g.cluster:set() for g in gold}
+    for g in gold:
+        if g.variant=='corrupted': cluster_labels[g.cluster].update(g.labels)
+    cluster_focus={c:next(iter(labels)) for c,labels in cluster_labels.items() if len(labels)==1}
+    core=[g.example_id for g in gold if g.dataset=='synthetic' and g.variant in {'clean','corrupted'} and
+          (g.focus_skill or cluster_focus.get(g.cluster)) in CONFIRMATORY_SKILLS]
+    passive=[g.example_id for g in gold if g.dataset=='synthetic' and g.variant in {'clean','corrupted'} and
+             (g.focus_skill or cluster_focus.get(g.cluster))=='passive_aux']
+    panels=[('full',[g.example_id for g in gold]),('llm_common',common),('six_skill_scope',core),
+            ('six_skill_llm_common',[i for i in core if i in set(common)]),('passive_descriptive',passive)]
+    for panel_name,ids in panels:
         if not ids: continue
         subset=[g for g in gold if g.example_id in set(ids)]
-        methods={m:[p for p in rows if p.example_id in set(ids)] for m,rows in by_method.items() if len(rows)==len(gold) or panel_name=='llm_common'}
-        report,distributions,weights=diagnosis_bootstrap(subset,methods,draws=draws)
+        methods={m:[p for p in rows if p.example_id in set(ids)] for m,rows in by_method.items() if set(ids)<={p.example_id for p in rows}}
+        fixed=CONFIRMATORY_SKILLS if panel_name.startswith('six_skill') else ('passive_aux',) if panel_name=='passive_descriptive' else None
+        report,distributions,weights=diagnosis_bootstrap(subset,methods,draws=draws,fixed_classes=fixed)
         arrays[panel_name+'_cluster_weights']=weights
-        panel={'bootstrap':report,'methods':{}}
+        panel={'bootstrap':report,'methods':{},'inference':'development_descriptive' if artifacts.source['split']=='development' else 'registered_six_skill_scope' if panel_name.startswith('six_skill') else 'descriptive_only',
+               'fixed_classes':list(fixed) if fixed is not None else None}
         for method,rows in methods.items():
-            result=diagnosis_metrics(subset,rows,method)
+            result=diagnosis_metrics(subset,rows,method,fixed_classes=fixed)
             panel['methods'][method]=result
             for metric,values in distributions[method].items(): arrays[panel_name+'_'+method+'_'+metric]=values
             for name,values in result['classes'].items():
@@ -106,7 +123,7 @@ def summarize_e2(artifacts, items, by_method, raw, *, gold_path=None, draws=5000
         metrics[panel_name]=panel
     # LLM rows are retained in a separately scored panel artifact too.
     artifacts.rows('scored.parquet',scored)
-    metrics['family_status']={'confirmatory_claim':'not_made','reason':'development_or_sparse_support_or_unaccepted_test_panel',
+    metrics['family_status']={'confirmatory_claim':'not_made','reason':'development_or_unaccepted_test_panel',
                               'registered_contrasts':PROTOCOL['diagnosis_family'], 'llm_comparison':'not_run' if not by_method.get('llm') else 'attempted'}
     artifacts.table('diagnosis',table)
     artifacts.table('diagnosis_paired',paired)

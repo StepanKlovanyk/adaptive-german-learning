@@ -61,6 +61,7 @@ class Gold(Strict):
     task_validity: Literal['valid', 'invalid', 'unknown']
     grammaticality: Literal['valid', 'invalid', 'unknown']
     grammar_strength: str
+    focus_skill: Skill | None = None
     # These annotations must be supplied independently, never inferred from skills.
     feature_violations: dict[str, bool] = Field(default_factory=dict)
     article_group: Literal['gender', 'case', 'ambiguous'] | None = None
@@ -79,7 +80,8 @@ class Gold(Strict):
                    outcome=label.gold_outcome,
                    labels=([label.merlin_broad_group] if label.gold_outcome == 'incorrect' and label.merlin_broad_group else list(label.gold_skills)),
                    variant=label.variant, task_validity=label.task_validity,
-                   grammaticality=label.grammaticality, grammar_strength=label.grammar_label_strength)
+                   grammaticality=label.grammaticality, grammar_strength=label.grammar_label_strength,
+                   focus_skill=label.rule_or_annotation_id.split(':')[0] if label.source_dataset!='merlin' and label.rule_or_annotation_id.split(':')[0] in SKILLS else None)
 
 
 class Stage(Strict):

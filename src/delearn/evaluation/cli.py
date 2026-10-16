@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import json
+from decimal import Decimal
 from pathlib import Path
 
 from delearn.domain.contracts import require
@@ -35,6 +36,8 @@ def register(sub):
         for action in ('verify','recompute','figures'):
             command=commands.add_parser(action); command.add_argument('--out',type=Path,required=True)
     commands=sub.add_parser('evaluation').add_subparsers(dest='operation',required=True)
+    for action in ('figures','audit-calls'):
+        command=commands.add_parser(action); command.add_argument('--out',type=Path,required=True)
     resources=commands.add_parser('resources')
     resources.add_argument('--data',type=Path,required=True)
     resources.add_argument('--kaikki',type=Path,required=True)
@@ -45,8 +48,39 @@ def register(sub):
     panel.add_argument('--selection',type=Path,required=True)
     panel.add_argument('--config',type=Path,required=True)
     panel.add_argument('--out',type=Path,required=True)
+    panel.add_argument('--dataset',choices=['synthetic','merlin'],default='synthetic')
+    selection=commands.add_parser('development-selection')
+    selection.add_argument('--data',type=Path,required=True)
+    selection.add_argument('--gold',type=Path,required=True)
+    selection.add_argument('--out',type=Path,required=True)
+    selection=commands.add_parser('selection')
+    selection.add_argument('--data',type=Path,required=True)
+    selection.add_argument('--gold',type=Path,required=True)
+    selection.add_argument('--out',type=Path,required=True)
+    selection.add_argument('--split',choices=['development','test'],default='development')
+    selection.add_argument('--approval',type=Path)
+    pilot=commands.add_parser('pilot')
+    pilot.add_argument('--data',type=Path,required=True)
+    pilot.add_argument('--selection',type=Path,required=True)
+    pilot.add_argument('--config',type=Path,required=True)
+    pilot.add_argument('--budget-db',type=Path,required=True)
+    pilot.add_argument('--out',type=Path,required=True)
+    pilot.add_argument('--pilot-cap-usd',default='3')
+    pilot.add_argument('--pairs-per-stratum',type=int,default=1)
+    rescore=commands.add_parser('score-development')
+    rescore.add_argument('--from-run',type=Path,required=True)
+    rescore.add_argument('--data',type=Path,required=True)
+    rescore.add_argument('--gold',type=Path,required=True)
+    rescore.add_argument('--out',type=Path,required=True)
     projection_parser=commands.add_parser('cost-projection')
     projection_parser.add_argument('--out',type=Path,required=True)
+    projection_parser.add_argument('--pilot-run',type=Path)
+    projection_parser.add_argument('--config',type=Path)
+    projection_parser.add_argument('--panel-items',type=int,default=608)
+    projection_parser.add_argument('--repeat-items',type=int,default=61)
+    projection_parser.add_argument('--merlin-pilot-run',type=Path)
+    projection_parser.add_argument('--merlin-items',type=int,default=126)
+    projection_parser.add_argument('--merlin-repeat-items',type=int,default=13)
 
 
 def load(path): return json.loads(path.read_text(encoding='utf8'))
@@ -65,7 +99,14 @@ def authorize(data,split,approval_path):
 
 def execute(args):
     if args.command=='evaluation':
-        if args.operation=='resources':
+        if args.operation=='figures':
+            from .figures import render
+            render(args.out)
+        elif args.operation=='audit-calls':
+            from .independent import recompute_cost
+            verify_artifacts(args.out)
+            print(json.dumps(recompute_cost(args.out),sort_keys=True))
+        elif args.operation=='resources':
             allowed=authorize(args.data,args.split,args.approval)
             items,_=read_inputs(args.data,args.split,allow_test=allowed)
             import_cells(args.kaikki,items,args.out)
@@ -74,8 +115,32 @@ def execute(args):
             cfg=load(args.config)
             routes={k:Route.model_validate(v) for k,v in cfg['compared_routes'].items()}
             require(not args.out.exists(),'Frozen panel cannot be overwritten')
-            save_json(args.out,choose_panel(load(args.selection),routes,cap_micro_usd=money(cfg['cap_usd'])))
-        else: save_json(args.out,projection())
+            save_json(args.out,choose_panel(load(args.selection),routes,cap_micro_usd=money(cfg['cap_usd']),dataset=args.dataset))
+        elif args.operation=='development-selection':
+            from .development import development_selection
+            require(not args.out.exists(),'Selection export cannot be overwritten')
+            save_json(args.out,development_selection(args.data,args.gold))
+        elif args.operation=='selection':
+            from .development import selection_metadata
+            allowed=authorize(args.data,args.split,args.approval)
+            require(not args.out.exists(),'Selection export cannot be overwritten')
+            save_json(args.out,selection_metadata(args.data,args.gold,split=args.split,allow_test=allowed))
+        elif args.operation=='score-development':
+            from .development import rescore
+            rescore(args.from_run,args.data,args.gold,args.out)
+        elif args.operation=='pilot':
+            from .development import run_pilot
+            cfg=load(args.config)
+            require(cfg.get('endpoint_retries_disabled') is True,'Pilot requires endpoint retries disabled')
+            require(Decimal(str(cfg.get('cap_usd','40')))==Decimal('40'),'Total evaluation budget must be USD 40')
+            run_pilot(args.data,load(args.selection),args.out,Route.model_validate(cfg['route']),args.budget_db,
+                      pilot_cap=args.pilot_cap_usd,total_cap='40',pairs_per_stratum=args.pairs_per_stratum)
+        elif args.pilot_run:
+            from .development import measured_projection
+            require(args.config is not None,'Measured projection requires frozen route config')
+            save_json(args.out,measured_projection(args.pilot_run,Route.model_validate(load(args.config)['route']),args.panel_items,args.repeat_items,
+                      merlin_pilot_run=args.merlin_pilot_run,merlin_items=args.merlin_items,merlin_repeat_items=args.merlin_repeat_items))
+        else: save_json(args.out,projection(args.panel_items,args.repeat_items))
         return
     if args.operation=='verify':
         print(json.dumps(verify_artifacts(args.out),sort_keys=True)); return
@@ -100,8 +165,9 @@ def execute(args):
         require(allowed <= {i.example_id for i in items},'Panel outside requested split')
         require(route is not None and route.model_dump(mode='json') in panel['route_snapshots'].values(),'Route differs from frozen panel')
     if args.mode=='live':
+        require(Decimal(str(cfg.get('cap_usd','40')))<=Decimal('40'),'Total evaluation cap cannot exceed USD 40')
         require(route is not None and panel is not None,'Live evaluation requires a frozen full panel and route')
-        require(len(panel['route_snapshots'])==1,'This command runs one frozen route; multi-route comparisons require a jointly committed dispatcher')
+        require(len(panel['route_snapshots'])==1,'This command runs one frozen primary route; multi-route dispatch is not required by this protocol')
         require(args.budget_db is not None,'All live components must share one explicit budget database')
         # Freeze prompt bytes, tariff, repeat subset and route snapshots before calls.
         require(bool(route.capability_snapshot),'Live route requires frozen endpoint capabilities')
@@ -116,7 +182,7 @@ def execute(args):
     if args.mode!='off':
         require(route is not None,'Route configuration required')
         require(args.mode!='fixtures' or args.fixture_dir is not None,'Exact transport fixtures required')
-        budget=Budget(args.budget_db or args.out/'budget.sqlite',cfg.get('cap_usd','3.00'))
+        budget=Budget(args.budget_db or args.out/'budget.sqlite',cfg.get('cap_usd','40.00'))
         ids=[i.example_id for i in items if args.command=='e3' or allowed is None or i.example_id in allowed]
         requests=len(ids)*(2 if args.command=='e3' else 1) + (2*len(panel['repeat_ids']) if panel else 0)
         commitment=tree_commitment(route,requests,live=args.mode=='live')

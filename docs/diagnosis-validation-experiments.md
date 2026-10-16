@@ -19,9 +19,11 @@ with the requested split, or a normalized evaluator `Gold` record plus a `split`
 field. Every attempted ID must have exactly one label; extras, duplicates and
 other splits are errors. An explicitly frozen validation subset may join against
 the complete requested-split gold export, without changing its frozen IDs.
-An authorized data custodian must prepare the export
-without exposing other splits to development operators. This runner does not
-silently read/filter a mixed gold file. Without `--gold`, commands produce useful
+The explicitly invoked data-builder `export-gold` command may mechanically
+partition the shared artifact by split into isolated files and a checksum index.
+It never prints label rows. Run it only on a private worktree copy/build; the
+original dataset stays read-only. Normal development scoring never reads the
+mixed artifact or the test export. Without `--gold`, commands produce useful
 **blind, unscored** artifacts, not estimates of accuracy.
 
 Primitive-feature violations, nonexistent-form status and gender-versus-case
@@ -121,19 +123,26 @@ positive linguistic detection.
 
 `evaluation choose-panel --selection <pair-metadata.json> --config <panel-config.json>
 --out <panel.json>` chooses matched clean/error pairs using fixed stratified
-SHA-256 ordering, 50 pairs per each of seven skills, and a stratified 10% repeat
-subset with two additional completions. Selection rows contain only
+SHA-256 ordering: 50 pairs for each of six non-passive skills and **all realized**
+passive pairs plus their matched controls. Passive is descriptive and outside the
+confirmatory family. `--dataset merlin` takes all realized complete MERLIN pairs,
+also descriptive. The repeat subset has two additional completions: nearest 10%
+overall, apportioned proportionally across skill × variant strata by largest
+remainders, with deterministic hash ties. This states the necessary integer
+rounding instead of padding sparse strata. Selection rows contain only
 `example_id`, `pair_id`, `skill`, `variant`, `cluster`. The panel configuration has
 `cap_usd` and `compared_routes` (a mapping to portable `Route` objects). No outputs
 are used for selection. Inadequate support or an unaffordable **whole** attempt
-tree produces `status: blocked`, not a quietly smaller 700-input experiment.
+tree produces `status: blocked`. The panel records actual input/repeat counts;
+there is no fixed 700-input claim and no duplication or support-driven fallback
+in the six fixed-size strata.
 
-One development-selected frozen LLM route is supported by each live command.
-Additional multi-route rankings are intentionally rejected until a dispatcher
-can jointly commit and interleave every route; a pure deterministic
-execution-order helper is available for that integration. Route aliases alone
-are insufficient: actual model/family, capabilities, tariff and bounds are
-frozen. Judge and generator families must differ.
+One development-selected frozen LLM route is sufficient. Multi-route dispatch
+is **not needed** by this protocol; additional route rankings are not produced.
+Route aliases alone are insufficient: actual model/family, capabilities, tariff
+and bounds are frozen. Judge and LLM generator families must differ. Corpus-based
+evaluation has no LLM generator; that absence is recorded, not an invented family
+independence experiment.
 
 Live runs require `--mode live --panel <frozen-panel.json> --budget-db <shared.sqlite>`
 as well as the route configuration, and use **only** `LLM_BASE_URL` and
@@ -156,40 +165,68 @@ to physical children without double counting. Use **one shared evaluation budget
 database** across diagnosis and judge runs. Other applications/clients do not
 share this database automatically; their prior/concurrent expenditure needs an
 externally allocated cap, not a second supposedly shared allowance. Missing
-actual usage retains unresolved liability. Actual cache-input partitions and
+actual usage retains unresolved liability. The pilot subcap is another atomic
+cohort allocation in the same database, so concurrent/repeated pilot panels do
+not each acquire a new USD 3 allowance. Actual cache-input partitions and
 typed billing components are saved; reasoning is a subset of output. Unknown
 tariffs are rejected. Caps without enforceable upstream liability bounds remain
 operational estimates, not guaranteed invoice caps. Interruption leaves an
 explicit blocked comparison and terminal unfinished IDs, not a successful-case
 provider ranking.
 
-`evaluation cost-projection --out <projection.json>` emits the illustrative
-850/180 diagnosis and 750/120 judge token model using the published DeepSeek
-peak tariff, with a source URL. This is a projection, not a measured pilot or a
-route entitlement claim. The full 700-input design plus 70 twice-repeated items
-means 840 logical requests per component. Mean tokens must not replace configured
-maximum-token/tree reservations. Refresh and freeze prices before authorized
-live work.
+The total evaluation cap is **USD 40**, including the development pilot. The
+pilot has its own **USD 3** hard pre-dispatch tree limit; estimates are printed
+before constructing the transport. The external gateway must run with its own
+physical-attempt limit set to one. Provider credentials belong only in that
+process environment; the application receives only endpoint URL/local credential.
+
+`evaluation pilot --data <development-data> --selection <development-selection.json>
+--config <frozen-route.json> --budget-db <shared.sqlite> --out <pilot-run>` selects
+one hash-ordered pair per realized development stratum and measures both baseline
+and judge calls. No gold is passed to inference; no test split option exists.
+Every physical attempt is durably charged or retained unresolved. Unknown usage
+or model drift stops further pilot dispatch. Raw responses, validity, actual
+identity, typed tokens, latency distributions and spend are saved.
+`evaluation audit-calls --out <pilot-run>` independently recomputes typed usage
+and cost arithmetic; `evaluation figures --out <pilot-run>` draws saved latency,
+output-validity and measured-cost charts without inference. Output validity is a
+schema/format metric, not linguistic accuracy.
+
+`evaluation cost-projection --pilot-run <synthetic-pilot> --merlin-pilot-run
+<merlin-pilot> --config <frozen-route.json> --panel-items <assumed-inputs>
+--repeat-items <assumed-repeats> --merlin-items <assumed-inputs>
+--merlin-repeat-items <assumed-repeats> --out <projection.json>` uses measured
+initial-attempt token means, without assuming cache savings. All physical-attempt
+distributions and repair/retry outcomes remain separately recorded. It also prices the
+complete bounded trees for baseline, normal plus shadow judges and repeats,
+including prior pilot accrual against the same total cap. Counts are projections
+until authorized test selection; this command does not select or read tests.
+Without pilot arguments, the command emits a clearly illustrative token model.
+Measured means never replace maximum-token/tree reservations.
 
 ## Metrics and uncertainty
 
 Diagnosis exact accuracy requires both outcome status and the entire certified
 label set. Correct and unknown empty sets are not equal diagnoses. Outcome
 accuracy, decisive coverage and conditional selective accuracy are separate.
-All multilabel predictions contribute TP/FP/FN. Seven synthetic skills or three
-MERLIN broad groups remain fixed in every replicate; absent-class F1 contributes
-zero, while undefined precision/recall are null. MERLIN and synthetic are never
-pooled. Unknown controls and invalid outputs remain in unconditional counts.
+All multilabel predictions contribute TP/FP/FN. Full-population seven-skill
+synthetic scores remain descriptive. Separately named six-skill scope/common-panel
+scores use the six fixed non-passive classes and their matched clean/error inputs;
+passive receives a separate one-class descriptive score. MERLIN uses its fixed
+three groups. Every declared class list remains fixed in every replicate;
+absent-class F1 contributes zero, while undefined precision/recall are null.
+MERLIN and synthetic are never pooled. Controls and invalid outputs remain in
+unconditional full-population counts.
 
 Both experiments use 5,000 paired original sentence/text cluster resamples with
 seed 424242. Ordinary percentile estimates use [.025,.975]; the registered
 two-comparison diagnosis family additionally emits [.0125,.9875] intervals.
 These are approximate, conditional intervals, not distribution-free guarantees.
 No significance stars or bootstrap sign-count p-values are emitted. Low-support
-classes, MERLIN and all validation contrasts remain descriptive. A low-support
-seventh class cannot be silently removed to reinterpret a six-class score as
-the registered seven-class confirmatory metric. If that conflict is unresolved,
-confirmatory improvement is blocked; descriptive seven-class scores remain.
+classes, passive, MERLIN and all validation contrasts remain descriptive. The
+pre-test amendment explicitly registers the six-skill family; it is not a
+post-result reinterpretation of the original seven-skill score. Development
+contrasts remain engineering/descriptive results, never confirmatory evidence.
 
 Validation detection positive means an actual axis `fail`. Abstention/error do
 not detect an error. Conditional-arrival tables are separate from original-panel
@@ -217,6 +254,38 @@ It never imports the primary metric implementation. `verify` authenticates saved
 artifact bytes. It is not a declaration of linguistic gold approval.
 
 Command names and output directories differ from a combined all-experiment
-report command: these are self-contained experiment entry points. No full provider
-pilot, tuned LanguageTool blocking policy, independent acceptance sample or
-production-prevalence audit is implied by their implementation.
+report command: these are self-contained experiment entry points. A measured
+bounded development pilot does not imply a tuned LanguageTool policy, an
+independent acceptance sample, production-prevalence accuracy or deployment
+certification.
+
+## Pre-test protocol deviations and reasons
+
+The following decisions were made before any test result was accessed:
+
+- **Isolated gold export:** the builder now has an explicit mechanical split
+  export, rather than requiring a separately supplied custodian export. Reason:
+  the shared gold artifact otherwise prevented lawful development scoring.
+  Inference/scoring does not acquire permission to open mixed/test gold.
+- **Re-registered scope:** six skills retain 50 matched pairs each; passive uses
+  all realized pairs descriptively, and MERLIN uses realized descriptive counts.
+  Reason: sparse passive support cannot fund the original fixed-size seven-skill
+  design. No padding or duplication is allowed. Stratified repeats use the
+  declared integer apportionment. Seven-class descriptive results are retained.
+- **Budget and route pilot:** total cap rises from USD 3 to USD 40; a development
+  pilot is limited to USD 3, with the gateway's retries disabled. Reason: the full
+  permitted retry/repair tree cannot be funded by first-pass token means. One
+  frozen primary route is sufficient; multi-route dispatch is not needed.
+
+To score previously saved blind development predictions without re-inference:
+
+```bash
+uv run dlab eval-data export-gold --data <worktree-data-dir>
+uv run dlab evaluation score-development --from-run <blind-run> --data <worktree-data-dir> --gold <development-gold.jsonl> --out <fresh-scored-run>
+uv run dlab evaluation development-selection --data <worktree-data-dir> --gold <development-gold.jsonl> --out <development-selection.json>
+```
+
+The rescoring command verifies the original artifact index and exact development
+source identity, preserves decisions and call records, and records both producing
+and scoring commits. It has no test split option. All development tables/plots
+are labeled development engineering outputs, not independent scientific evidence.

@@ -214,15 +214,118 @@ def seal(path: Path) -> Seal:
     return result
 
 
+def _verified_gold_exports(path: Path, seal: Seal, labels: list[Label]) -> set[str]:
+    export_root = path / 'gold_exports'
+    if not export_root.exists() and not export_root.is_symlink():
+        return set()
+    if export_root.is_symlink() or not export_root.is_dir():
+        raise ValueError('Supplemental export inventory differs')
+    directories = list(export_root.iterdir())
+    if not directories:
+        raise ValueError('Supplemental export inventory differs')
+
+    source_artifacts = {artifact.name: artifact for artifact in seal.artifacts}
+    source_hashes = {}
+    for name in ('gold/labels.jsonl', 'development_manifest.json', 'test_manifest.json'):
+        artifact = source_artifacts.get(name)
+        if artifact is None:
+            raise ValueError('Supplemental export source is absent from seal')
+        source_hashes[name] = artifact.sha256
+    source_hashes['sealed_manifest.json'] = file_hash(path / 'sealed_manifest.json')
+    labels_by_id = {label.example_id: label for label in labels}
+    allowed_names = {'manifest.json', 'development.jsonl', 'test.jsonl'}
+    registered = set()
+
+    for directory in directories:
+        if (directory.is_symlink() or not directory.is_dir() or
+                re.fullmatch(r'[a-f0-9]{64}', directory.name) is None):
+            raise ValueError('Supplemental export inventory differs')
+        entries = list(directory.iterdir())
+        if ({entry.name for entry in entries} != allowed_names or
+                any(entry.is_symlink() or not entry.is_file() for entry in entries)):
+            raise ValueError('Supplemental export inventory differs')
+
+        manifest_path = directory / 'manifest.json'
+        manifest_bytes = manifest_path.read_bytes()
+        if hashlib.sha256(manifest_bytes).hexdigest() != directory.name:
+            raise ValueError('Supplemental export content address differs')
+        try:
+            record = json.loads(manifest_bytes)
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            raise ValueError('Supplemental export manifest is invalid') from None
+        if (not isinstance(record, dict) or set(record) != {'schema_version', 'source_sha256', 'exports'} or
+                record.get('schema_version') != '1.0' or
+                (canonical(record) + '\n').encode('utf-8') != manifest_bytes):
+            raise ValueError('Supplemental export manifest is invalid')
+        if record.get('source_sha256') != source_hashes:
+            raise ValueError('Supplemental export sources differ from seal')
+        exports = record.get('exports')
+        if not isinstance(exports, dict) or set(exports) != {'development', 'test'}:
+            raise ValueError('Supplemental export manifest is invalid')
+
+        for split in ('development', 'test'):
+            item = exports[split]
+            if (not isinstance(item, dict) or set(item) != {'file', 'rows', 'sha256', 'bytes'} or
+                    item.get('file') != f'{split}.jsonl' or type(item.get('rows')) is not int or item['rows'] <= 0 or
+                    type(item.get('bytes')) is not int or item['bytes'] < 0 or
+                    not isinstance(item.get('sha256'), str) or re.fullmatch(r'[a-f0-9]{64}', item['sha256']) is None):
+                raise ValueError('Supplemental export manifest is invalid')
+            target = directory / item['file']
+            contents = target.read_bytes()
+            if (len(contents) != item['bytes'] or hashlib.sha256(contents).hexdigest() != item['sha256'] or
+                    not contents.endswith(b'\n')):
+                raise ValueError('Supplemental export file changed')
+
+            try:
+                split_manifest = json.loads((path / f'{split}_manifest.json').read_bytes())
+            except (json.JSONDecodeError, UnicodeDecodeError):
+                raise ValueError('Supplemental export split manifest is invalid') from None
+            ids = split_manifest.get('example_ids') if isinstance(split_manifest, dict) else None
+            if not isinstance(split_manifest, dict) or split_manifest.get('split') != split:
+                raise ValueError('Supplemental export split manifest is invalid')
+            if (not isinstance(ids, list) or any(not isinstance(value, str) or not value for value in ids) or
+                    len(ids) != len(set(ids)) or len(ids) != item['rows']):
+                raise ValueError('Supplemental export split IDs differ from sealed labels')
+            expected_ids = [label.example_id for label in labels if label.split == split]
+            if set(ids) != set(expected_ids):
+                raise ValueError('Supplemental export split IDs differ from sealed labels')
+
+            lines = contents[:-1].split(b'\n')
+            if len(lines) != item['rows']:
+                raise ValueError('Supplemental export row count differs')
+            for example_id, line in zip(ids, lines, strict=True):
+                try:
+                    exported = Label.model_validate_json(line)
+                except (pydantic.ValidationError, ValueError):
+                    raise ValueError('Supplemental export row is invalid') from None
+                source = labels_by_id.get(example_id)
+                if (exported.split != split or exported.example_id != example_id or source is None or
+                        line != canonical(source).encode('utf-8')):
+                    raise ValueError('Supplemental export differs from sealed labels')
+
+            registered.update({
+                f'gold_exports/{directory.name}/manifest.json',
+                f'gold_exports/{directory.name}/{split}.jsonl',
+            })
+    return registered
+
+
 def verify_seal(path: Path) -> Seal:
+    path = path.resolve()
     manifest = Seal.model_validate_json((path / 'sealed_manifest.json').read_text(encoding='utf-8'))
     actual = {p.relative_to(path).as_posix() for p in path.rglob('*') if p.is_file()} - {'sealed_manifest.json'}
-    if actual != {x.name for x in manifest.artifacts}:
+    original = {x.name for x in manifest.artifacts}
+    extras = actual - original
+    if any(not name.startswith('gold_exports/') for name in extras):
         raise ValueError('Sealed inventory differs')
     for a in manifest.artifacts:
         target = path / a.name
-        if target.resolve().is_relative_to(path.resolve()) is False or file_hash(target) != a.sha256 or target.stat().st_size != a.bytes:
+        if target.resolve().is_relative_to(path) is False or file_hash(target) != a.sha256 or target.stat().st_size != a.bytes:
             raise ValueError('Sealed artifact changed')
-    if len(validate_dataset(path)) != manifest.examples:
+    labels = validate_dataset(path)
+    if len(labels) != manifest.examples:
         raise ValueError('Sealed example count differs')
+    supplemental = _verified_gold_exports(path, manifest, labels)
+    if extras != supplemental:
+        raise ValueError('Sealed inventory differs')
     return manifest

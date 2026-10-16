@@ -24,6 +24,8 @@ def register(sub):
     for name in ('seal', 'verify'):
         command = commands.add_parser(name)
         command.add_argument('--data', type=Path, required=True)
+    gold_export = commands.add_parser('export-gold')
+    gold_export.add_argument('--data', type=Path, required=True)
     schemas = commands.add_parser('schemas')
     schemas.add_argument('--out', type=Path, required=True)
 
@@ -39,6 +41,9 @@ def execute(args):
         result = seal(args.data).model_dump(mode='json')
     elif args.operation == 'verify':
         result = verify_seal(args.data).model_dump(mode='json')
+    elif args.operation == 'export-gold':
+        from .gold_export import export
+        result = export(args.data)
     else:
         from .common import save
         from .records import Certificate, Label, ModelInput, Seal

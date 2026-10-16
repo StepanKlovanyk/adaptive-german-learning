@@ -44,10 +44,13 @@ class Budget:
         with self.connection() as db:
             db.executescript('''
                 CREATE TABLE IF NOT EXISTS budget(cap INTEGER NOT NULL, accrued INTEGER NOT NULL);
-                CREATE TABLE IF NOT EXISTS panels(id TEXT PRIMARY KEY, unspent INTEGER NOT NULL, plan TEXT NOT NULL);
+                CREATE TABLE IF NOT EXISTS panels(id TEXT PRIMARY KEY, unspent INTEGER NOT NULL, plan TEXT NOT NULL, cohort TEXT);
                 CREATE TABLE IF NOT EXISTS attempts(id TEXT PRIMARY KEY, panel TEXT NOT NULL, liability INTEGER NOT NULL,
                     status TEXT NOT NULL, request TEXT NOT NULL, record TEXT);
             ''')
+            if 'cohort' not in {r[1] for r in db.execute('PRAGMA table_info(panels)')}:
+                db.execute('ALTER TABLE panels ADD COLUMN cohort TEXT')
+            db.execute('CREATE TABLE IF NOT EXISTS cohort_budgets(id TEXT PRIMARY KEY, cap INTEGER NOT NULL, accrued INTEGER NOT NULL)')
             row = db.execute('SELECT cap FROM budget').fetchone()
             if row: require(row[0] == money(cap_usd), 'Immutable budget cap')
             else: db.execute('INSERT INTO budget VALUES(?,0)', (money(cap_usd),))
@@ -61,14 +64,25 @@ class Budget:
     def liability(db):
         return db.execute('SELECT COALESCE(SUM(unspent),0) FROM panels').fetchone()[0] + db.execute("SELECT COALESCE(SUM(liability),0) FROM attempts WHERE status IN ('active','unresolved')").fetchone()[0]
 
-    def reserve_panel(self, panel_id, plan, amount):
+    def reserve_panel(self, panel_id, plan, amount, *, cohort=None, cohort_cap_usd=None):
         require(type(amount) is int and amount >= 0, 'Integer commitment required')
         with self.connection() as db:
             db.execute('BEGIN IMMEDIATE')
             require(not db.execute('SELECT 1 FROM panels WHERE id=?', (panel_id,)).fetchone(), 'Panel already committed')
             cap, accrued = db.execute('SELECT cap,accrued FROM budget').fetchone()
             if accrued + self.liability(db) + amount > cap: return False
-            db.execute('INSERT INTO panels VALUES(?,?,?)', (panel_id, amount, canonical(plan).decode()))
+            require((cohort is None)==(cohort_cap_usd is None), 'Cohort and cap must be supplied together')
+            if cohort is not None:
+                limit=money(cohort_cap_usd)
+                prior=db.execute('SELECT cap,accrued FROM cohort_budgets WHERE id=?',(cohort,)).fetchone()
+                if prior: require(prior['cap']==limit,'Immutable cohort cap')
+                else:
+                    db.execute('INSERT INTO cohort_budgets VALUES(?,?,0)',(cohort,limit))
+                    prior={'cap':limit,'accrued':0}
+                unspent=db.execute('SELECT COALESCE(SUM(unspent),0) FROM panels WHERE cohort=?',(cohort,)).fetchone()[0]
+                children=db.execute("SELECT COALESCE(SUM(a.liability),0) FROM attempts a JOIN panels p ON a.panel=p.id WHERE p.cohort=? AND a.status IN ('active','unresolved')",(cohort,)).fetchone()[0]
+                if prior['accrued']+unspent+children+amount>limit: return False
+            db.execute('INSERT INTO panels(id,unspent,plan,cohort) VALUES(?,?,?,?)', (panel_id, amount, canonical(plan).decode(),cohort))
             return True
 
     def allocate(self, panel_id, maximum, request):
@@ -100,6 +114,7 @@ class Budget:
             if actual is not None:
                 charge = money(actual)
                 db.execute('UPDATE budget SET accrued=accrued+?', (charge,))
+                db.execute('UPDATE cohort_budgets SET accrued=accrued+? WHERE id=(SELECT cohort FROM panels WHERE id=?)',(charge,old['panel']))
         if actual is not None: require(charge <= old['liability'], 'Actual cost exceeds physical commitment')
 
     def close_panel(self, panel_id):
@@ -119,7 +134,8 @@ class Budget:
             return {'cap_micro_usd': cap, 'accrued_micro_usd': accrued, 'liability_micro_usd': self.liability(db),
                     'unresolved_attempts': sum(r['status']=='unresolved' for r in rows),
                     'global_unresolved_attempts': db.execute("SELECT COUNT(*) FROM attempts WHERE status='unresolved'").fetchone()[0],
-                    'panel_id':panel_id, 'records': records}
+                    'panel_id':panel_id, 'records': records,
+                    'cohort_budgets':[dict(r) for r in db.execute('SELECT id,cap,accrued FROM cohort_budgets ORDER BY id')]}
 
 
 class FixtureTransport:
@@ -204,12 +220,11 @@ def tree_commitment(route: Route, logical_requests: int, *, live=True):
     return logical_requests * 6 * route.maximum if live and route.tariff.billing_kind == 'metered_api' else 0
 
 
-def projection(panel_items=700, repeat_items=70):
+def projection(panel_items=608, repeat_items=61):
     """Published peak tariff, illustrative token model; not a measured pilot."""
     rates = Tariff(snapshot_id='deepseek-flash-published-peak', rates={'input_uncached': '0.30', 'input_cache_read': '0.006', 'output_total': '1.20'})
-    requests = panel_items + 2*repeat_items
     output = {}
-    for component, i, o in [('diagnosis_baseline',850,180), ('judge',750,120)]:
+    for component, i, o, requests in [('diagnosis_baseline',850,180,panel_items+2*repeat_items), ('judge',750,120,2*panel_items+2*repeat_items)]:
         cost = (Decimal(i)*Decimal('.30') + Decimal(o)*Decimal('1.20')) / 1_000_000
         output[component] = {'first_attempt_usd': str(cost), 'logical_requests': requests,
                              'projected_first_pass_usd': str(cost * requests),
@@ -217,4 +232,4 @@ def projection(panel_items=700, repeat_items=70):
                              'bounded_8000_input_512_output_micro_usd': rates.reserve(8000,512) * requests * 6}
     return {'source': 'https://api-docs.deepseek.com/quick_start/pricing', 'kind': 'projection_not_measured',
             'rates_per_million_usd': rates.rates, 'panel_items': panel_items, 'repeat_items': repeat_items,
-            'components': output, 'caveat': 'Token means are not reservation bounds; refresh/freeze actual route tariff before dispatch. No cache benefit assumed.'}
+            'components': output, 'caveat': 'Unselected panel-size assumptions; judge includes normal and shadow populations. Token means are not reservation bounds; refresh/freeze actual route tariff before dispatch. No cache benefit assumed.'}

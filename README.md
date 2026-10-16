@@ -34,7 +34,11 @@ Commands run from the repository root. Downloaded data, environments, processed 
 documents blind development/authorized-test runners, real dictionary/spaCy and
 normal/shadow cascade adapters, fixed-class cluster bootstrap metrics, explicit
 unknown-gold bounds, frozen panels, transport fixtures and bounded call budgets.
-Mixed-split gold is not opened by development runs. Example offline entry points:
+Mixed-split gold is not opened by development runs. A separate deterministic
+`eval-data export-gold` operation may mechanically partition it in a private build;
+`evaluation score-development` then joins only isolated development gold to saved
+predictions. Six fixed-size skills and realized descriptive passive/MERLIN strata
+are registered before test access. Example offline entry points:
 
 ```powershell
 uv run dlab e2 --help
@@ -43,7 +47,10 @@ uv run dlab evaluation cost-projection --out runs/cost-projection.json
 ```
 
 A projection or fixture run is not measured provider quality or scientific test
-evidence; sparse classes and missing independent gold remain explicit limitations.
+evidence. The explicit development `evaluation pilot` command measures one frozen
+route, with an atomic USD 3 pilot subcap inside the shared USD 40 evaluation cap.
+Multi-route dispatch is not required. Saved-data plots retain development labels,
+unknown denominators and fixture-versus-metered distinctions.
 
 ## Data acquisition and audit
 

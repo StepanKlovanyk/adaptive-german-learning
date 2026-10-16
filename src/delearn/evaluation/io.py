@@ -45,6 +45,8 @@ def read_gold(path: Path, ids, *, split='development', frozen_subset=False):
     # In development mode the combined builder artifact is off-limits, including
     # "verify_seal", which would traverse every test file and gold row.
     require(path.name != 'labels.jsonl', 'Supply separately exported split gold, not the mixed-split labels artifact')
+    require(split!='development' or 'test' not in path.stem.replace('_','-').replace('.','-').split('-'),
+            'Development cannot open a test-named gold artifact')
     rows = []
     for line in path.read_text(encoding='utf8').splitlines():
         body = json.loads(line)
@@ -88,6 +90,8 @@ class Artifacts:
 
     def table(self, name, rows):
         target = self.path/'tables'; target.mkdir(exist_ok=True)
+        population='development_engineering_not_independent_evidence' if self.source['split']=='development' else 'held_out_scope_see_approval_and_protocol'
+        rows=[{'split':self.source['split'],'evidence_population':population,**row} for row in rows]
         flattened = [{k: canonical(v).decode() if isinstance(v,(dict,list)) else v for k,v in row.items()} for row in rows]
         frame = pl.DataFrame(flattened, infer_schema_length=None)
         frame.write_csv(target/(name+'.csv'))
