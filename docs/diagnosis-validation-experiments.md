@@ -364,6 +364,70 @@ population risk bound or safety certification. This additional diagnostic must
 not be silently substituted for the registered exact accuracy, coverage or
 multilabel macro-F1 comparison.
 
+## Secondary dictionary-first hybrid
+
+The fixed dictionary-first rule is **secondary, not part of the confirmatory
+family**. For each saved input, retain the entire dictionary prediction if it is
+decisive (`correct` or `incorrect`, with `parse_status == valid`); otherwise
+retain the entire frozen spaCy prediction. Dictionary `unknown`, `ambiguous`,
+`invalid_output`, and non-valid parse/technical failures all fall back. A spaCy
+abstention or failure stays an abstention or failure. No inference, tuning,
+thresholds, new variants or gold-dependent routing is performed. This command
+implements the rule; it does not establish when an external preregistration
+was recorded, nor make an already inspected holdout untouched again.
+
+Compute development first and check its saved-baseline reproduction before test:
+
+```bash
+uv run dlab evaluation hybrid --out <development-synthetic-e2> --scope six_skill_scope > <fresh-dev-six.json>
+uv run dlab evaluation hybrid --out <development-synthetic-e2> --scope full > <fresh-dev-full.json>
+uv run dlab evaluation hybrid --out <development-merlin-e2> --scope full > <fresh-dev-merlin.json>
+uv run dlab evaluation hybrid --out <test-synthetic-e2> --scope six_skill_llm_common > <fresh-test-six.json>
+uv run dlab evaluation hybrid --out <test-synthetic-e2> --scope full > <fresh-test-full.json>
+uv run dlab evaluation hybrid --out <test-merlin-e2> --scope full > <fresh-test-merlin.json>
+```
+
+Redirect JSON **outside** the read-only source run. `full` requires matching
+complete dictionary/spaCy ID sets and includes controls and passive inputs;
+it never uses the subset LLM as the full-population denominator. `llm_common`
+uses actual saved LLM IDs. `six_skill_llm_common` additionally restricts synthetic
+to clean/corrupted six-skill inputs; passive and special controls are excluded.
+`six_skill_scope` is the corresponding offline development panel without an
+invented LLM subset. Six-skill membership reuses the scorer's focus annotation
+or unique corrupted label within the source cluster. MERLIN common panels
+retain all requested IDs and three broad classes; use `full` for offline MERLIN
+development. Other synthetic panels use all seven fixed classes. A requested
+scope must already exist in the authenticated saved metrics.
+
+The command verifies artifact indexes/completion markers, canonical row models,
+unique method/input joins and identical gold across methods. It reuses the
+original scorer and requires **exact equality**, not rounded agreement, of all
+recomputed dictionary/spaCy point metrics and bootstrap intervals with the
+saved panel. Any mismatch stops the command. Source runs are reauthenticated
+before returning. Tests use small authored saved-run fixtures, not redistributed
+research data. Optional private-artifact regressions are enabled by setting
+`DELEARN_E2_SAVED_RUNS` to the directory containing `accepted-development-final/`
+and `accepted-test/`, then running
+`uv run pytest tests/research/test_saved_hybrid_published.py -q`. These check
+published rounded headline counts/F1 as well as the command's exact archived
+metric/CI parity; without that environment variable they explicitly skip.
+
+JSON contains all-attempted fixed-class macro-F1 (absent classes contribute zero),
+exact accuracy, decisive coverage, selective exact accuracy and invalid-output
+count; clean-row FP counts/rates with the all-gold-correct denominator; and
+5,000-draw percentile 95% intervals using original sentence/text clusters and
+seed 424242. Paired hybrid minus spaCy macro-F1/exact intervals use the **same**
+cluster multiplicities for both methods, not differences of separate CI bounds.
+The existing scorer's invalid count means `outcome == invalid_output`; other
+non-valid parse statuses are non-decisive but not relabeled as invalid outcomes.
+Routing records preserve the selected prediction's outcome, parse status,
+terminal reason and other fields, plus the dictionary's fallback status/reason.
+Input hashes, evaluator commit/source hashes and baseline reproduction checks
+are retained. Undefined ratio draws suppress intervals rather than being dropped.
+Intervals are conditional descriptive estimates, not population safety bounds;
+observed-zero FP intervals do not certify zero risk. No original result or
+confirmatory family is changed.
+
 ## Artifacts and independent audit
 
 Each immutable output has manifest/commit/source hashes, protocol, resolved

@@ -44,6 +44,10 @@ are registered before test access. Example offline entry points:
 uv run dlab e2 --help
 uv run dlab e3 --help
 uv run dlab evaluation cost-projection --panel-items 600 --repeat-items 60 --out runs/cost-projection.json
+# Secondary, not part of the confirmatory family; authenticated saved rows only.
+# Run development sanity checks first; write reports outside the source run.
+uv run dlab evaluation hybrid --out <saved-development-e2-run> --scope full > <fresh-development-hybrid.json>
+uv run dlab evaluation hybrid --out <saved-test-e2-run> --scope six_skill_llm_common > <fresh-test-hybrid.json>
 ```
 
 A projection or fixture run is not measured provider quality or scientific test

@@ -47,6 +47,9 @@ def register(sub):
     fp=commands.add_parser('false-positives',help='Post-hoc descriptive diagnostics from verified saved E2 rows; no inference')
     fp.add_argument('--out',type=Path,required=True,help='Existing E2 run directory (read only)')
     fp.add_argument('--scope',choices=['full','llm_common','six_skill_llm_common'],default='full')
+    hybrid=commands.add_parser('hybrid',help='Secondary dictionary-first analysis of verified saved E2 rows; no inference')
+    hybrid.add_argument('--out',type=Path,required=True,help='Existing E2 run directory (read only); JSON goes to stdout')
+    hybrid.add_argument('--scope',choices=['full','llm_common','six_skill_llm_common','six_skill_scope'],default='full')
     anchor=commands.add_parser('ledger-anchor',help='Bind a frozen batch to existing physical-attempt history')
     anchor.add_argument('--budget-db',type=Path,required=True)
     anchor.add_argument('--out',type=Path,required=True)
@@ -159,6 +162,9 @@ def execute(args):
         elif args.operation=='false-positives':
             from .false_positives import summarize
             print(json.dumps(summarize(args.out,scope=args.scope),sort_keys=True))
+        elif args.operation=='hybrid':
+            from .hybrid import summarize
+            print(json.dumps(summarize(args.out,scope=args.scope),sort_keys=True,allow_nan=False))
         elif args.operation=='resources':
             allowed=authorize(args.data,args.split,args.approval)
             items,_=read_inputs(args.data,args.split,allow_test=allowed)
