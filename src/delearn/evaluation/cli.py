@@ -44,6 +44,9 @@ def register(sub):
     commands=sub.add_parser('evaluation').add_subparsers(dest='operation',required=True)
     for action in ('figures','audit-calls'):
         command=commands.add_parser(action); command.add_argument('--out',type=Path,required=True)
+    fp=commands.add_parser('false-positives',help='Post-hoc descriptive diagnostics from verified saved E2 rows; no inference')
+    fp.add_argument('--out',type=Path,required=True,help='Existing E2 run directory (read only)')
+    fp.add_argument('--scope',choices=['full','llm_common','six_skill_llm_common'],default='full')
     anchor=commands.add_parser('ledger-anchor',help='Bind a frozen batch to existing physical-attempt history')
     anchor.add_argument('--budget-db',type=Path,required=True)
     anchor.add_argument('--out',type=Path,required=True)
@@ -153,6 +156,9 @@ def execute(args):
             from .independent import recompute_cost
             verify_artifacts(args.out)
             print(json.dumps(recompute_cost(args.out),sort_keys=True))
+        elif args.operation=='false-positives':
+            from .false_positives import summarize
+            print(json.dumps(summarize(args.out,scope=args.scope),sort_keys=True))
         elif args.operation=='resources':
             allowed=authorize(args.data,args.split,args.approval)
             items,_=read_inputs(args.data,args.split,allow_test=allowed)

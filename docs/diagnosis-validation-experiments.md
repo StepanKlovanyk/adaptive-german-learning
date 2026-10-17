@@ -334,6 +334,36 @@ silently dropped. Correlated pairs do not receive binomial safety certification.
 The development precision lower bound is labeled post-selection engineering
 information, never independent construction-uniform certification.
 
+## Saved-row descriptive false positives
+
+An additional, explicitly **post-hoc descriptive** report is available from
+verified E2 scored rows. It does not alter the registered metric family, frozen
+predictions, original metrics or their intervals:
+
+```bash
+uv run dlab evaluation false-positives --out <saved-e2-run> --scope six_skill_llm_common > <fresh-report.json>
+```
+
+Keep the redirected report outside the immutable run directory. This command
+uses no inference or local language-check service. `full` uses each method's
+actual saved inputs, never padding a subset LLM to the full population;
+`llm_common` restricts methods to the actual LLM input IDs. The six-skill common
+scope additionally excludes passive synthetic inputs. MERLIN retains its broad
+article/verb/auxiliary label mapping.
+
+A clean-row false positive is an `incorrect` outcome on a gold `correct` row;
+its denominator is all gold-correct rows in that scope, including abstentions
+and invalid outputs. Technical invalid outputs are reported separately, not
+misrepresented as asserted linguistic rejection. Label-level FP counts also
+include wrong extra labels on genuinely erroneous rows and therefore are not
+the same quantity as clean-row false positives. The report uses 5,000 original
+sentence/text-cluster bootstrap draws with seed 424242 and [.025,.975] quantiles.
+Any undefined denominator draw withholds the nominal interval and is counted.
+An empirical [0,0] interval after zero observed false positives is not a
+population risk bound or safety certification. This additional diagnostic must
+not be silently substituted for the registered exact accuracy, coverage or
+multilabel macro-F1 comparison.
+
 ## Artifacts and independent audit
 
 Each immutable output has manifest/commit/source hashes, protocol, resolved
