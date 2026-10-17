@@ -329,7 +329,7 @@ class Diagnosis(Strict):
             values = dict(values)
             legacy = values.pop('scoreable')
             require(isinstance(legacy, bool), 'Legacy scoreable must be boolean')
-            if values.get('method_version') == 'paradigm_sets_v1' and 'unit_scoreable' in values and 'skill_scoreable' in values:
+            if values.get('method_version') in {'paradigm_sets_v1', 'paradigm_sets_v2'} and 'unit_scoreable' in values and 'skill_scoreable' in values:
                 require(legacy == (values['unit_scoreable'] and values['skill_scoreable']), 'Legacy flag differs from explicit scoring axes')
             else:
                 values['unit_scoreable'] = values['skill_scoreable'] = legacy
@@ -346,7 +346,7 @@ class Diagnosis(Strict):
             require(self.outcome == 'incorrect' and self.task_compatibility == self.grammaticality == 'undetermined' and not self.violations and not self.certain_features and not self.certain_skills and self.unit_scoreable and not self.skill_scoreable and not self.scoreable and self.reason_code == 'explicit_dont_know', 'Invalid explicit dont-know evidence')
         else:
             require(self.unit_scoreable == self.skill_scoreable, 'Scoring axes differ without explicit no-recall evidence')
-        if self.method_version == 'paradigm_sets_v1':
+        if self.method_version in {'paradigm_sets_v1', 'paradigm_sets_v2'}:
             require(self.unit_scoreable is not None and self.skill_scoreable is not None, 'New diagnoses require explicit scoring axes')
             require(self.raw_answer is not None and len(self.raw_to_normalized_offsets) == len(self.raw_answer) + 1, 'Raw answer offset map is required')
             require(self.raw_to_normalized_offsets == sorted(self.raw_to_normalized_offsets)

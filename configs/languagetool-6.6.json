@@ -1,0 +1,7 @@
+{
+  "server_version": "6.6",
+  "blocking_rules": [],
+  "blocking_categories": ["GRAMMAR", "TYPOS", "CASING"],
+  "nonblocking_rules": [],
+  "nonblocking_categories": ["STYLE", "TYPOGRAPHY", "EMPFOHLENE_RECHTSCHREIBUNG"]
+}

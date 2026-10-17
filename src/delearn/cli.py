@@ -16,6 +16,8 @@ def parser() -> argparse.ArgumentParser:
     sub = cli.add_subparsers(dest="command", required=True)
     from delearn.evaluation_data.cli import register as register_eval_data
     register_eval_data(sub)
+    from delearn.evaluation.cli import register as register_evaluation
+    register_evaluation(sub)
     doctor = sub.add_parser("doctor")
     doctor.add_argument("--offline", action="store_true", required=True)
     doctor.add_argument("--run", default="doctor")
@@ -142,6 +144,10 @@ def run_operation(args: argparse.Namespace, run: Run) -> None:
 
 def main() -> None:
     args = parser().parse_args()
+    if args.command in {'e2', 'e3', 'evaluation'}:
+        from delearn.evaluation.cli import execute as execute_evaluation
+        execute_evaluation(args)
+        return
     if args.command == 'eval-data':
         from delearn.evaluation_data.cli import execute as execute_eval_data
         execute_eval_data(args)

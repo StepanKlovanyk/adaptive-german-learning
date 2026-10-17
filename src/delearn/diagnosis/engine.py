@@ -9,10 +9,11 @@ from delearn.diagnosis.resources import FrozenLexicon
 from delearn.diagnosis.rules import RuleBook, approved_rules
 from delearn.repro import digest
 
-METHOD_VERSION = 'paradigm_sets_v1'
+METHOD_VERSION = 'paradigm_sets_v2'
 POLICY_SHA256 = digest({'method': METHOD_VERSION, 'consensus': 'all_viable_intersection',
                         'negative': 'enumeration_required', 'unresolved': 'abstain',
-                        'grammar': 'separate_axis'})
+                        'grammar': 'separate_axis',
+                        'case_candidates': 'exact_first_scoped_lowercase_retrieval_abstention_only'})
 
 
 def minimal_sets(sets: list[set[str]]) -> list[list[str]]:
@@ -120,6 +121,14 @@ def diagnose_text(key: AnswerKey, raw: str, lexicon: FrozenLexicon, *,
     lookup = lexicon.lookup(surface, scope, constraints[0].construction, key.normalization_policy)
     base.update(coverage_certificate_sha256=lookup.coverage_certificate_sha256,
                 enumeration_status=lookup.enumeration_status)
+    if not lookup.cells:
+        case_cells = lexicon.case_candidates(surface, scope, key.normalization_policy)
+        if case_cells:
+            # Lexical retrieval is not answer normalization. Preserve the raw
+            # spelling, offsets and exact lookup/coverage contract; neither a
+            # matching tuple nor a contextual alternative licenses its case.
+            base['candidate_cell_ids'] = [c.cell_id for c in case_cells]
+            return Diagnosis(**{**base, 'reason_code': 'case_variant_analysis_only'})
     cells = [cell for cell in lookup.cells if all(hard_status(cell, c) != 'contradicted' for c in constraints)]
     base['candidate_cell_ids'] = [c.cell_id for c in cells]
     comparisons = [[compare(cell, c) for c in constraints] for cell in cells]

@@ -39,7 +39,7 @@ def credit(answer: LearnerAnswer, diagnosis: Diagnosis, key: AnswerKey, exercise
     if unit_outcome == 'failure' and answer.kind != 'dont_know':
         for v in diagnosis.violations:
             c = constraints[v.constraint_id]
-            if diagnosis.method_version == 'paradigm_sets_v1':
+            if diagnosis.method_version in {'paradigm_sets_v1', 'paradigm_sets_v2'}:
                 names = list(v.certain_features)
                 require(v.skill in diagnosis.certain_skills, 'Failure requires a certified skill')
                 if v.approved_expected_history_targets:

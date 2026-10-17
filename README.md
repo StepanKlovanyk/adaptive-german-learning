@@ -28,6 +28,34 @@ uv run dlab verify bootstrap --run bootstrap
 
 Commands run from the repository root. Downloaded data, environments, processed tables, and immutable run evidence are ignored by Git. Tests disable network access and remove inherited credential-like environment variables before offline helpers run; local-resource tests skip explicitly when their frozen inputs are absent.
 
+## Diagnosis and validation experiments
+
+[`docs/diagnosis-validation-experiments.md`](docs/diagnosis-validation-experiments.md)
+documents blind development/authorized-test runners, real dictionary/spaCy and
+normal/shadow cascade adapters, fixed-class cluster bootstrap metrics, explicit
+unknown-gold bounds, frozen panels, transport fixtures and bounded call budgets.
+Mixed-split gold is not opened by development runs. A separate deterministic
+`eval-data export-gold` operation may mechanically partition it in a private build;
+`evaluation score-development` then joins only isolated development gold to saved
+predictions. Six fixed-size skills and realized descriptive passive/MERLIN strata
+are registered before test access. Example offline entry points:
+
+```powershell
+uv run dlab e2 --help
+uv run dlab e3 --help
+uv run dlab evaluation cost-projection --panel-items 600 --repeat-items 60 --out runs/cost-projection.json
+```
+
+A projection or fixture run is not measured provider quality or scientific test
+evidence. The explicit development `evaluation pilot` command measures one frozen
+route, with an atomic USD 3 pilot subcap inside the shared USD 40 evaluation cap.
+Multi-route dispatch is not required. Authorized frozen test cohorts can run in
+one `e2 batch` command and one `e3 batch` command, with all-cohort pre-dispatch
+funding, an existing-ledger history anchor, and explicit ledger-only technical
+`--resume`. See the experiment guide for the plan format and freeze boundaries.
+Saved-data plots retain development labels, unknown denominators and
+fixture-versus-metered distinctions.
+
 ## Data acquisition and audit
 
 The checked-in manifests fix the source versions and checksums. Network access for raw research artifacts happens only in the explicit `resources freeze` command; `uv sync` also retrieves the locked runtime dependencies, including the pinned spaCy model. The dataset DOI is resolved using the Dataverse API; the documented filename, release, size, MD5, license, and newly computed SHA-256 are checked. Existing cached bytes are reverified. Source files are never fetched during a benchmark or test.
