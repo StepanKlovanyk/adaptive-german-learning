@@ -219,6 +219,15 @@ effect of grammatical learning. Original-runtime reference parity remains
 explicitly unverified when that runtime was unavailable. Test outcomes never
 authorize retuning the frozen fit or reopening the same holdout for selection.
 
+## Conditional scheduling simulation
+
+[Scheduling-policy simulation](docs/scheduling-simulation.md) documents the separate disjoint-user HLR fits, training-only catalog and replay histories, encounter-keyed randomness, real scheduler/reducer integration, independent fixed-interval pilot and power gate, registered primary and sensitivity commands, paired inference, plots and byte-level trajectory reruns. Scientific runs require their complete saved artifacts; short engineering smoke panels are not day-90 results. Learner-level process parallelism accepts `--workers 1` through `--workers 14`, without changing encounter seeds or numerical evidence; each worker uses one numerical-library thread.
+
+```powershell
+uv run python -m delearn.simulation --help
+uv run pytest tests/research/test_scheduling_simulation.py -q
+```
+
 ## Post hoc calibration analysis (exploratory)
 
 The [registered protocol](experiments/e1/calibration_protocol.json) defines an

@@ -9,7 +9,8 @@ from delearn.domain.boundaries import validate_pair
 from delearn.domain.contracts import (EvidenceAtom, Exercise, Format, ID, LearningEvent, Skill,
                                       Strict, TaskBankItem, require)
 from delearn.domain.replay import event_hash
-from delearn.learning.state import Checkpoint, EffectiveEvent, Reducer
+from delearn.learning.predictor import FrozenHLR
+from delearn.learning.state import Checkpoint, EffectiveEvent, Reducer, projections
 from delearn.repro import digest
 
 FORECAST_KERNEL = 'binary_recall_v1'
@@ -91,7 +92,8 @@ def binary_events(reducer: Reducer, checkpoint: Checkpoint, item: Candidate, suc
 
 
 def branch_probability(reducer: Reducer, checkpoint: Checkpoint, item: Candidate, now_ms: int) -> float:
-    unit = next(u for u in checkpoint.model.units if u.unit_id == item.unit_id)
+    unit = (reducer.predictor.unit_state(checkpoint.model, item.unit_id) if isinstance(reducer.predictor, FrozenHLR)
+            else next(u for u in checkpoint.model.units if u.unit_id == item.unit_id))
     if not unit.introduced:
         return 0.
     recall = reducer.predictor.probability(checkpoint.model, item.unit_id, now_ms)
@@ -106,9 +108,61 @@ def expected_gain(reducer: Reducer, checkpoint: Checkpoint, item: Candidate, now
     targets = sorted(reducer.predictor.encodings) if include_spillover else [item.unit_id]
     base = sum(reducer.predictor.probability(checkpoint.model, j, horizon_ms) for j in targets)
     p = branch_probability(reducer, checkpoint, item, now_ms)
-    values = []
+    memo_key = None
+    if isinstance(reducer.predictor, FrozenHLR) and not include_spillover:
+        memo_key = (item.item_id, item.revision, item.unit_id, item.target_skill, item.format, item.choice_count,
+                    reducer.predictor.transition_key(checkpoint.model, item.unit_id))
+        with reducer.forecast_lock:
+            cached = reducer.forecast_half_lives.get(memo_key)
+            if cached is not None:
+                reducer.forecast_half_lives.move_to_end(memo_key)
+        if cached is not None:
+            failure, success = (reducer.predictor.retention(h, horizon_ms-end_ms) for h in cached)
+            return (1-p)*failure+p*success-base
+    # A direct forecast only queries this unit. Preserve its complete feature
+    # dependencies, skills and immutable cursor, but do not copy unrelated units
+    # or historical delivery indexes into each hypothetical branch. The ordinary
+    # reducer still validates and performs both transitions. This is not valid for
+    # spillover forecasts, whose target set is the complete catalog.
+    context = checkpoint
+    if not include_spillover:
+        encoding = reducer.predictor.encodings[item.unit_id]
+        if isinstance(reducer.predictor, FrozenHLR):
+            model = reducer.predictor.direct_state(checkpoint.model, item.unit_id)
+        else:
+            model = checkpoint.model.model_copy(update={
+                'units': [u for u in checkpoint.model.units if u.unit_id == item.unit_id],
+                'aggregate_history': [h for h in checkpoint.model.aggregate_history
+                                      if (h.namespace == 'lemma' and h.key == encoding.unit.lemma_id)
+                                      or (h.namespace == 'morph' and h.key in encoding.tags)],
+                'pending_feedback_answer_ids': [],
+            })
+        context = checkpoint.model_copy(update={'model': model, 'effective_at_ms': now_ms,
+                                                'answers': {}, 'event_hashes': {}, 'voided_event_ids': []})
+    values, half_lives = [], []
     for success in (False, True):
-        branch, _ = binary_events(reducer, checkpoint, item, success, end_ms,
-                                  digest(['forecast', checkpoint.model.event_prefix_sha256, item.identity, end_ms, success]))
-        values.append(sum(reducer.predictor.probability(branch.model, j, horizon_ms) for j in targets))
+        if isinstance(reducer.predictor, FrozenHLR):
+            # Authenticate/authorize the ordinary binary projections once per
+            # immutable candidate. Counterfactuals do not commit a journal, so
+            # reuse their validated supports, not fake answer ids/hash chains.
+            token = item.item_id, item.revision, item.unit_id, item.target_skill, item.format, item.choice_count, success
+            credited = reducer.forecast_projections.get(token)
+            if credited is None:
+                _, events = binary_events(reducer, context, item, success, end_ms, digest(['forecast-template', token]))
+                credited = tuple(projections(events[0].event, reducer.keys[(item.item_id, item.revision)]))
+                reducer.forecast_projections[token] = credited
+            scored = reducer.apply_knowledge(context.model, credited, {item.unit_id} if success else set(), end_ms, materialize=False)
+            after = reducer.apply_knowledge(scored, (), {item.unit_id}, end_ms, materialize=False)
+        else:
+            branch, _ = binary_events(reducer, context, item, success, end_ms,
+                                      digest(['forecast', checkpoint.model.event_prefix_sha256, item.identity, end_ms, success]))
+            after = branch.model
+        if memo_key is not None:
+            half_lives.append(reducer.predictor._estimate(after, item.unit_id)[0])
+        values.append(sum(reducer.predictor.probability(after, j, horizon_ms) for j in targets))
+    if memo_key is not None:
+        with reducer.forecast_lock:
+            reducer.forecast_half_lives[memo_key] = tuple(half_lives)
+            if len(reducer.forecast_half_lives) > 8192:
+                reducer.forecast_half_lives.popitem(last=False)
     return (1 - p) * values[0] + p * values[1] - base

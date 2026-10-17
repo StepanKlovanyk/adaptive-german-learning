@@ -1,6 +1,8 @@
 """Inspectably constrained direct-gain greedy scheduling, with immutable sessions."""
 from __future__ import annotations
 
+from collections import OrderedDict
+
 import math
 from typing import Literal
 
@@ -93,6 +95,14 @@ class Scheduler:
             require(key.target_units[0].unit_id == c.unit_id
                     and c.target_skill in {k.skill for k in key.tested_constraints}, 'Candidate differs from frozen key')
         self.reducer, self.candidates, self.durations = reducer, tuple(c.model_copy(deep=True) for c in candidates), durations
+        self._format_cache = OrderedDict()
+
+    def _validate_query(self, state, unit_id, at_ms):
+        validate = getattr(self.reducer.predictor, 'validate_query', None)
+        if validate is not None:
+            validate(state, unit_id, at_ms)
+        else:
+            self.reducer.predictor.probability(state, unit_id, at_ms)
 
     def _cost(self, candidate: Candidate, kind: str, known_costs: dict[str, float] | None) -> float:
         cost = (known_costs[candidate.identity] if known_costs is not None
@@ -102,6 +112,15 @@ class Scheduler:
 
     def _formats(self, checkpoint: Checkpoint, session: Session | None, now_ms: int,
                  scope: set[str], format_scope: str) -> tuple[list[Candidate], list[str]]:
+        skills = {s.skill: s for s in checkpoint.model.skills}
+        active_skills = {c.target_skill for c in self.candidates if c.ready and c.unit_id in scope}
+        weak = {skill: propensity(skills[skill], now_ms) < .55 for skill in sorted(active_skills)} if format_scope == 'auto' else {}
+        cache_key = frozenset(scope), format_scope, tuple(weak.items())
+        with self.reducer.forecast_lock:
+            cached = self._format_cache.get(cache_key)
+            if cached is not None:
+                self._format_cache.move_to_end(cache_key)
+                return list(cached[0]), list(cached[1])
         reasons, selected = [], []
         groups: dict[tuple[str, str], list[Candidate]] = {}
         for candidate in self.candidates:
@@ -111,20 +130,22 @@ class Scheduler:
                 reasons.append(f'{candidate.item_id}:bank_not_ready')
             else:
                 groups.setdefault((candidate.unit_id, candidate.target_skill), []).append(candidate)
-        skills = {s.skill: s for s in checkpoint.model.skills}
         for (_, skill), items in sorted(groups.items()):
             if format_scope != 'auto':
                 preferred = format_scope
             else:
-                weak = propensity(skills[skill], now_ms) < .55
-                preferred = 'multiple_choice' if weak and any(c.format == 'multiple_choice' for c in items) else 'type_form'
-                if weak and not any(c.format == 'multiple_choice' for c in items):
+                preferred = 'multiple_choice' if weak[skill] and any(c.format == 'multiple_choice' for c in items) else 'type_form'
+                if weak[skill] and not any(c.format == 'multiple_choice' for c in items):
                     reasons.append(f'{items[0].item_id}:bank_constrained_typing')
             for candidate in items:
                 if candidate.format == preferred:
                     selected.append(candidate)
                 else:
                     reasons.append(f'{candidate.item_id}:format_policy')
+        with self.reducer.forecast_lock:
+            self._format_cache[cache_key] = tuple(selected), tuple(reasons)
+            if len(self._format_cache) > 32:
+                self._format_cache.popitem(last=False)
         return selected, reasons
 
     def start(self, checkpoint: Checkpoint, *, session_id: str, now_ms: int, budget_seconds: float,
@@ -141,7 +162,7 @@ class Scheduler:
         for unit_id in sorted(introduced):
             due = self.reducer.predictor.due_at_ms(checkpoint.model, unit_id, self.retention_target)
             # Validate future exposure clocks even if no item is ready.
-            self.reducer.predictor.probability(checkpoint.model, unit_id, now_ms)
+            self._validate_query(checkpoint.model, unit_id, now_ms)
             if due <= now_ms:
                 costs = [self._cost(c, 'review', known_costs) for c in candidates if c.unit_id == unit_id]
                 reservations[unit_id] = min(min(costs) if costs else self.durations.estimate('review', 'type_form'), 180.)
@@ -154,14 +175,22 @@ class Scheduler:
                        initial_reservations=reservations, remaining_reservations=reservations,
                        scope_unit_ids=sorted(scope), format_scope=format_scope, seed=seed)
 
-    def _constraint(self, session: Session, candidate: Candidate, now_ms: int) -> str | None:
-        prior = [(i, a) for i, a in enumerate(session.completed) if a.candidate.unit_id == candidate.unit_id]
+    def _constraint_index(self, session):
+        prior, lemmas = {}, {}
+        for i, action in enumerate(session.completed):
+            unit_id = action.candidate.unit_id
+            prior.setdefault(unit_id, []).append((i, action))
+            lemma = self.reducer.predictor.encodings[unit_id].unit.lemma_id
+            lemmas[lemma] = lemmas.get(lemma, 0)+1
+        return prior, lemmas
+
+    def _constraint(self, session: Session, candidate: Candidate, now_ms: int, index=None) -> str | None:
+        by_unit, by_lemma = self._constraint_index(session) if index is None else index
+        prior = by_unit.get(candidate.unit_id, ())
         lemma = self.reducer.predictor.encodings[candidate.unit_id].unit.lemma_id
-        same_lemma = [a for a in session.completed
-                      if self.reducer.predictor.encodings[a.candidate.unit_id].unit.lemma_id == lemma]
         if len(prior) >= 2:
             return 'unit_cap'
-        if len(same_lemma) >= 4:
+        if by_lemma.get(lemma, 0) >= 4:
             return 'lemma_cap'
         if prior:
             index, action = prior[-1]
@@ -172,7 +201,8 @@ class Scheduler:
         return None
 
     def feasible(self, session: Session, checkpoint: Checkpoint, now_ms: int,
-                 known_costs: dict[str, float] | None = None) -> tuple[Session, list[FeasibleAction], list[str]]:
+                 known_costs: dict[str, float] | None = None, *,
+                 evaluate_gains: bool = True) -> tuple[Session, list[FeasibleAction], list[str]]:
         require(now_ms >= max(session.start_at_ms, checkpoint.effective_at_ms,
                               session.completed[-1].ended_at_ms if session.completed else 0), 'Session clock moved backwards')
         if now_ms > session.horizon_at_ms:
@@ -182,13 +212,14 @@ class Scheduler:
         candidates, reasons = self._formats(checkpoint, session, now_ms, set(session.scope_unit_ids), session.format_scope)
         units = {u.unit_id: u for u in checkpoint.model.units}
         basic = []
+        constraint_index = self._constraint_index(session)
         blocked: dict[str, str] = {}
         for candidate in candidates:
             unit = units[candidate.unit_id]
-            self.reducer.predictor.probability(checkpoint.model, unit.unit_id, now_ms)
+            self._validate_query(checkpoint.model, unit.unit_id, now_ms)
             kind = 'review' if unit.introduced else 'introduction'
             cost = self._cost(candidate, kind, known_costs)
-            reason = self._constraint(session, candidate, now_ms)
+            reason = self._constraint(session, candidate, now_ms, constraint_index)
             if reason is None and cost > session.remaining_seconds:
                 reason = 'time_infeasible'
             if reason is None and now_ms + round(cost * 1000) > session.horizon_at_ms:
@@ -208,7 +239,7 @@ class Scheduler:
             released[unit_id] = reason
             reasons.append(f'{unit_id}:reservation_released:{reason}')
             del reserved[unit_id]
-        session = Session(**{**session.model_dump(), 'remaining_reservations': reserved, 'released_reasons': released})
+        session = session.model_copy(update={'remaining_reservations': reserved, 'released_reasons': released})
         result = []
         for candidate, kind, cost, due in basic:
             reason = None
@@ -220,10 +251,14 @@ class Scheduler:
             if reason:
                 reasons.append(f'{candidate.item_id}:{reason}')
                 continue
-            gain = expected_gain(self.reducer, checkpoint, candidate, now_ms, cost, session.horizon_at_ms)
-            result.append(FeasibleAction(candidate=candidate, cost_seconds=cost, action_kind=kind,
-                                         due_at_ms=due if math.isfinite(due) else None,
-                                         was_due=kind == 'review' and due <= now_ms, gain=gain))
+            gain = (expected_gain(self.reducer, checkpoint, candidate, now_ms, cost, session.horizon_at_ms)
+                    if evaluate_gains else 0.)
+            require(math.isfinite(gain), 'Nonfinite forecast gain')
+            # Candidate is already validated/frozen, cost was checked by _cost,
+            # and every replacement scalar is validated/derived above.
+            result.append(FeasibleAction.model_construct(candidate=candidate, cost_seconds=float(cost), action_kind=kind,
+                                         due_at_ms=float(due) if math.isfinite(due) else None,
+                                         was_due=kind == 'review' and due <= now_ms, gain=float(gain)))
         return session, result, reasons
 
     def choose(self, session: Session, checkpoint: Checkpoint, now_ms: int,
@@ -288,7 +323,9 @@ class Scheduler:
         ordinary = session.ordinary_due_reviews
         if action.was_due:
             ordinary = 0 if selection.aging_override else min(4, ordinary + 1)
-        return Session(**{**session.model_dump(), 'accounted_active_seconds': session.accounted_active_seconds + actual_active_seconds,
-                          'new_spent_seconds': session.new_spent_seconds + (actual_active_seconds if action.action_kind == 'introduction' else 0.),
+        active = session.accounted_active_seconds+actual_active_seconds
+        new_spent = session.new_spent_seconds+(actual_active_seconds if action.action_kind == 'introduction' else 0.)
+        require(math.isfinite(active) and math.isfinite(new_spent), 'Nonfinite session accounting')
+        return session.model_copy(update={'accounted_active_seconds': active, 'new_spent_seconds': new_spent,
                           'remaining_reservations': remaining, 'completed': [*session.completed, completed],
                           'ordinary_due_reviews': ordinary})

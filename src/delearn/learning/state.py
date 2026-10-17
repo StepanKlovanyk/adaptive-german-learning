@@ -5,6 +5,8 @@ The envelope and checkpoint must be persisted together by callers using imports.
 """
 from __future__ import annotations
 
+from collections import OrderedDict
+from threading import RLock
 from typing import Literal
 
 from pydantic import Field, model_validator
@@ -196,6 +198,78 @@ class Reducer:
                     'Key and predictor unit definitions differ')
         self.model_artifact_sha256 = predictor.artifact_sha256
         self.feature_schema_sha256 = predictor.feature_schema_sha256
+        self.forecast_projections: dict[tuple, tuple[Projection, ...]] = {}
+        self.forecast_half_lives: OrderedDict[tuple, tuple[float, float]] = OrderedDict()
+        self.forecast_lock = RLock()
+        self.dependent_units: dict[tuple[str, str], set[str]] = {}
+        for unit_id, encoding in predictor.encodings.items():
+            for pair in [('lemma', encoding.unit.lemma_id), *(('morph', tag) for tag in encoding.tags)]:
+                self.dependent_units.setdefault(pair, set()).add(unit_id)
+        self.affected_cache: dict[tuple, frozenset] = {}
+
+    def apply_knowledge(self, state: ModelState, credited: tuple[Projection, ...] | list[Projection],
+                        exposures: set[str], at: int, *, materialize: bool = True) -> ModelState:
+        """Pure learning kernel for validated projections and feedback exposures.
+
+        Both committed events and counterfactual branches use this exact kernel.
+        Journal authentication/cursors belong to advance, not the learning math.
+        Inputs are immutable; only changed leaves are replaced.
+        """
+        if not credited and all(any(u.unit_id == target and u.introduced and u.last_exposure_at_ms == at
+                                    for u in state.units) for target in exposures):
+            return state
+        units = {u.unit_id: u for u in state.units}
+        skills = {s.skill: s for s in state.skills}
+        history = {(h.namespace, h.key): h for h in state.aggregate_history}
+        changed_histories, changed_units = set(), set()
+        for p in credited:
+            if p.namespace == 'unit':
+                changed_units.add(p.target)
+                unit = units[p.target]
+                field = 'weighted_successes' if p.outcome == 'success' else 'weighted_failures'
+                units[p.target] = UnitState(**{**unit.model_dump(), field: getattr(unit, field) + p.weight})
+            elif p.namespace == 'skill':
+                skills[p.target] = update(skills[p.target], at, p.outcome, p.weight)
+            else:
+                pair = p.namespace, p.target
+                changed_histories.add(pair)
+                row = history.get(pair)
+                values = row.model_dump() if row is not None else dict(namespace=p.namespace, key=p.target, successes=0., failures=0.)
+                field = 'successes' if p.outcome == 'success' else 'failures'
+                values[field] += p.weight
+                history[pair] = HistoryEntry(**values)
+        for unit_id in exposures:
+            units[unit_id] = UnitState(**{**units[unit_id].model_dump(), 'last_exposure_at_ms': at, 'introduced': True})
+        changed = state.model_copy(update={
+            'units': [units[k] for k in sorted(units)], 'skills': [skills[k] for k in sorted(skills)],
+            'aggregate_history': [history[k] for k in sorted(history)],
+        })
+        if not changed_histories and not changed_units:
+            return changed
+        if len(changed.units) > 32:
+            signature = tuple(sorted(changed_histories))
+            with self.forecast_lock:
+                affected_units = self.affected_cache.get(signature)
+                if affected_units is None:
+                    affected_units = frozenset().union(*(self.dependent_units.get(k, ()) for k in signature))
+                    self.affected_cache[signature] = affected_units
+                    if len(self.affected_cache) > 4096:
+                        del self.affected_cache[next(iter(self.affected_cache))]
+        else:
+            affected_units = {unit.unit_id for unit in changed.units
+                if ('lemma', self.predictor.encodings[unit.unit_id].unit.lemma_id) in changed_histories
+                or any(('morph', tag) in changed_histories for tag in self.predictor.encodings[unit.unit_id].tags)}
+        fresh = []
+        for unit in changed.units:
+            affected = unit.unit_id in affected_units
+            if unit.unit_id in changed_units and materialize:
+                h, features = self.predictor.half_life(changed, unit.unit_id)
+                fresh.append(UnitState(**{**unit.model_dump(), 'half_life_days': h, 'feature_vector_sha256': features}))
+            elif (affected or unit.unit_id in changed_units) and unit.feature_vector_sha256 != ZERO_HASH:
+                fresh.append(unit.model_copy(update={'feature_vector_sha256': ZERO_HASH}))
+            else:
+                fresh.append(unit)
+        return changed.model_copy(update={'units': fresh})
 
     def advance(self, previous: Checkpoint, incoming: EffectiveEvent) -> Checkpoint:
         event, at = incoming.event, incoming.effective_at_ms
@@ -215,14 +289,12 @@ class Reducer:
         key = self.keys[(event.item_id, event.item_revision)]
         allowed = {u.unit_id for u in key.target_units}
         require(set(event.exposure_unit_ids) <= allowed, 'Exposure outside the frozen assessment')
-        units = {u.unit_id: u.model_dump() for u in state.units}
-        skills = {s.skill: s for s in state.skills}
-        history = {(h.namespace, h.key): h.model_dump() for h in state.aggregate_history}
-        answers = {k: v.model_copy(deep=True) for k, v in previous.answers.items()}
+        # ScoredAnswer records are frozen and replaced, never mutated. Copy the
+        # index, not every historical value on every incremental transition.
+        answers = dict(previous.answers)
         pending = set(state.pending_feedback_answer_ids)
         exposures = set(event.exposure_unit_ids)
-        changed_histories: set[tuple[str, str]] = set()
-        changed_units: set[str] = set()
+        credited = []
         if event.kind == 'answer_scored':
             require(event.answer_id not in answers, 'Answer has already been scored')
             credited = projections(event, key)
@@ -234,17 +306,6 @@ class Reducer:
                                                     unit_ids=sorted(allowed) if event.atoms else [])
             if event.atoms:
                 pending.add(event.answer_id)
-            for p in credited:
-                if p.namespace == 'unit':
-                    changed_units.add(p.target)
-                    units[p.target]['weighted_successes' if p.outcome == 'success' else 'weighted_failures'] += p.weight
-                elif p.namespace == 'skill':
-                    skills[p.target] = update(skills[p.target], at, p.outcome, p.weight)
-                else:
-                    changed_histories.add((p.namespace, p.target))
-                    row = history.setdefault((p.namespace, p.target), dict(namespace=p.namespace, key=p.target,
-                                                                          successes=0., failures=0.))
-                    row['successes' if p.outcome == 'success' else 'failures'] += p.weight
         else:
             answer = answers.get(event.answer_id)
             require(answer is not None and not answer.acknowledged, 'Feedback without an unacknowledged scored answer')
@@ -253,30 +314,20 @@ class Reducer:
             require(exposures == set(answer.unit_ids), 'Feedback must acknowledge the assessed exposure')
             answers[event.answer_id] = ScoredAnswer(**{**answer.model_dump(), 'acknowledged': True})
             pending.discard(event.answer_id)
-        for unit_id in exposures:
-            units[unit_id]['last_exposure_at_ms'] = at
-            units[unit_id]['introduced'] = True
-        # Refresh the assessed unit and invalidate shared-history siblings. All
-        # probability queries build features from current history, never stale caches.
-        changed = ModelState(**{**state.model_dump(), 'units': [UnitState(**u) for u in units.values()],
-                                'skills': list(skills.values()), 'aggregate_history': [HistoryEntry(**h) for h in history.values()],
-                                'pending_feedback_answer_ids': sorted(pending), 'state_revision': state.state_revision + 1,
-                                'last_event_sequence': event.sequence, 'event_prefix_sha256': event.event_sha256})
-        fresh = []
-        for unit in changed.units:
-            encoding = self.predictor.encodings[unit.unit_id]
-            affected = (('lemma', encoding.unit.lemma_id) in changed_histories
-                        or any(('morph', tag) in changed_histories for tag in encoding.tags))
-            if unit.unit_id in changed_units:
-                h, features = self.predictor.half_life(changed, unit.unit_id)
-                fresh.append(UnitState(**{**unit.model_dump(), 'half_life_days': h, 'feature_vector_sha256': features}))
-            elif affected:
-                fresh.append(UnitState(**{**unit.model_dump(), 'feature_vector_sha256': ZERO_HASH}))
-            else:
-                fresh.append(unit)
-        return Checkpoint(model=ModelState(**{**changed.model_dump(), 'units': fresh}), effective_at_ms=at,
-                          event_hashes={**previous.event_hashes, event.event_id: digest(incoming.model_dump(mode='json'))},
-                          answers=answers, voided_event_ids=previous.voided_event_ids)
+        changed = self.apply_knowledge(state.model_copy(update={
+            'pending_feedback_answer_ids': sorted(pending), 'state_revision': state.state_revision + 1,
+            'last_event_sequence': event.sequence, 'event_prefix_sha256': event.event_sha256,
+        }), credited, exposures, at)
+        # The previous delivery index is already validated and all new entries
+        # above were constructed through strict contracts. Revalidating every
+        # historical answer on every append would make replay quadratic in
+        # Python validator work. Clocks are preserved by at >= previous time,
+        # explicit exposure validation and the skill update's monotone clock.
+        return previous.model_copy(update={
+            'model': changed, 'effective_at_ms': at,
+            'event_hashes': {**previous.event_hashes, event.event_id: digest(incoming.model_dump(mode='json'))},
+            'answers': answers,
+        })
 
     def replay(self, events: list[EffectiveEvent], *, initial_at_ms: int = 0) -> Checkpoint:
         verify_chain([e.event for e in events])
