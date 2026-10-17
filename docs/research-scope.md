@@ -2,7 +2,7 @@
 
 The intended system is a single-user German-learning application with Ukrainian instructions, feedback, and explanations. Knowledge units identify a lemma and morphological form; recognition and production are formats of the same unit, not additional knowledge dimensions.
 
-Seven skills are in scope: noun gender, prepositional case, Perfekt auxiliary, Partizip II, strong Präteritum, Präsens form, and process-passive auxiliary. Exercise formats are multiple choice and a single contiguous typed-form slot. Dictionary-licensed answers and explicit contextual constraints are authoritative; an absent dictionary form alone is not proof of error.
+Seven skills are in scope: noun gender, prepositional case, Perfekt auxiliary, Partizip II, non-regular Präteritum, Präsens form, and process-passive auxiliary. Exercise formats are multiple choice and a single contiguous typed-form slot. Dictionary-licensed answers and explicit contextual constraints are authoritative; an absent dictionary form alone is not proof of error.
 
 The intended scheduler maximizes expected retained items within a session time budget, with backlog-aware new/review allocation and repetition limits. Diagnosis projects one answer into unique assessed evidence; incidental grammar is not credited. Corpus retrieval precedes generated contexts, and analyzer, local grammar checker, and an independent model judge form the intended validation cascade. Situation filtering is a thin, unevaluated fixed-tag demo.
 

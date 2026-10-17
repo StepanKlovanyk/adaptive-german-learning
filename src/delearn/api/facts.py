@@ -13,7 +13,7 @@ FEATURES = {
     "verb_form": "форма дієслова",
     "auxiliary": "допоміжне дієслово",
     "separable": "відокремлюваність",
-    "licensed_form": "ліцензована словникова форма",
+    "licensed_form": "форма слова",
 }
 VALUES = {
     "Nom": "називний",
@@ -29,14 +29,14 @@ VALUES = {
     "Past": "Präteritum",
     "Part": "Partizip II",
     "Inf": "інфінітив",
-    "Ind": "індикатив",
-    "Sub": "кон'юнктив",
-    "Imp": "імператив",
+    "Ind": "дійсний спосіб",
+    "Sub": "кон'юнктив (Konjunktiv)",
+    "Imp": "наказовий спосіб",
 }
 RULES = {
-    "weak_past_regularization": "застосування слабкого утворення Präteritum до заданого неправильного дієслова",
-    "participle_affix": "хибне утворення заданої форми Partizip II",
-    "present_ending": "хибне утворення заданої форми Präsens",
+    "weak_past_regularization": "неправильне дієслово відмінювано за слабким зразком",
+    "participle_affix": "хибно утворено форму Partizip II",
+    "present_ending": "хибно утворено форму Präsens",
 }
 
 
@@ -49,19 +49,20 @@ def feedback_facts(key, diagnosis, material):
         },
         {
             "fact_id": "target",
-            "statement": "Завдання перевіряє: "
+            "statement": "Навичка в завданні: "
             + SKILL_LABELS[key.tested_constraints[0].skill]
             + ".",
         },
     ]
     for index, constraint in enumerate(key.tested_constraints):
         expected = []
+        dictionary_form = False
         for feature in constraint.assessed_feature_names:
-            value = (
-                key.canonical_answer
-                if feature == "licensed_form"
-                else getattr(constraint.expected_morph, feature)
-            )
+            if feature == "licensed_form":
+                # The expected form itself is already stated by the "key" fact.
+                dictionary_form = True
+                continue
+            value = getattr(constraint.expected_morph, feature)
             if value is not None:
                 expected.append(
                     FEATURES[feature]
@@ -74,13 +75,15 @@ def feedback_facts(key, diagnosis, material):
                         else str(VALUES.get(value, value))
                     )
                 )
-        if expected:
+        if expected or dictionary_form:
             facts.append(
                 {
                     "fact_id": "constraint-" + str(index),
-                    "statement": "У заданій конструкції очікується: "
-                    + "; ".join(expected)
-                    + ".",
+                    "statement": (
+                        "Очікувані граматичні ознаки: " + "; ".join(expected) + "."
+                        if expected
+                        else "Форма має збігатися зі словниковою."
+                    ),
                     "constraint_id": constraint.constraint_id,
                     "source_cell_ids": constraint.expected_cells,
                     "sources": [
@@ -92,7 +95,7 @@ def feedback_facts(key, diagnosis, material):
         facts.append(
             {
                 "fact_id": "certain",
-                "statement": "Підтверджені суперечності: "
+                "statement": "Відповідь розходиться з очікуваною за ознаками: "
                 + ", ".join(FEATURES[f] for f in diagnosis.certain_features)
                 + ".",
             }
@@ -109,13 +112,13 @@ def feedback_facts(key, diagnosis, material):
         facts.append(
             {
                 "fact_id": "rule-" + str(index),
-                "statement": "Розпізнано "
+                "statement": "Схоже, що "
                 + RULES[rule.transformation]
                 + ": «"
                 + rule.malformed_surface
-                + "»; словникова форма — «"
+                + "» замість «"
                 + rule.source_surface
-                + "». Це вузьке правило для заданої парадигми, не загальна перевірка правопису.",
+                + "». Це підказка лише для цієї форми, а не перевірка правопису загалом.",
                 "rule_id": rule.rule_id,
                 "rule_sha256": rule.sha256,
                 "source_cell_ids": violation.source_cells,

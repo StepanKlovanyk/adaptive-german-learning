@@ -353,7 +353,7 @@ class Application:
                 if p["status"] == "answered":
                     return 409, {
                         "code": "feedback_pending",
-                        "message": "Підтвердьте отримання зворотного зв’язку.",
+                        "message": "Підтвердьте перегляд результату останньої відповіді.",
                     }
                 db.execute(
                     "UPDATE app_sessions SET open_presentation_id=NULL WHERE session_id=?",
@@ -702,10 +702,22 @@ class Application:
         with store.connection() as db:
             cp = store.learning_checkpoint(db)
         now = max(self.clock(), cp.effective_at_ms)
+        unit_skills = {}
+        for key in store.reducer.keys.values():
+            for constraint in key.tested_constraints:
+                for unit in key.target_units:
+                    if unit.lemma_id == constraint.target_lemma_id:
+                        unit_skills.setdefault(unit.unit_id, set()).add(
+                            constraint.skill
+                        )
         words = [
             {
                 "unit_id": u.unit_id,
                 "lexeme": self.predictor.encodings[u.unit_id].unit.lemma,
+                # Units that share a lemma differ by the skill they train.
+                "skill_label": ", ".join(
+                    SKILL_LABELS[skill] for skill in sorted(unit_skills.get(u.unit_id, ()))
+                ),
                 "recall": self.predictor.probability(cp.model, u.unit_id, now),
             }
             for u in cp.model.units
@@ -718,6 +730,7 @@ class Application:
                 "mastery": propensity(s, now),
                 "ci": None,
                 "parameter_status": s.parameter_status,
+                "answered": s.success_mass + s.failure_mass > 0,
             }
             for s in cp.model.skills
         ]

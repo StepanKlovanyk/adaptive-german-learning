@@ -1,6 +1,6 @@
 // HTML builders for each screen. Each returns a string; app.js inserts it and handles events by delegation.
 window.Views = (function () {
-  var M = { start: { budgets: [10, 15, 20].map(function (min) { return { min: min, note: 'Час для практики' }; }), situations: ['Jobcenter', 'Arzt'] } };
+  var M = { start: { budgets: [10, 15, 20].map(function (min) { return { min: min }; }), situations: ['Jobcenter', 'Arzt'] } };
 
   function esc(value) {
     return String(value).replace(/[&<>"']/g, function (c) {
@@ -26,27 +26,26 @@ window.Views = (function () {
   function start(prefs, offline) {
     var budgets = M.start.budgets.map(function (b) {
       return '<label class="choice"><input type="radio" name="budget" value="' + b.min + '"' + (prefs.budget === b.min ? ' checked' : '') + '>' +
-        '<span class="choice-title">' + b.min + ' хв</span>' +
-        '<span class="choice-note">' + esc(b.note) + '</span></label>';
+        '<span class="choice-title">' + b.min + ' хв</span></label>';
     }).join('');
     var chips = M.start.situations.map(function (s) {
       return '<button type="button" class="chip" data-situation="' + esc(s) + '" aria-pressed="' + (prefs.situation === s) + '">' + esc(s) + '</button>';
     }).join('');
     return (offline
-      ? '<div class="banner" role="status"><strong>Немає зв\'язку з сервером.</strong> Сесію зараз не можна почати. Спроба підключення повториться автоматично.</div>'
+      ? '<div class="banner" role="status"><strong>Немає зв\'язку з сервером.</strong> Сесію зараз не можна почати. Ми автоматично спробуємо підключитися знову.</div>'
       : '') +
       '<section class="screen" aria-labelledby="start-title">' +
       '<h1 id="start-title" tabindex="-1">Нова сесія</h1>' +
-      '<p class="lead">Система сама обере наступне завдання. Оберіть час і, за бажанням, фокус сесії.</p>' +
+      '<p class="lead">Система сама добере завдання. Виберіть тривалість сесії і, якщо хочете, на чому зосередитись.</p>' +
       '<form id="start-form" novalidate>' +
-        '<fieldset class="field"><legend>Час сесії</legend><div class="choices">' + budgets + '</div></fieldset>' +
+        '<fieldset class="field"><legend>Тривалість</legend><div class="choices">' + budgets + '</div></fieldset>' +
         '<div class="field">' +
-          '<label class="label" for="focus-input">Фокус сесії <span class="hint">(необов\'язково)</span></label>' +
+          '<label class="label" for="focus-input">На чому зосередитись <span class="hint">(необов\'язково)</span></label>' +
           '<input class="input" id="focus-input" type="text" placeholder="Наприклад: Jobcenter" autocomplete="off" value="' + esc(prefs.focus) + '" aria-describedby="focus-hint">' +
-          '<p class="hint" id="focus-hint">Демо-фільтр за відомими темами й навичками. Нерозпізнаний запит не змінює фокус.</p>' +
+          '<p class="hint" id="focus-hint">Розпізнаються лише відомі теми й навички. Якщо запит не розпізнано, сесія піде без фокусу.</p>' +
         '</div>' +
         '<fieldset class="field"><legend>Ситуація <span class="hint">(демо)</span></legend><div class="chips">' + chips + '</div></fieldset>' +
-        '<p class="due-strip">Планувальник ділить час між новим матеріалом і повтореннями.</p>' +
+        '<p class="due-strip">Час сесії розподілиться між новим матеріалом і повторенням.</p>' +
         '<div class="footer-row footer-row--end">' +
           '<button type="submit" class="btn btn--primary" id="start-btn"' + (offline ? ' disabled' : '') + '>Почати сесію</button>' +
         '</div>' +
@@ -60,16 +59,16 @@ window.Views = (function () {
     return esc(item.before) + ' ' + gap + sep + esc(item.after);
   }
 
-  function footer(view, kind) {
+  function footer(view, kind, count) {
     var canSubmit = kind === 'typed' ? !view.busy : (view.selected !== null && !view.busy);
-    var keys = kind === 'mc' ? '1–4 вибрати · Enter перевірити' : 'Enter перевірити';
+    var keys = kind === 'mc' ? '1–' + count + ' вибрати · Enter перевірити' : 'Enter перевірити';
     return '<div class="footer-row">' +
       '<p class="keys" aria-hidden="true">' + keys + '</p>' +
       '<button type="button" class="btn btn--secondary" id="dont-know"' + (view.busy ? ' disabled' : '') + '>Не знаю</button>' +
       '<button type="' + (kind === 'typed' ? 'submit' : 'button') + '" class="btn btn--primary" id="submit-btn"' + (canSubmit ? '' : ' disabled') + '>' +
         (view.busy ? SPIN + ' Перевіряємо…' : 'Перевірити') +
       '</button></div>' +
-      (view.busy ? '<p class="pending-note" id="pending" tabindex="-1" role="status">Відповідь надіслано. Перевіряємо, зачекайте.</p>' : '');
+      (view.busy ? '<p class="pending-note" id="pending" tabindex="-1" role="status">Відповідь надіслано, зачекайте на результат.</p>' : '');
   }
 
   function shell(item, view, pos, body) {
@@ -97,7 +96,7 @@ window.Views = (function () {
       '<p class="instruction" id="instruction">' + esc(item.instruction) + '</p>' +
       '<p class="prompt" lang="de">' + promptHtml(item) + '</p>' +
       '<div class="options" role="radiogroup" aria-labelledby="instruction">' + options + '</div>' +
-      footer(view, 'mc');
+      footer(view, 'mc', item.options.length);
     return shell(item, view, pos, body);
   }
 
@@ -117,7 +116,7 @@ window.Views = (function () {
             return '<button type="button" class="char" data-char="' + c + '"' + (busy ? ' disabled' : '') + '>' + c + '</button>';
           }).join('') +
         '</div>' +
-        '<p class="hint" id="chars-hint">Умлаути (ä, ö, ü) і ß вводьте як є.</p>' +
+        '<p class="hint" id="chars-hint">Літери ä, ö, ü, ß можна вставити кнопками вище.</p>' +
         (view.fieldError ? '<p class="field-error" id="answer-error" role="alert">Спершу введіть форму слова.</p>' : '') +
         footer(view, 'typed') +
       '</form>';
@@ -130,9 +129,9 @@ window.Views = (function () {
     var sentence = '<p class="prompt" lang="de">' + promptHtml(item, '<span class="gap gap--ok" lang="de">' + esc(fb.filled) + '</span>') + '</p>';
     var compare = '<dl class="compare">' +
       '<div><dt>Ваша відповідь</dt><dd lang="de"' + (ok || uncertain ? '' : ' class="is-wrong"') + '>' + esc(fb.your_answer) + '</dd></div>' +
-      (ok ? '' : '<div><dt>Прийнятна форма</dt><dd lang="de" class="is-ok">' + fb.accepted.map(esc).join(' / ') + '</dd></div>') +
+      (ok ? '' : '<div><dt>Правильна форма</dt><dd lang="de" class="is-ok">' + fb.accepted.map(esc).join(' / ') + '</dd></div>') +
       '</dl>';
-    var diagnosis = '<h2 class="panel-title">Діагностика</h2><ul class="diagnosis">' + fb.diagnosis.map(function (d) {
+    var diagnosis = '<h2 class="panel-title">Розбір відповіді</h2><ul class="diagnosis">' + fb.diagnosis.map(function (d) {
       var good = d.status === 'ok', neutral = d.status === 'unknown';
       return '<li class="feature ' + (neutral ? 'feature--neutral' : good ? 'feature--ok' : 'feature--error') + '">' + (neutral ? '<span aria-hidden="true">?</span>' : good ? ICON.ok : ICON.no) +
         '<span><strong>' + esc(d.feature) + ':</strong> ' + esc(d.note) + '</span></li>';
@@ -142,9 +141,9 @@ window.Views = (function () {
         (uncertain ? '<span aria-hidden="true">?</span>' : ok ? ICON.ok : ICON.no) + ' ' + (ok ? 'Правильно' : uncertain ? (fb.verdict === 'ambiguous' ? 'Неоднозначна відповідь' : 'Не вдалося визначити') : 'Неправильно') + '</h1>' +
       sentence + compare + diagnosis +
       '<p class="explanation">' + esc(fb.explanation) + '</p>' +
-      '<p class="skill-update">Навичка «' + esc(fb.skill.label) + '»: оцінка ' + num(fb.skill.before) + ' → ' + num(fb.skill.after) + '.</p>' +
-      (uncertain ? '<p class="note">Недостатньо певних ознак для оцінки помилки. Невизначеність не означає неправильну відповідь.</p>' : '') +
-      '<div class="actions"><button type="button" class="btn btn--secondary" id="explain-btn">Пояснити</button><button type="button" class="btn btn--secondary" id="flag-btn">Повідомити про помилку</button></div><div id="extra-status" role="status"></div>' +
+      '<p class="skill-update">Оцінка навички «' + esc(fb.skill.label) + '»: було ' + num(fb.skill.before) + ', стало ' + num(fb.skill.after) + '.</p>' +
+      (uncertain ? '<p class="note">Щоб оцінити помилку, даних замало. Це не означає, що відповідь неправильна.</p>' : '') +
+      '<div class="actions"><button type="button" class="btn btn--secondary" id="explain-btn">Пояснити</button><button type="button" class="btn btn--secondary" id="flag-btn">Повідомити про помилку в завданні</button></div><div id="extra-status" role="status"></div>' +
       '<div class="footer-row">' +
         '<p class="keys" aria-hidden="true">Enter далі</p>' +
         '<button type="button" class="btn btn--primary" id="continue-btn">Далі</button>' +
@@ -163,18 +162,18 @@ window.Views = (function () {
     }
     return '<section class="screen screen--wide" aria-labelledby="summary-title">' +
       '<h1 id="summary-title" tabindex="-1">' + (s.status === 'active' ? 'Підсумок сесії' : 'Сесію завершено') + '</h1>' +
-      '<p class="lead">Ліміт сесії ' + s.budget_min + ' хв. Нижче — що змінила ця сесія в оцінках моделі.</p>' +
+      '<p class="lead">Тривалість сесії — ' + s.budget_min + ' хв. Нижче видно, як змінилися оцінки навичок.</p>' +
       '<div class="stats">' +
         stat(s.items_answered, 'відповідей') +
         stat(s.items_correct + ' з ' + s.items_answered, 'правильних відповідей') +
-        stat(s.items_done, 'підтверджено') +
+        stat(s.items_done, 'завдань завершено') +
       '</div>' +
       '<div class="columns">' +
-        '<section><h2 class="panel-title">Що зміцнилось</h2><ul class="delta-list">' + deltas(s.strengthened) + '</ul></section>' +
-        '<section><h2 class="panel-title">Що потребує повторення</h2><ul class="delta-list">' + deltas(s.weakened) + '</ul></section>' +
+        '<section><h2 class="panel-title">Що покращилось</h2><ul class="delta-list">' + deltas(s.strengthened) + '</ul></section>' +
+        '<section><h2 class="panel-title">Що варто повторити</h2><ul class="delta-list">' + deltas(s.weakened) + '</ul></section>' +
       '</div>' +
-      '<section class="next-review"><h2 class="panel-title">Наступне повторення</h2><p>Час наступного повторення не визначено. Перегляньте поточні оцінки у прогресі.</p></section>' +
-      '<p class="note">Цифри — оцінки моделі, а не підсумкова оцінка і не тест. Інтервали невизначеності не визначено.</p>' +
+      '<section class="next-review"><h2 class="panel-title">Наступне повторення</h2><p>Коли повторювати наступного разу, поки не розраховано. Поточні оцінки — у розділі «Прогрес».</p></section>' +
+      '<p class="note">Це оцінки моделі, а не тест чи підсумкова оцінка. Наскільки вони точні, поки не розраховується.</p>' +
       '<div class="actions">' +
         '<button type="button" class="btn btn--primary" id="new-session">Нова сесія</button>' +
         '<a class="btn btn--secondary" href="#/progress">Переглянути прогрес</a>' +
@@ -186,14 +185,14 @@ window.Views = (function () {
     if (!p) {
       return '<section class="screen state-panel" aria-labelledby="progress-title">' +
         '<h1 id="progress-title" tabindex="-1">Ще немає даних</h1>' +
-        '<p class="lead">Пройдіть першу сесію, і тут з\'являться оцінки навичок і слова до повторення.</p>' +
+        '<p class="lead">Пройдіть першу сесію, і тут з\'являться оцінки навичок та слова для повторення.</p>' +
         '<div class="actions"><a class="btn btn--primary" href="#/start">Почати сесію</a></div>' +
       '</section>';
     }
     var skills = p.skills.map(function (s) {
 
       return '<li class="skill-row">' +
-        '<div><div class="skill-name">' + esc(s.label) + '</div><div class="skill-meta">' + (s.parameter_status === 'fitted' ? 'Оцінені параметри' : 'Початкові параметри') + '</div></div>' +
+        '<div><div class="skill-name">' + esc(s.label) + '</div><div class="skill-meta">' + (s.answered ? 'Оновлено за вашими відповідями' : 'Початкова оцінка: відповідей ще немає') + '</div></div>' +
         '<div class="meter" aria-hidden="true">' +
           '<span class="meter-mark" style="left:' + pct(s.mastery) + '%"></span>' +
         '</div>' +
@@ -201,21 +200,21 @@ window.Views = (function () {
       '</li>';
     }).join('');
     var words = p.words.map(function (w) {
-      return '<tr><td lang="de">' + esc(w.lexeme) + '</td><td class="num">' + num(w.recall) + '</td></tr>';
+      return '<tr><td><span lang="de">' + esc(w.lexeme) + '</span>' + (w.skill_label ? '<div class="skill-meta">' + esc(w.skill_label) + '</div>' : '') + '</td><td class="num">' + num(w.recall) + '</td></tr>';
     }).join('');
     return '<section class="screen screen--wide" aria-labelledby="progress-title">' +
       '<h1 id="progress-title" tabindex="-1">Прогрес</h1>' +
-      '<p class="lead">Оцінки моделі. Інтервали невизначеності не визначено. Це не тест і не рейтинг.</p>' +
+      '<p class="lead">Це оцінки моделі, а не тест чи рейтинг. Якщо відповідей на навичку ще немає, показано початкову оцінку.</p>' +
       '<h2 class="panel-title">Граматичні навички</h2>' +
       '<ul class="skills">' + skills + '</ul>' +
-      '<h2 class="panel-title">Введені слова</h2>' +
+      '<h2 class="panel-title">Слова, з якими ви працювали</h2>' +
       '<table class="table">' +
-        '<caption>До повторення зараз: ' + p.words_due + '. Показано всі введені одиниці.</caption>' +
-        '<thead><tr><th scope="col">Слово</th><th scope="col" class="num">Ймовірність згадати</th></tr></thead>' +
+        '<caption>Слів до повторення зараз: ' + p.words_due + '. У таблиці — усі слова, з якими ви вже працювали.</caption>' +
+        '<thead><tr><th scope="col">Слово і навичка</th><th scope="col" class="num">Ймовірність згадати</th></tr></thead>' +
         '<tbody>' + words + '</tbody>' +
       '</table>' +
       '<h2 class="panel-title forecast-title">Прогноз пам\'яті</h2>' +
-      '<p class="forecast">Прогноз на майбутній час не визначено.</p>' +
+      '<p class="forecast">Прогноз на майбутнє поки не розраховується.</p>' +
     '</section>';
   }
 
@@ -224,13 +223,13 @@ window.Views = (function () {
   }
 
   function pending(p, empty) {
-    return '<section class="screen state-panel"><h1 id="content-title" tabindex="-1">' + (empty ? 'Банк завдань порожній' : 'Очікуємо перевірений матеріал') + '</h1><p class="lead">' + esc(p.message || 'Готового завдання для цього фокусу поки немає.') + '</p><p class="pending-note" role="status">' + (p.job_status === 'pending' ? 'Сервіс генерації недоступний або запит потребує перевірки оператором. Неперевірені завдання не показуємо.' : 'Запит збережено. Оновлення стану не запускає нових викликів генерації.') + '</p><div class="actions"><button class="btn btn--primary" id="retry-btn">Оновити стан</button><button class="btn btn--secondary" id="end-btn">Підсумок сесії</button></div></section>';
+    return '<section class="screen state-panel"><h1 id="content-title" tabindex="-1">' + (empty ? 'Банк завдань порожній' : 'Очікуємо перевірений матеріал') + '</h1><p class="lead">' + esc(p.message || 'Готового завдання для цього фокусу поки немає.') + '</p><p class="pending-note" role="status">' + (p.job_status === 'pending' ? 'Сервіс генерації недоступний, або запит чекає на перевірку оператором. Неперевірені завдання ми не показуємо.' : 'Запит збережено. Кнопка «Оновити стан» не запускає нову генерацію.') + '</p><div class="actions"><button class="btn btn--primary" id="retry-btn">Оновити стан</button><button class="btn btn--secondary" id="end-btn">Підсумок сесії</button></div></section>';
   }
 
   function error(message) {
     return '<section class="screen state-panel state-panel--error" aria-labelledby="error-title" role="alert">' +
       '<h1 id="error-title" tabindex="-1">Не вдалося завантажити завдання</h1>' +
-      '<p>' + esc(message || 'Сервер не відповів. Збережені сервером відповіді не втрачено. Повторення використовує той самий запит.') + '</p>' +
+      '<p>' + esc(message || 'Сервер не відповів. Збережені відповіді не втрачено, а повторна спроба надішле той самий запит.') + '</p>' +
       '<div class="actions">' +
         '<button type="button" class="btn btn--primary" id="retry-btn">Спробувати ще раз</button>' +
         '<button type="button" class="btn btn--secondary" id="end-btn">Підсумок сесії</button>' +

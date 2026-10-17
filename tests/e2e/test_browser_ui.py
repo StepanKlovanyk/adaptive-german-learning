@@ -179,6 +179,9 @@ def test_browser_session_keyboard_restart_ack_explanation_flag_summary(browser_a
     )
     good = b.surfaces[item["skill"]["id"]][0]
     if item["type"] == "multiple_choice":
+        expect(page.locator(".keys").first).to_have_text(
+            f"1–{len(item['options'])} вибрати · Enter перевірити"
+        )
         index = next(i for i, o in enumerate(item["options"]) if o["text"] == good)
         page.keyboard.press(str(index + 1))
         expect(page.locator('.option[aria-checked="true"]')).to_have_attribute(
@@ -246,6 +249,9 @@ def test_browser_session_keyboard_restart_ack_explanation_flag_summary(browser_a
     expect(page.locator("#progress-title")).to_have_text("Прогрес")
     b.snap("progress")
     assert "±" not in page.locator(".skills").inner_text()
+    meta = page.locator(".skills .skill-meta").all_inner_texts()
+    assert "Оновлено за вашими відповідями" in meta
+    assert "Початкова оцінка: відповідей ще немає" in meta
     assert b.app.store().verify_replay()["equal"]
 
 

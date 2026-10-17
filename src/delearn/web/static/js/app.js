@@ -21,7 +21,7 @@
   function persist() {
     tick();
     try { localStorage.setItem(storageKey, JSON.stringify(state)); }
-    catch (_) { throw new Error('Потрібне локальне сховище браузера для безпечного повторення запиту.'); }
+    catch (_) { throw new Error('Для безпечного повторного надсилання потрібне локальне сховище браузера.'); }
   }
   setInterval(function () { if (state.item) { try { persist(); } catch (_) {} } }, 1000);
   document.addEventListener('visibilitychange', function () { tick(); });
@@ -166,7 +166,7 @@
         if (current.pending_feedback && ticket === epoch) {
           document.getElementById('start-btn').disabled = true;
           var notice = document.createElement('p'); notice.className = 'pending-note'; notice.setAttribute('role', 'status');
-          notice.textContent = 'Спершу перегляньте й підтвердіть зворотний зв’язок поточної сесії.';
+          notice.textContent = 'Спершу перегляньте результат останньої відповіді й натисніть «Далі».';
           main.querySelector('#start-form').prepend(notice);
         }
       }
@@ -188,9 +188,8 @@
     var extra = document.getElementById('extra-status'); extra.textContent = 'Завантажуємо пояснення…';
     try {
       var r = await Api.post('/answers/' + encodeURIComponent(feedback.answer_id) + '/explanation');
-      extra.textContent = r.explanation_uk || r.deterministic;
-      if (!r.explanation_uk) extra.textContent += ' Додаткове пояснення недоступне. Показано перевірені факти.';
-    } catch (_) { extra.textContent = 'Сервіс пояснень недоступний. Діагностика й оцінка не змінилися.'; button.disabled = false; }
+      extra.textContent = r.explanation_uk || 'Додаткове пояснення недоступне. Усе, що вдалося перевірити за словником, показано вище.';
+    } catch (_) { extra.textContent = 'Пояснення зараз недоступне. Результат перевірки й оцінка не змінилися.'; button.disabled = false; }
   }
   function flagForm() {
     var extra = document.getElementById('extra-status');

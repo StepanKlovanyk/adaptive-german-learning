@@ -261,3 +261,27 @@ def test_auth_origin_input_revision_empty_bank_and_expiry(tmp_path):
     assert empty_client.post(
         "/scope/parse", json={"text": "<script> Jobcenter nonsense"}
     ).json()["topics"] == ["work"]
+
+
+def test_learner_text_names_the_skill_and_separates_progress_states(tmp_path):
+    app, client, clock, surfaces = setup(tmp_path / "app.sqlite")
+    skill = "praeteritum_strong"
+    sid = session(client, skill, "type_form")
+    exercise = client.get(f"/sessions/{sid}/next").json()
+    assert exercise["skill"]["label"] == "Неправильні форми Präteritum"
+    assert all(not s["answered"] for s in client.get("/progress").json()["skills"])
+    good, bad = surfaces[skill]
+    result, _ = submit(client, clock, exercise, raw=bad)
+    result = result.json()
+    assert result["diagnosis"][0]["note"] == "є помилка"
+    statements = " ".join(f["statement"] for f in result["facts"])
+    assert "Сильний" not in statements and "ліцензована" not in statements
+    assert "Підтверджені суперечності" not in statements
+    assert good in statements and result["explanation"] == statements
+    assert ack(client, clock, result).status_code == 200
+    progress = client.get("/progress").json()
+    assert {s["id"] for s in progress["skills"] if s["answered"]} == {skill}
+    assert progress["words"]
+    assert all(
+        "Неправильні форми Präteritum" in w["skill_label"] for w in progress["words"]
+    )

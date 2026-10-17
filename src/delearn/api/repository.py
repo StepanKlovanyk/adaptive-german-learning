@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 
 from delearn.api.facts import feedback_facts
-from delearn.api.models import OUTCOMES, SKILL_LABELS, Material
+from delearn.api.models import DIAGNOSIS_NOTES, SKILL_LABELS, Material
 from delearn.domain.contracts import Exercise, require
 from delearn.domain.replay import replay as evidence_replay
 from delearn.knowledge.pfa import propensity
@@ -173,7 +173,7 @@ class AppStore(Store):
                     else "error"
                     if diagnosis.skill_scoreable
                     else "unknown",
-                    "note": OUTCOMES[diagnosis.outcome],
+                    "note": DIAGNOSIS_NOTES[diagnosis.outcome],
                 }
             ],
             "certain_features": diagnosis.certain_features,

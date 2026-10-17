@@ -127,16 +127,24 @@ SKILL_LABELS = {
     "prep_case": "Відмінок після прийменника",
     "perfekt_aux": "Допоміжне дієслово в Perfekt",
     "partizip_ii": "Partizip II",
-    "praeteritum_strong": "Сильний Präteritum",
+    "praeteritum_strong": "Неправильні форми Präteritum",
     "praesens_form": "Форма Präsens",
-    "passive_aux": "Допоміжне дієслово пасиву",
+    "passive_aux": "Допоміжне дієслово в пасиві",
 }
 OUTCOMES = {
     "correct": "Правильно.",
-    "incorrect": "Відповідь не відповідає завданню.",
-    "ambiguous": "Відповідь неоднозначна; помилку не зараховано.",
-    "unknown": "Недостатньо даних для оцінки; помилку не зараховано.",
-    "invalid_item": "Вправу вилучено з навчання.",
+    "incorrect": "Відповідь не збігається з очікуваною.",
+    "ambiguous": "Відповідь можна прочитати по-різному, тому помилку не зараховано.",
+    "unknown": "Даних замало, щоб оцінити відповідь, тому помилку не зараховано.",
+    "invalid_item": "Це завдання вилучено з навчання.",
+}
+# Short per-skill remark in the diagnosis list; the full outcome sentence is in OUTCOMES.
+DIAGNOSIS_NOTES = {
+    "correct": "без помилок",
+    "incorrect": "є помилка",
+    "ambiguous": "відповідь неоднозначна, помилку не зараховано",
+    "unknown": "замало даних, помилку не зараховано",
+    "invalid_item": "завдання вилучено",
 }
 INSTRUCTIONS = {
     "fill_gender": "Оберіть артикль за родом іменника.",

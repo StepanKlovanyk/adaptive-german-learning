@@ -174,7 +174,6 @@ h1.visually-hidden { margin: 0; }
   accent-color: var(--color-accent);
 }
 .choice-title { font-size: var(--text-xl); font-weight: 600; line-height: 1.2; }
-.choice-note { color: var(--color-muted); font-size: var(--text-sm); }
 
 .input {
   width: 100%;

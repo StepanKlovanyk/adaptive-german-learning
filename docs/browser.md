@@ -66,7 +66,7 @@ session is active, its heading says summary, not that the session was closed:
 there is no backend close-session endpoint. The backend decides exhaustion or
 expiry. Merely visiting a summary does not manufacture a completion.
 
-Keyboard: Tab follows document order; options use a roving tab stop. Digits 1–4
+Keyboard: Tab follows document order; options use a roving tab stop. Digits up to the number of shown options (the on-screen hint shows the range)
 select existing options, arrows wrap, Enter submits. Typing uses the form's Enter
 handler. Umlaut buttons insert at the caret and return focus to the field. Empty
 input announces a field error. While submitting the form is locked and a focused
