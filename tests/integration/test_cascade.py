@@ -101,7 +101,7 @@ def test_dictionary_key_fixed_generation_then_full_cascade_and_bank_hit(tmp_path
     assert len(transport.requests) == 2
     assert [r['model'] for r in transport.requests] == ['generator', 'judge']
     judge_input = json.loads(transport.requests[-1]['messages'][0]['content'].split('INPUT_JSON:\n')[1])
-    assert set(judge_input) == {'candidate_sentence', 'gap_span', 'accepted_answers', 'required_construction', 'fixed_argument_facts', 'instruction_code'}
+    assert set(judge_input) == {'candidate_sentence', 'gap_span', 'accepted_answers', 'required_construction', 'fixed_argument_facts', 'target_lemma', 'expected_morph', 'fixed_context_morph', 'instruction_code'}
     assert 'gen-model' not in json.dumps(judge_input)
     ledger.enqueue('again', 'cohort', target())
     assert service.run('again')['result_item_id'] == result['result_item_id']

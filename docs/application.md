@@ -18,6 +18,12 @@ uv run dlab app self-test --restart-at-each-boundary --run app-e2e
 uv run dlab verify app --run app-e2e
 ```
 
+For a real corpus bank and the frozen recall default, follow the README's
+ordered [startup recipe](../README.md#run-the-local-learning-app),
+[bank builder](bank-setup.md) and [model installer](model-setup.md). Bank building
+writes directly to the configured app database; separate import is only needed
+when transferring an existing bundle.
+
 `init` only creates/migrates SQLite; it does not fabricate a bank, resource license
 or fitted predictor. Use a local disk, not a network/synchronized database. WAL,
 foreign keys, full synchronous writes and a five-second busy timeout are enabled.
@@ -236,7 +242,9 @@ bank item without diagnosis materials is not app-ready. Interrupted requests rem
 pending and do not silently receive another retry tree. One worker process owns
 the queue; parallel workers are not supported. Pending jobs require explicit
 operator investigation/new target allocation, not repeated user polling/spending.
-There is no prepopulated production bank in the repository.
+There is no prepopulated production bank in the repository. The explicit
+`app build-bank` command compiles dictionary-bound curriculum targets, applies
+the full cascade and exports private materials; see [bank setup](bank-setup.md).
 
 For optional explanations set `APP_LLM_CONFIG` to JSON with `cap_usd` and an
 `explanation` object following the documented generation `Route` schema. It uses

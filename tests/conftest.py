@@ -1,4 +1,5 @@
 """Default tests are offline, including unmarked tests."""
+import os
 import socket
 import subprocess
 from pathlib import Path
@@ -10,7 +11,16 @@ settings.register_profile("ci", max_examples=100, derandomize=True, deadline=Non
 settings.load_profile("ci")
 
 
+def _drop_external_credentials(environ):
+    # Offline subprocesses do not need host credentials. Pytest may render
+    # subprocess environment arguments in a failure traceback.
+    for name in list(environ):
+        if any(marker in name.upper() for marker in ('KEY', 'TOKEN', 'SECRET', 'PASSWORD')):
+            del environ[name]
+
+
 def pytest_configure(config):
+    _drop_external_credentials(os.environ)
     # pytest creates basetemp itself, but not its ignored parent on a fresh clone.
     (Path(config.rootpath) / 'data').mkdir(exist_ok=True)
 

@@ -26,7 +26,7 @@ uv run pytest -q
 uv run dlab verify bootstrap --run bootstrap
 ```
 
-Commands run from the repository root. Downloaded data, environments, processed tables, and immutable run evidence are ignored by Git. Tests disable network access; local-resource tests skip explicitly when their frozen inputs are absent.
+Commands run from the repository root. Downloaded data, environments, processed tables, and immutable run evidence are ignored by Git. Tests disable network access and remove inherited credential-like environment variables before offline helpers run; local-resource tests skip explicitly when their frozen inputs are absent.
 
 ## Data acquisition and audit
 
@@ -320,12 +320,41 @@ load check; pandas is not a model dependency and the project lock is unchanged.
 
 ## Run the local learning app
 
-After the [configuration and bank setup](docs/application.md), one command serves
-both the API and the Ukrainian browser UI (no Node.js, build step or proxy):
+The reproducible local startup order is **setup → bank build → model setup →
+serve**. No data, bank, credentials or fitted weights are bundled. First acquire
+and build the [linguistic resources](#german-linguistic-resources), configure one
+compatible text endpoint using `LLM_BASE_URL`/`LLM_API_KEY`, and prepare a local
+bank configuration from `configs/app-bank.example.json` as described in
+[bank setup](docs/bank-setup.md). The source hashes, evaluation-corpus reservation,
+reviewed curriculum, local LanguageTool server and distinct-family judge are
+mandatory; a corpus hit never bypasses validation. Inference must be explicitly
+enabled and its complete bounded cost reserved before dispatch.
 
 ```powershell
+# 1. Setup (commands run from the checkout root).
+uv sync --locked
+uv run dlab app init --db runs/app.sqlite
+# 2. Build directly into the configured application database and export the bank.
+uv run dlab app build-bank --config data/processed/app-bank-config.json --mode record --cache private/llm-cache
+# 3. Locate the frozen E1 fit and all-validation map, or first produce them with
+#    the documented research commands. Set these two local input variables.
+uv run dlab app setup-model --model-dir $env:APP_MODEL_SOURCE --calibrators $env:APP_CALIBRATORS --bank data/processed/app-bank.json --output data/models/app
+$env:APP_DB = 'runs/app.sqlite'
+$env:APP_PREDICTOR_CONFIG = 'data/models/app/predictor.json'
+# Set APP_SECRET privately to a random value of at least 32 ASCII characters.
+# 4. Serve the API and Ukrainian UI together; no Node.js/build/proxy is needed.
 uv run dlab app serve --port 8000
 ```
+
+Use `runs/app.sqlite` as the bank configuration's `database` and
+`data/processed/app-bank.json` as its `bundle`, or set `APP_DB`/the setup input
+to the locations you chose. [Model setup](docs/model-setup.md) explains exact
+input locations, hash receipts, the conservative unit mapping and refusal to
+overwrite installed artifacts. Setup uses the frozen `hlr_history` model plus
+`T=2.5030548448775112`; it does not refit or claim evaluated app calibration.
+Inspect the bank report's realized per-skill/per-format coverage and pending
+reasons instead of assuming every requested target became ready. Multiple choice
+is offered only with current certificates; unsupported targets remain typing.
 
 Open **http://127.0.0.1:8000/** and privately enter the configured `APP_SECRET`
 (not a provider key). A same-origin HttpOnly, SameSite=Strict session cookie
@@ -343,13 +372,11 @@ Inference is off by default. The app's explicit engineering default is frozen
 of app calibration or a reversal of the original research conclusion.
 
 ```powershell
-uv run dlab app init --db runs/app.sqlite
 uv run pytest tests/e2e -q
 uv run dlab app self-test --restart-at-each-boundary --run app-e2e
 uv run dlab verify app --run app-e2e
-# After supplying APP_SECRET, APP_PREDICTOR_CONFIG and a trusted local bank:
+# Optional only when transferring a separately built, trusted local bundle:
 uv run dlab app import-bank --from-file data/processed/app-bank.json
-uv run dlab app serve --port 8000
 ```
 
 Offline evidence uses real transactions, dictionary grading, learning/replay and

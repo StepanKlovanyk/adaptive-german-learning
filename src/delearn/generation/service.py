@@ -30,6 +30,10 @@ class IndependentJudge:
                 'gap_span': (candidate_span if candidate_span is not None else key.gap_span).model_dump(),
                 'accepted_answers': key.accepted_answers, 'required_construction': target.constraint.construction,
                 'fixed_argument_facts': target.fixed_argument_facts,
+                'target_lemma': target.unit.lemma,
+                'expected_morph': target.constraint.expected_morph.model_dump(exclude_none=True),
+                'fixed_context_morph': (target.constraint.hard_context_morph.model_dump(exclude_none=True)
+                                        if target.constraint.hard_context_morph is not None else None),
                 'instruction_code': INSTRUCTIONS[target.constraint.skill]}
         result, call_id, model = self.client.complete(job_id, owner, number, 'judge', self.route, data)
         require(isinstance(result, JudgeOutput), 'Invalid judge response family')
