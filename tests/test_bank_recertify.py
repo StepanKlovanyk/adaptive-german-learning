@@ -1,17 +1,16 @@
 """Offline certificate migration preserves content and the fail-closed boundary."""
 import json
-import sqlite3
 
 import pytest
 
-from delearn.api.models import BankBundle, BankEntry, Material
+from delearn.api.models import AckInput, AnswerInput, BankBundle, BankEntry, Material, SessionInput
 from delearn.api.service import Application
 from delearn.app_setup.bank_recertify import recertify_bank, recertify_bundle
 from delearn.diagnosis.engine import POLICY_SHA256
 from delearn.domain.boundaries import contract_hash
 from delearn.domain.contracts import AnswerKey, TaskBankItem
 from delearn.repro import save_json, sha256
-from tests.e2e.support import bundle
+from tests.e2e.support import Clock, bundle
 
 OLD_POLICY = "81c33ace033dc72d0b39075cccd0d46570b8f34139d6ad8c86f56d30059914c9"
 
@@ -73,28 +72,54 @@ def test_recertification_recomputes_not_just_policy_and_is_idempotent(tmp_path):
         old.entries[0].material.validate_for(old.entries[0].item, old.entries[0].exercise)
 
 
-def test_existing_database_remains_immutable_and_fresh_database_imports(tmp_path):
+@pytest.mark.parametrize("status", ["ready", "quarantined", "retired"])
+def test_existing_database_remains_immutable_and_fresh_database_imports(tmp_path, status):
     original, predictor, _ = bundle()
-    app = Application(tmp_path / "upgrade.sqlite", predictor)
+    clock = Clock()
+    app = Application(tmp_path / "upgrade.sqlite", predictor, clock=clock)
     app.import_bank(original)
+    sid = app.create_session(SessionInput(skills=["partizip_ii"], format="type_form"))["id"]
+    code, exercise = app.next(sid)
+    assert code == 200
+    answer = app.submit(AnswerInput(
+        presentation_id=exercise["presentation_id"], exercise_id=exercise["exercise_id"],
+        exercise_revision=1, kind="text", raw_text="gemacht",
+        submitted_at_ms=clock.advance(), elapsed_ms=1000,
+    ), "original-answer")
+    app.acknowledge(answer["answer_id"], AckInput(received_at_ms=clock.advance(), elapsed_ms=2000))
+    if status != "ready":
+        for entry in original.entries:
+            app.store().set_item_status(entry.item.item_id, 1, status)
     with app.store().connection() as db:
-        archived = [tuple(r) for r in db.execute(
-            "SELECT body,exercise FROM items WHERE revision=1 ORDER BY item_id"
-        )]
+        archived = list(db.iterdump())
     stale = BankBundle(entries=[stale_entry(e) for e in original.entries])
     current, _ = recertify_bundle(stale)
-    with pytest.raises(sqlite3.IntegrityError, match="active revision cannot be replaced"):
+    with pytest.raises(ValueError, match="Certificate-only revisions require a fresh application database"):
         app.import_bank(current)
     with app.store().connection() as db:
-        assert [tuple(r) for r in db.execute(
-            "SELECT body,exercise FROM items WHERE revision=1 ORDER BY item_id"
-        )] == archived
+        assert list(db.iterdump()) == archived
         assert {r[0] for r in db.execute("SELECT revision FROM active_items")} == {1}
         assert db.execute("SELECT COUNT(*) FROM items WHERE revision=2").fetchone()[0] == 0
-        assert len(app.inventory(db)) == len(original.entries)
+        assert len(app.inventory(db)) == (len(original.entries) if status == "ready" else 0)
     assert app.store().verify_replay()["equal"]
     fresh = Application(tmp_path / "fresh.sqlite", predictor)
     assert fresh.import_bank(current) == {"imported": len(current.entries)}
+    assert fresh.import_bank(current) == {"imported": len(current.entries)}
+
+
+def test_certificate_only_import_rolls_back_other_entries_in_the_bundle(tmp_path):
+    original, predictor, _ = bundle()
+    app = Application(tmp_path / "app.sqlite", predictor)
+    app.import_bank(BankBundle(entries=[original.entries[0]]))
+    with app.store().connection() as db:
+        archived = list(db.iterdump())
+    current, _ = recertify_bundle(BankBundle(entries=[stale_entry(original.entries[0])]))
+    mixed = BankBundle(entries=[original.entries[1], current.entries[0]])
+    with pytest.raises(ValueError, match="Certificate-only revisions require a fresh application database"):
+        app.import_bank(mixed)
+    with app.store().connection() as db:
+        assert list(db.iterdump()) == archived
+    assert app.store().verify_replay()["equal"]
 
 
 def test_failed_original_choices_drop_whole_item_to_typing_without_fabrication():

@@ -80,6 +80,7 @@ class Application:
             )
         store = self.store()
         with store.connection() as db, transaction(db):
+            existing_items = db.execute("SELECT 1 FROM items LIMIT 1").fetchone() is not None
             for entry in bundle.entries:
                 item, exercise = entry.item, entry.exercise
                 old = db.execute(
@@ -100,6 +101,19 @@ class Application:
                         "Material revision is immutable",
                     )
                     continue
+                # Certificate-only rebinds carry old cascade approval forward;
+                # they do not authorize upgrading an existing learner database.
+                # Exact reimports above remain idempotent, and independently
+                # validated new revisions can still restore unavailable content.
+                certificate_only = any(
+                    stage.revision.startswith("certificate_only_rebind_v1:")
+                    or "certificate_only_rebind_v1" in stage.reason_codes
+                    for stage in item.validation
+                )
+                require(
+                    not existing_items or not certificate_only,
+                    "Certificate-only revisions require a fresh application database",
+                )
                 active = db.execute(
                     "SELECT revision FROM active_items WHERE item_id=?", (item.item_id,)
                 ).fetchone()

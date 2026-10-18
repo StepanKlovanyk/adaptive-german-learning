@@ -94,9 +94,19 @@ bindings retained in the manifest. This is carry-forward of evidence for unchang
 linguistic content, **not four fresh external checks**. The original artifact is
 never overwritten; existing historical presentations/evidence retain their old
 revisions. Import the new bundle into a **fresh application database** and point
-`APP_DB` there. Existing storage deliberately rejects replacing an active revision;
-this command does not migrate learner evidence, clear a database, or relax that
-guard. Retain the old database read-only for historical replay.
+`APP_DB` there. The application importer explicitly rejects new certificate-only
+rebind revisions when the database already contains items, including quarantined
+or retired items. Carrying forward old cascade approval does not authorize an
+in-place upgrade or reapproval. The whole import rolls back on rejection; exact
+reimports into the freshly populated database remain idempotent. This command
+does not migrate learner evidence or clear a database. Retain the old database
+read-only for historical replay.
+
+This certificate-only restriction is separate from ordinary validated revision
+activation. A separately validated newer revision may advance the active pointer
+and restore a pending session without rewriting old items, presentations or
+learning evidence. Monotonic activation, immutable-revision and same-revision
+reapproval guards still apply; recertification is not a bypass for those guards.
 
 `configs/app-bank.lock.json` authenticates the retained 54-entry bank's original
 and repaired bytes without distributing private content. Set `APP_BANK_SOURCE`
