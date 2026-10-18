@@ -284,6 +284,66 @@ def test_browser_lost_answer_and_ack_responses_are_exactly_once(browser_app):
     assert b.app.store().verify_replay()["equal"]
 
 
+def _session_rows(b):
+    with b.app.store().connection() as db:
+        return db.execute("SELECT COUNT(*) FROM app_sessions").fetchone()[0]
+
+
+def _posts(b, path):
+    return [r for r in b.requests if r[0] == "POST" and r[1] == path]
+
+
+def test_browser_resume_is_navigation_only_and_keeps_pending_feedback(browser_app):
+    b, page = browser_app, browser_app.page
+    b.login()
+    sid = b.scoped("partizip_ii")
+    expect(page.locator("#answer")).to_be_visible()
+    page.locator("#answer").fill("gemacht")
+    page.keyboard.press("Enter")
+    expect(page.locator("#feedback-title")).to_have_text("Правильно")
+    assert _session_rows(b) == 1
+    b.requests.clear()
+    # Feedback is pending (no acknowledgement yet): Resume by mouse returns to it.
+    page.get_by_role("link", name="Сесія", exact=True).click()
+    expect(page.locator("#resume-btn")).to_be_visible()
+    expect(page.locator("#start-btn")).to_be_disabled()
+    expect(page.locator(".pending-note")).to_be_visible()
+    b.snap("start-pending")
+    page.locator("#resume-btn").click()
+    expect(page.locator("#feedback-title")).to_have_text("Правильно")
+    expect(page.locator("#continue-btn")).to_be_focused()
+    # Resume by keyboard returns to the same feedback as well.
+    page.get_by_role("link", name="Сесія", exact=True).click()
+    page.locator("#resume-btn").focus()
+    page.keyboard.press("Enter")
+    expect(page.locator("#continue-btn")).to_be_focused()
+    assert _posts(b, "/sessions") == []
+    assert _posts(b, "/scope/parse") == []
+    assert _session_rows(b) == 1
+    assert page.evaluate(
+        "JSON.parse(localStorage.getItem('delearn-local-action-v1')).sessionId"
+    ) == sid
+    # Enter in the focus field must not start a session while the saved status is in flight.
+    b.hold = lambda path: path == "/sessions/" + sid
+    page.get_by_role("link", name="Сесія", exact=True).click()
+    expect(page.locator("#start-btn")).to_be_disabled()
+    page.locator("#focus-input").focus()
+    page.keyboard.press("Enter")
+    page.wait_for_timeout(100)
+    assert _posts(b, "/sessions") == []
+    b.release()
+    expect(page.locator(".pending-note")).to_be_visible()
+    expect(page.locator("#start-btn")).to_be_disabled()
+    page.locator("#resume-btn").click()
+    expect(page.locator("#continue-btn")).to_be_focused()
+    page.locator("#continue-btn").click()
+    expect(page.locator("#continue-btn")).not_to_be_attached()
+    assert len([r for r in b.requests if r[0] == "POST" and r[1].endswith("/ack")]) == 1
+    assert _posts(b, "/sessions") == []
+    assert _session_rows(b) == 1
+    assert b.app.store().verify_replay()["equal"]
+
+
 def test_browser_empty_loading_offline_and_provider_pending(browser_app):
     b, page = browser_app, browser_app.page
     b.login()

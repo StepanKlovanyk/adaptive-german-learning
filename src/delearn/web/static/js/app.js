@@ -136,6 +136,11 @@
   async function start() {
     prefs.budget = Number(document.querySelector('input[name="budget"]:checked').value);
     prefs.focus = document.getElementById('focus-input').value;
+    // Pending feedback of the saved session must be shown before any new session is created.
+    if (state.sessionId) {
+      var recheck = await Api.get('/sessions/' + encodeURIComponent(state.sessionId));
+      if (recheck.pending_feedback) { go('exercise'); return; }
+    }
     var parsed = await Api.post('/scope/parse', { text: prefs.focus + ' ' + (prefs.situation || '') });
     session = await Api.post('/sessions', { budget_seconds: prefs.budget * 60, topics: parsed.topics, skills: parsed.skills, format: 'auto' });
     state = { sessionId: session.id }; timer = { active: 0, interrupted: 0 }; view = null; feedback = null; persist();
@@ -161,14 +166,16 @@
       await Api.get('/readiness'); if (ticket !== epoch) return;
       show(V.start(prefs, false), 'start', 'start-title');
       if (state.sessionId) {
-        var resume = document.createElement('button'); resume.className = 'btn btn--secondary'; resume.id = 'resume-btn'; resume.textContent = 'Повернутися до сесії'; main.querySelector('.footer-row').prepend(resume);
+        var resume = document.createElement('button'); resume.type = 'button'; resume.className = 'btn btn--secondary'; resume.id = 'resume-btn'; resume.textContent = 'Повернутися до сесії'; main.querySelector('.footer-row').prepend(resume);
+        var startButton = document.getElementById('start-btn');
+        startButton.disabled = true;
         var current = await Api.get('/sessions/' + encodeURIComponent(state.sessionId));
-        if (current.pending_feedback && ticket === epoch) {
-          document.getElementById('start-btn').disabled = true;
+        if (ticket !== epoch) return;
+        if (current.pending_feedback) {
           var notice = document.createElement('p'); notice.className = 'pending-note'; notice.setAttribute('role', 'status');
           notice.textContent = 'Спершу перегляньте результат останньої відповіді й натисніть «Далі».';
           main.querySelector('#start-form').prepend(notice);
-        }
+        } else startButton.disabled = false;
       }
     } catch (error) {
       if (ticket !== epoch) return;
