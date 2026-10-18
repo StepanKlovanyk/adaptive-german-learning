@@ -45,7 +45,9 @@
   async function action(fn) {
     if (busy) return;
     busy = true;
-    try { await fn(); } catch (error) { fail(error, fn); }
+    var ticket = epoch;
+    // A late failure must not replace a newer route; the saved pending request is retried when the exercise opens again.
+    try { await fn(); } catch (error) { if (ticket === epoch) fail(error, fn); }
     finally { busy = false; }
   }
   function drawExercise() {
@@ -95,10 +97,12 @@
     drawExercise();
   }
   async function sendAnswer() {
+    var ticket = epoch;
     if (view) { view.busy = true; drawExercise(); }
     var pending = state.pending;
     var result = await Api.post('/answers', pending.body, pending.key);
-    drawFeedback(result);
+    // A late commit stays in the saved record; opening the exercise again recovers it.
+    if (ticket === epoch) drawFeedback(result);
   }
   async function submit(kind) {
     if (busy || screen !== 'exercise' || !view || view.busy) return;
@@ -124,6 +128,7 @@
   }
   async function acknowledge() {
     if (!feedback) return;
+    var ticket = epoch;
     var button = document.getElementById('continue-btn'); if (button) button.disabled = true;
     tick();
     if (!state.ack) state.ack = { received_at_ms: Date.now(), elapsed_ms: Math.max(feedback.elapsed_ms, Math.floor(timer.active)), interruption_ms: Math.max(feedback.interruption_ms, Math.floor(timer.interrupted)) };
@@ -131,9 +136,10 @@
     await Api.post('/feedback/' + encodeURIComponent(feedback.answer_id) + '/ack', state.ack);
     state.acknowledged = true; state.ack = null; state.pending = null; persist();
     feedback = null; view = null;
-    await exercise();
+    if (ticket === epoch) await exercise();
   }
   async function start() {
+    var ticket = epoch;
     prefs.budget = Number(document.querySelector('input[name="budget"]:checked').value);
     prefs.focus = document.getElementById('focus-input').value;
     // Pending feedback of the saved session must be shown before any new session is created.
@@ -144,7 +150,8 @@
     var parsed = await Api.post('/scope/parse', { text: prefs.focus + ' ' + (prefs.situation || '') });
     session = await Api.post('/sessions', { budget_seconds: prefs.budget * 60, topics: parsed.topics, skills: parsed.skills, format: 'auto' });
     state = { sessionId: session.id }; timer = { active: 0, interrupted: 0 }; view = null; feedback = null; persist();
-    go('exercise');
+    // The new session is saved either way; navigate only if the user is still on the start screen.
+    if (ticket === epoch) go('exercise');
   }
   async function route() {
     var ticket = ++epoch;
@@ -205,8 +212,10 @@
   }
   async function flag() {
     var reason = document.getElementById('flag-reason').value.trim(); if (!reason) return;
+    var ticket = epoch;
     await Api.post('/bank/' + encodeURIComponent(feedback.item_id) + '/flag', { revision: state.item.revision, reason: reason, void_evidence: false });
-    state.acknowledged = true; state.pending = null; state.ack = null; persist(); feedback = null; await exercise();
+    state.acknowledged = true; state.pending = null; state.ack = null; persist(); feedback = null;
+    if (ticket === epoch) await exercise();
   }
   main.addEventListener('submit', function (e) {
     e.preventDefault();

@@ -39,6 +39,9 @@ class BrowserApp:
         self.waiting = []
         self.drop = None
         self.responses = []
+        # hold_response(path) keeps a response after the server committed it, until release_responses().
+        self.hold_response = None
+        self.held_responses = []
         self.page.on("pageerror", lambda error: self.errors.append(str(error)))
         self.page.route("**/*", self.dispatch)
 
@@ -85,6 +88,12 @@ class BrowserApp:
             self.drop = None
             route.abort("connectionreset")
             return
+        if self.hold_response and self.hold_response(urlsplit(request.url).path):
+            self.held_responses.append((route, response))
+            return
+        self.fulfill(route, response)
+
+    def fulfill(self, route, response):
         route.fulfill(
             status=response.status_code,
             headers=dict(response.headers),
@@ -96,6 +105,12 @@ class BrowserApp:
         waiting, self.waiting = self.waiting, []
         for route in waiting:
             self.deliver(route)
+
+    def release_responses(self):
+        self.hold_response = None
+        held, self.held_responses = self.held_responses, []
+        for route, response in held:
+            self.fulfill(route, response)
 
     def login(self):
         self.page.goto("http://localhost/")
@@ -341,6 +356,80 @@ def test_browser_resume_is_navigation_only_and_keeps_pending_feedback(browser_ap
     assert len([r for r in b.requests if r[0] == "POST" and r[1].endswith("/ack")]) == 1
     assert _posts(b, "/sessions") == []
     assert _session_rows(b) == 1
+    assert b.app.store().verify_replay()["equal"]
+
+
+def _wait_held(b):
+    for _ in range(200):
+        if b.held_responses:
+            return
+        b.page.wait_for_timeout(25)
+    raise AssertionError("The request was not committed and held")
+
+
+def test_browser_late_answer_does_not_render_into_newer_route(browser_app):
+    b, page = browser_app, browser_app.page
+    b.login()
+    b.scoped("partizip_ii")
+    expect(page.locator("#answer")).to_be_visible()
+    page.get_by_role("link", name="Прогрес", exact=True).click()
+    expect(page.locator("#progress-title")).to_be_visible()
+    page.evaluate("location.hash = '#/exercise'")
+    expect(page.locator("#answer")).to_be_visible()
+    page.locator("#answer").fill("gemacht")
+    b.hold_response = lambda path: path == "/answers"
+    page.keyboard.press("Enter")
+    _wait_held(b)
+    assert len(b.app.store().events()) == 1
+    page.go_back()
+    expect(page.locator("#progress-title")).to_be_visible()
+    b.release_responses()
+    page.wait_for_timeout(200)
+    assert page.url.endswith("#/progress")
+    expect(page.locator("#progress-title")).to_be_focused()
+    expect(page.locator('[data-nav="progress"]')).to_have_attribute("aria-current", "page")
+    expect(page.locator("#feedback-title")).to_have_count(0)
+    b.snap("progress-after-late-answer")
+    # The committed answer is recovered once the exercise is opened again.
+    page.evaluate("location.hash = '#/exercise'")
+    expect(page.locator("#feedback-title")).to_have_text("Правильно")
+    expect(page.locator("#continue-btn")).to_be_focused()
+    assert len([r for r in b.requests if r[0] == "POST" and r[1] == "/answers"]) == 1
+    assert len(b.app.store().events()) == 1
+    page.locator("#continue-btn").click()
+    expect(page.locator("#continue-btn")).not_to_be_attached()
+    assert len([r for r in b.requests if r[0] == "POST" and r[1].endswith("/ack")]) == 1
+    assert len(b.app.store().events()) == 2
+    assert b.app.store().verify_replay()["equal"]
+
+
+def test_browser_held_ack_then_back_does_not_render_next_exercise(browser_app):
+    b, page = browser_app, browser_app.page
+    b.login()
+    b.scoped("partizip_ii")
+    expect(page.locator("#answer")).to_be_visible()
+    page.get_by_role("link", name="Прогрес", exact=True).click()
+    expect(page.locator("#progress-title")).to_be_visible()
+    page.evaluate("location.hash = '#/exercise'")
+    page.locator("#answer").fill("gemacht")
+    page.keyboard.press("Enter")
+    expect(page.locator("#feedback-title")).to_have_text("Правильно")
+    b.hold_response = lambda path: path.endswith("/ack")
+    page.locator("#continue-btn").click()
+    _wait_held(b)
+    assert len(b.app.store().events()) == 2
+    page.go_back()
+    expect(page.locator("#progress-title")).to_be_visible()
+    b.release_responses()
+    page.wait_for_timeout(200)
+    assert page.url.endswith("#/progress")
+    expect(page.locator("#progress-title")).to_be_focused()
+    expect(page.locator('[data-nav="progress"]')).to_have_attribute("aria-current", "page")
+    expect(page.locator("#answer")).to_have_count(0)
+    expect(page.locator("#continue-btn")).to_have_count(0)
+    expect(page.locator("#summary-title")).to_have_count(0)
+    assert len([r for r in b.requests if r[0] == "POST" and r[1].endswith("/ack")]) == 1
+    assert len(b.app.store().events()) == 2
     assert b.app.store().verify_replay()["equal"]
 
 
