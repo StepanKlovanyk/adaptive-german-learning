@@ -2,9 +2,11 @@
 (function () {
   'use strict';
   var Api = window.Api, V = window.Views, main = document.getElementById('main');
-  var storageKey = 'delearn-local-action-v1';
+  var storageKey = 'delearn-local-action-v1', recordLock = 'delearn-local-record-v1';
   var saved;
   try { saved = JSON.parse(localStorage.getItem(storageKey) || '{}'); } catch (_) { saved = {}; }
+  // Acknowledgements saved before they were bound to an answer cannot be attributed, so they are dropped.
+  if (saved.ack && typeof saved.ack.answer_id !== 'string') saved.ack = null;
   var state = saved, session = null, view = null, feedback = null;
   var prefs = { budget: 10, situation: null, focus: '' };
   var screen = '', busy = false, epoch = 0, retryAction = null, reconnect = null;
@@ -18,14 +20,39 @@
     }
     wasHidden = document.hidden;
   }
-  function persist() {
-    tick();
-    try { localStorage.setItem(storageKey, JSON.stringify(state)); }
-    catch (_) { throw new Error('Для безпечного повторного надсилання потрібне локальне сховище браузера.'); }
+  function readRecord() {
+    try { return JSON.parse(localStorage.getItem(storageKey) || '{}'); } catch (_) { return {}; }
   }
-  setInterval(function () { if (state.item) { try { persist(); } catch (_) {} } }, 1000);
+  function staleRecord() {
+    var error = new Error('Запис змінено в іншій вкладці.');
+    error.stale = true;
+    return error;
+  }
+  // The check and the write of the shared record run under one Web Lock. A tab whose revision is no longer current
+  // refuses to write; a semantic change (bump) starts a new revision, so other tabs stop saving their older state.
+  async function store(bump) {
+    tick();
+    if (!navigator.locks) throw new Error('Для безпечного повторного надсилання потрібне локальне сховище браузера.');
+    await navigator.locks.request(recordLock, function () {
+      if ((readRecord().rev || 0) !== (state.rev || 0)) throw staleRecord();
+      if (bump) state.rev = (state.rev || 0) + 1;
+      state.timer = timer;
+      try { localStorage.setItem(storageKey, JSON.stringify(state)); }
+      catch (_) { throw new Error('Для безпечного повторного надсилання потрібне локальне сховище браузера.'); }
+    });
+  }
+  function persist() { return store(true); }
+  function saveTimer() { store(false).catch(function () {}); }
+  function adopt(record) {
+    state = record; feedback = null;
+    if (!view || !state.item || view.itemId !== state.item.presentation_id) view = null;
+    if (view) view.busy = false;
+    timer = state.timer || { active: 0, interrupted: 0 }; tickAt = performance.now();
+  }
+  function reconcile() { adopt(readRecord()); route(); }
+  setInterval(function () { if (state.item && !state.acknowledged) saveTimer(); }, 1000);
   document.addEventListener('visibilitychange', function () { tick(); });
-  window.addEventListener('pagehide', function () { try { persist(); } catch (_) {} });
+  window.addEventListener('pagehide', function () { if (state.item && !state.acknowledged) saveTimer(); });
   function focus(id) { var el = document.getElementById(id); if (el) el.focus(); }
   function show(html, name, id) { main.innerHTML = html; screen = name; if (id) focus(id); }
   function nav(section) {
@@ -47,7 +74,7 @@
     busy = true;
     var ticket = epoch;
     // A late failure must not replace a newer route; the saved pending request is retried when the exercise opens again.
-    try { await fn(); } catch (error) { if (ticket === epoch) fail(error, fn); }
+    try { await fn(); } catch (error) { if (error.stale) reconcile(); else if (ticket === epoch) fail(error, fn); }
     finally { busy = false; }
   }
   function drawExercise() {
@@ -77,7 +104,7 @@
     if (session.pending_feedback) { drawFeedback(session.pending_feedback); return; }
     if (session.status !== 'active') { go('summary'); return; }
     // A completed acknowledgement is authoritative even if its response was lost.
-    if (state.ack && !session.pending_feedback) { state.ack = null; state.pending = null; state.acknowledged = true; persist(); }
+    if (state.ack && !session.pending_feedback) { state.ack = null; state.pending = null; state.acknowledged = true; await persist(); }
     var response = await Api.request('/sessions/' + encodeURIComponent(state.sessionId) + '/next');
     if (ticket !== epoch) return;
     if (response.status === 204) { go('summary'); return; }
@@ -90,7 +117,7 @@
     var item = response.data;
     if (!state.item || state.item.presentation_id !== item.presentation_id) {
       state.item = item; state.pending = null; state.ack = null; state.acknowledged = false;
-      timer = { active: 0, interrupted: 0 }; state.timer = timer; tickAt = performance.now(); view = null; persist();
+      timer = { active: 0, interrupted: 0 }; state.timer = timer; tickAt = performance.now(); view = null; await persist();
     }
     // Lost answer response: retry the identical serialized request and identity.
     if (state.pending) { await sendAnswer(); return; }
@@ -99,8 +126,20 @@
   async function sendAnswer() {
     var ticket = epoch;
     if (view) { view.busy = true; drawExercise(); }
-    var pending = state.pending;
-    var result = await Api.post('/answers', pending.body, pending.key);
+    var pending = state.pending, result;
+    try { result = await Api.post('/answers', pending.body, pending.key); }
+    catch (error) {
+      if (error.code !== 'stale_presentation') throw error;
+      // The presentation is already closed: the rejected request is never replayed. Its scored result is adopted, or the request is dropped.
+      var current = await Api.get('/sessions/' + encodeURIComponent(state.sessionId));
+      if (ticket !== epoch) return;
+      var scored = current.presentation_id === pending.body.presentation_id ? current.pending_feedback : null;
+      state.pending = null; state.ack = null; state.acknowledged = false;
+      await persist();
+      if (view) view.busy = false;
+      if (!scored) { if (ticket === epoch) fail(error, exercise); return; }
+      result = scored;
+    }
     // A late commit stays in the saved record; opening the exercise again recovers it.
     if (ticket === epoch) drawFeedback(result);
   }
@@ -121,7 +160,7 @@
         choice_id: kind !== 'dont_know' && view.kind === 'mc' ? view.selected : null,
         submitted_at_ms: Date.now(), elapsed_ms: Math.floor(timer.active), interruption_ms: Math.floor(timer.interrupted)
       } };
-      persist();
+      await persist();
       retryAction = sendAnswer;
       await sendAnswer();
     });
@@ -131,15 +170,19 @@
     var ticket = epoch;
     var button = document.getElementById('continue-btn'); if (button) button.disabled = true;
     tick();
-    if (!state.ack) state.ack = { received_at_ms: Date.now(), elapsed_ms: Math.max(feedback.elapsed_ms, Math.floor(timer.active)), interruption_ms: Math.max(feedback.interruption_ms, Math.floor(timer.interrupted)) };
-    persist();
-    await Api.post('/feedback/' + encodeURIComponent(feedback.answer_id) + '/ack', state.ack);
-    state.acknowledged = true; state.ack = null; state.pending = null; persist();
+    // The acknowledgement is bound to the answer it confirms and is replayed unchanged after a lost response.
+    if (!state.ack || state.ack.answer_id !== feedback.answer_id) state.ack = { answer_id: feedback.answer_id, body: { received_at_ms: Date.now(), elapsed_ms: Math.max(feedback.elapsed_ms, Math.floor(timer.active)), interruption_ms: Math.max(feedback.interruption_ms, Math.floor(timer.interrupted)) } };
+    var ack = state.ack;
+    await persist();
+    await Api.post('/feedback/' + encodeURIComponent(ack.answer_id) + '/ack', ack.body);
+    // A reconcile during the request replaced the record; the acknowledgement is then recovered from the authoritative session.
+    if (ticket !== epoch) return;
+    state.acknowledged = true; state.ack = null; state.pending = null; await persist();
     feedback = null; view = null;
     if (ticket === epoch) await exercise();
   }
   async function start() {
-    var ticket = epoch;
+    var ticket = epoch, rev = state.rev;
     prefs.budget = Number(document.querySelector('input[name="budget"]:checked').value);
     prefs.focus = document.getElementById('focus-input').value;
     // Pending feedback of the saved session must be shown before any new session is created.
@@ -149,7 +192,8 @@
     }
     var parsed = await Api.post('/scope/parse', { text: prefs.focus + ' ' + (prefs.situation || '') });
     session = await Api.post('/sessions', { budget_seconds: prefs.budget * 60, topics: parsed.topics, skills: parsed.skills, format: 'auto' });
-    state = { sessionId: session.id }; timer = { active: 0, interrupted: 0 }; view = null; feedback = null; persist();
+    // The revision seen before the request: a tab that was overtaken must not write the new session pointer.
+    state = { sessionId: session.id, rev: rev }; timer = { active: 0, interrupted: 0 }; view = null; feedback = null; await persist();
     // The new session is saved either way; navigate only if the user is still on the start screen.
     if (ticket === epoch) go('exercise');
   }
@@ -186,6 +230,7 @@
       }
     } catch (error) {
       if (ticket !== epoch) return;
+      if (error.stale) { reconcile(); return; }
       if (error.status === 401) show(V.login(), 'login', 'secret');
       else if (path === 'start') {
         show(V.start(prefs, true), 'offline', 'start-title');
@@ -214,7 +259,7 @@
     var reason = document.getElementById('flag-reason').value.trim(); if (!reason) return;
     var ticket = epoch;
     await Api.post('/bank/' + encodeURIComponent(feedback.item_id) + '/flag', { revision: state.item.revision, reason: reason, void_evidence: false });
-    state.acknowledged = true; state.pending = null; state.ack = null; persist(); feedback = null;
+    state.acknowledged = true; state.pending = null; state.ack = null; await persist(); feedback = null;
     if (ticket === epoch) await exercise();
   }
   main.addEventListener('submit', function (e) {
@@ -269,6 +314,14 @@
   document.addEventListener('click', function (e) {
     if (e.target.closest('.skip-link')) { e.preventDefault(); focus('main'); return; }
     if (busy && e.target.closest('a[href^="#/"]')) e.preventDefault();
+  });
+  // Another tab moved the shared record to a new revision: adopt it and reload the authoritative state.
+  window.addEventListener('storage', function (e) {
+    if (e.key !== null && e.key !== storageKey) return;
+    var incoming = readRecord();
+    if ((incoming.rev || 0) === (state.rev || 0)) return;
+    adopt(incoming);
+    route();
   });
   window.addEventListener('hashchange', route);
   route();

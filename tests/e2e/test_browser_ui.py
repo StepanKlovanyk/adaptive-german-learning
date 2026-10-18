@@ -160,9 +160,11 @@ class BrowserApp:
 def browser_app(tmp_path, request):
     with sync_playwright() as p:
         browser = p.chromium.launch()
-        page = browser.new_page(
+        # An explicit context lets a test open a second page that shares the same storage.
+        context = browser.new_context(
             viewport={"width": request.param[0], "height": request.param[1]}
         )
+        page = context.new_page()
         app = BrowserApp(tmp_path, page)
         yield app
         assert app.errors == []
@@ -431,6 +433,103 @@ def test_browser_held_ack_then_back_does_not_render_next_exercise(browser_app):
     assert len([r for r in b.requests if r[0] == "POST" and r[1].endswith("/ack")]) == 1
     assert len(b.app.store().events()) == 2
     assert b.app.store().verify_replay()["equal"]
+
+
+def _session_id(page):
+    return page.evaluate(
+        "JSON.parse(localStorage.getItem('delearn-local-action-v1')).sessionId"
+    )
+
+
+def _attach_tab(b, page, sid=None):
+    page.route("**/*", b.dispatch)
+    page.on("pageerror", lambda error: b.errors.append(str(error)))
+    if sid:
+        # Seeded before the first load, as BrowserApp.scoped does, so no unload can overwrite the record.
+        page.add_init_script(
+            "if (!sessionStorage.getItem('seed-" + sid + "')) {"
+            "localStorage.setItem('delearn-local-action-v1', JSON.stringify({sessionId: '"
+            + sid
+            + "'}));"
+            "sessionStorage.setItem('seed-" + sid + "', '1'); }"
+        )
+
+
+def _acks(b):
+    return [r for r in b.requests if r[0] == "POST" and r[1].endswith("/ack")]
+
+
+def test_browser_stale_tab_adopts_scored_result_and_acks_once(browser_app):
+    b, page = browser_app, browser_app.page
+    b.login()
+    sid = b.scoped("partizip_ii")
+    expect(page.locator("#answer")).to_be_visible()
+    # The second tab has its own storage on the same backend, so it still shows the presentation the first tab scores.
+    other = page.context.browser.new_context(viewport=page.viewport_size).new_page()
+    _attach_tab(b, other, sid)
+    other.goto("http://localhost/")
+    expect(other.locator("#secret")).to_be_visible()
+    other.locator("#secret").fill(SECRET)
+    other.locator("#login-btn").click()
+    expect(other.locator("#start-title")).to_be_visible()
+    other.goto("http://localhost/#/exercise")
+    expect(other.locator("#answer")).to_be_visible()
+    page.locator("#answer").fill("gemacht")
+    page.keyboard.press("Enter")
+    expect(page.locator("#feedback-title")).to_have_text("Правильно")
+    other.locator("#answer").fill("machte")
+    other.keyboard.press("Enter")
+    # The rejected request is not replayed; the first tab's scored result is adopted instead.
+    expect(other.locator("#feedback-title")).to_have_text("Правильно")
+    assert len(_posts(b, "/answers")) == 2
+    assert sum(1 for p, s, _ in b.responses if p == "/answers" and s == 409) == 1
+    assert len(b.app.store().events()) == 1
+    other.reload()
+    expect(other.locator("#feedback-title")).to_have_text("Правильно")
+    assert len(_posts(b, "/answers")) == 2
+    other.locator("#continue-btn").click()
+    expect(other.locator("#continue-btn")).not_to_be_attached()
+    assert len(_acks(b)) == 1
+    # The first tab acknowledges the same answer again: the server returns the existing acknowledgement.
+    page.locator("#continue-btn").click()
+    expect(page.locator("#continue-btn")).not_to_be_attached()
+    assert len(_acks(b)) == 2
+    assert len(b.app.store().events()) == 2
+    assert b.app.store().verify_replay()["equal"]
+
+
+def test_browser_shared_record_keeps_new_session_after_old_tab_closes(browser_app):
+    b, page = browser_app, browser_app.page
+    b.login()
+    b.scoped("partizip_ii")
+    expect(page.locator("#answer")).to_be_visible()
+    old = _session_id(page)
+    second = page.context.new_page()
+    _attach_tab(b, second)
+    second.goto("http://localhost/#/exercise")
+    expect(second.locator("#answer")).to_be_visible()
+    page.evaluate("location.hash = '#/start'")
+    expect(page.locator("#start-title")).to_be_visible()
+    page.locator("#focus-input").fill("partizip_ii")
+    page.locator("#start-btn").click()
+    expect(page.locator("#answer")).to_be_visible()
+    new = _session_id(page)
+    assert new != old
+    # The old tab keeps its interval running until it closes: record every session id it writes, and sample the pointer.
+    second.evaluate(
+        "window.__ids = []; const o = localStorage.setItem.bind(localStorage);"
+        "localStorage.setItem = function (k, v) {"
+        " if (k === 'delearn-local-action-v1') window.__ids.push(JSON.parse(v).sessionId);"
+        " return o(k, v); };"
+    )
+    for _ in range(25):
+        assert _session_id(page) == new
+        page.wait_for_timeout(100)
+    written = second.evaluate("window.__ids")
+    second.close()
+    page.wait_for_timeout(300)
+    assert _session_id(page) == new
+    assert old not in written
 
 
 def test_browser_empty_loading_offline_and_provider_pending(browser_app):
