@@ -1,0 +1,25 @@
+{
+  "schema_version": "1.0",
+  "input_sha256": "60a76e76c547f386d79cfd12a53e851598b3fddf72947c6dc279115881e5e4d3",
+  "output_sha256": "0fd59d86f2027c1e158940863d7be4a87bf8e619b91559ca3192a38b92e6c124",
+  "previous_diagnosis_policy_sha256": "81c33ace033dc72d0b39075cccd0d46570b8f34139d6ad8c86f56d30059914c9",
+  "diagnosis_policy_sha256": "d5871bf8829266395d01b87d0e0d5d6ab4536a3beb107ed5b2c88923740caad7",
+  "uv_lock_hash": "32018e05f57fb396122e72f64e7627c1d8a3d393e013450067b9da865a587d19",
+  "entries": 54,
+  "stored_formats": {"multiple_choice": 13, "type_form": 41},
+  "multiple_choice_item_ids": [
+    "10c1423c-35d2-404c-b5c6-621196e45a2d",
+    "1ae33fd0-ec8d-416c-9a64-6bafca696f4b",
+    "23949dae-e829-44ad-a9f1-8fe768e1d9ca",
+    "23cc085e-fc8f-4a5e-a9bd-ec34a7776ab6",
+    "607e90bf-26db-4a78-a3ce-465d1f32b73b",
+    "744b99ba-9591-47ae-b880-6520631b4a8f",
+    "7d8f40ed-b4c2-4ba5-b997-973626d3dee9",
+    "875d706c-40d2-4c06-881e-eabf94388f2a",
+    "9d3277a1-89c8-4656-a869-f767ee0aa98d",
+    "a3f43d73-88d7-43fa-b324-5695626163b0",
+    "c6ab4449-77b5-4581-91dc-ed05e4016062",
+    "ed1fb35b-5c24-4889-baf3-a0bee3e1c902",
+    "f34aa8af-d7de-42e3-bb61-8432c33ba252"
+  ]
+}
