@@ -3,11 +3,11 @@
   'use strict';
   var Api = window.Api, V = window.Views, main = document.getElementById('main');
   var storageKey = 'delearn-local-action-v1', recordLock = 'delearn-local-record-v1';
-  var saved;
-  try { saved = JSON.parse(localStorage.getItem(storageKey) || '{}'); } catch (_) { saved = {}; }
-  // Acknowledgements saved before they were bound to an answer cannot be attributed, so they are dropped.
-  if (saved.ack && typeof saved.ack.answer_id !== 'string') saved.ack = null;
-  var state = saved, session = null, view = null, feedback = null;
+  var noticeText = 'Частину локальних даних браузера пошкоджено, її відхилено. Дані на сервері не змінено.';
+  var answerKeys = ['presentation_id', 'exercise_id', 'exercise_revision', 'kind', 'raw_text', 'choice_id', 'submitted_at_ms', 'elapsed_ms', 'interruption_ms'];
+  var ackKeys = ['received_at_ms', 'elapsed_ms', 'interruption_ms'];
+  var recoveryNote = false;
+  var state = readRecord(), session = null, view = null, feedback = null;
   var prefs = { budget: 10, situation: null, focus: '' };
   var screen = '', busy = false, epoch = 0, retryAction = null, reconnect = null;
   var tickAt = performance.now(), wasHidden = document.hidden;
@@ -20,8 +20,61 @@
     }
     wasHidden = document.hidden;
   }
+  function isObject(value) { return value !== null && typeof value === 'object' && !Array.isArray(value); }
+  function isText(value) { return typeof value === 'string' && value.length > 0; }
+  function isCount(value) { return Number.isInteger(value) && value >= 0; }
+  function hasKeys(value, keys) {
+    var own = Object.keys(value);
+    return own.length === keys.length && keys.every(function (key) { return own.includes(key); });
+  }
+  function validAnswer(body) {
+    return isObject(body) && hasKeys(body, answerKeys) && isText(body.presentation_id) && isText(body.exercise_id) &&
+      Number.isInteger(body.exercise_revision) && body.exercise_revision >= 1 &&
+      ['text', 'choice', 'dont_know'].includes(body.kind) &&
+      (body.raw_text === null || (typeof body.raw_text === 'string' && body.raw_text.length <= 256)) &&
+      (body.choice_id === null || isText(body.choice_id)) &&
+      isCount(body.submitted_at_ms) && isCount(body.elapsed_ms) && isCount(body.interruption_ms);
+  }
+  function validPending(pending) { return isObject(pending) && isText(pending.key) && validAnswer(pending.body); }
+  function validAck(ack) {
+    return isObject(ack) && isText(ack.answer_id) && isObject(ack.body) && hasKeys(ack.body, ackKeys) &&
+      isCount(ack.body.received_at_ms) && isCount(ack.body.elapsed_ms) && isCount(ack.body.interruption_ms);
+  }
+  function validItem(item) {
+    return isObject(item) && isText(item.presentation_id) && isText(item.exercise_id) &&
+      Number.isInteger(item.revision) && item.revision >= 1 && typeof item.type === 'string' &&
+      (item.type !== 'multiple_choice' || Array.isArray(item.options));
+  }
+  function validTimer(value) {
+    return isObject(value) && Number.isFinite(value.active) && value.active >= 0 &&
+      Number.isFinite(value.interrupted) && value.interrupted >= 0;
+  }
+  // A damaged part of the shared record is dropped and the valid rest is kept, so a valid pending answer is still retried unchanged.
+  // A damaged session pointer or revision makes the whole record unusable, and the empty state is used instead.
+  function sanitizeRecord(raw) {
+    if (!isObject(raw) || (raw.rev !== undefined && !isCount(raw.rev)) || (raw.sessionId !== undefined && !isText(raw.sessionId))) {
+      return { record: { rev: 0 }, damaged: true };
+    }
+    var record = { rev: raw.rev === undefined ? 0 : raw.rev }, damaged = false;
+    if (raw.sessionId !== undefined) record.sessionId = raw.sessionId;
+    var checks = {
+      item: validItem, pending: validPending, ack: validAck,
+      acknowledged: function (value) { return typeof value === 'boolean'; }, timer: validTimer
+    };
+    Object.keys(checks).forEach(function (key) {
+      var value = raw[key];
+      if (value === undefined) return;
+      if ((key === 'pending' || key === 'ack') && value === null) { record[key] = null; return; }
+      if (checks[key](value)) record[key] = value; else damaged = true;
+    });
+    return { record: record, damaged: damaged };
+  }
   function readRecord() {
-    try { return JSON.parse(localStorage.getItem(storageKey) || '{}'); } catch (_) { return {}; }
+    var raw;
+    try { raw = JSON.parse(localStorage.getItem(storageKey) || '{}'); } catch (_) { raw = null; }
+    var result = sanitizeRecord(raw);
+    if (result.damaged) recoveryNote = true;
+    return result.record;
   }
   function staleRecord() {
     var error = new Error('Запис змінено в іншій вкладці.');
@@ -54,7 +107,15 @@
   document.addEventListener('visibilitychange', function () { tick(); });
   window.addEventListener('pagehide', function () { if (state.item && !state.acknowledged) saveTimer(); });
   function focus(id) { var el = document.getElementById(id); if (el) el.focus(); }
-  function show(html, name, id) { main.innerHTML = html; screen = name; if (id) focus(id); }
+  function show(html, name, id) {
+    main.innerHTML = html; screen = name;
+    // The notice waits for the first screen that is not the loading placeholder, so it is not lost behind it.
+    if (recoveryNote && name !== 'loading') {
+      main.insertAdjacentHTML('afterbegin', '<p class="pending-note" role="status">' + noticeText + '</p>');
+      recoveryNote = false;
+    }
+    if (id) focus(id);
+  }
   function nav(section) {
     document.querySelectorAll('[data-nav]').forEach(function (a) {
       if (a.dataset.nav === section) a.setAttribute('aria-current', 'page');
@@ -115,7 +176,11 @@
       return;
     }
     var item = response.data;
-    if (!state.item || state.item.presentation_id !== item.presentation_id) {
+    var known = state.item ? state.item.presentation_id : (state.pending ? state.pending.body.presentation_id : null);
+    if (known === item.presentation_id) {
+      // The item part was discarded as damaged, but a valid pending answer belongs to this presentation: it is kept and retried unchanged.
+      if (!state.item) { state.item = item; view = null; await persist(); }
+    } else {
       state.item = item; state.pending = null; state.ack = null; state.acknowledged = false;
       timer = { active: 0, interrupted: 0 }; state.timer = timer; tickAt = performance.now(); view = null; await persist();
     }

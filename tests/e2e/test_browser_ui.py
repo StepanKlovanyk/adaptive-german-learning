@@ -120,16 +120,16 @@ class BrowserApp:
         self.page.locator("#login-btn").click()
         expect(self.page.locator("#start-title")).to_be_visible()
 
-    def scoped(self, skill, format="type_form", budget=600):
+    def scoped(self, skill, format="type_form", budget=600, extra=None):
         client = TestClient(
             create_app(self.app, SECRET), headers={"Authorization": "Bearer " + SECRET}
         )
         sid = session(client, skill, format, budget)
+        # extra adds saved-state fields (used to damage them on purpose); sessionId is always the real session.
+        record = json.dumps(dict(extra or {}, sessionId=sid))
         self.page.add_init_script(
             "if (!sessionStorage.getItem('seed-" + sid + "')) {"
-            "localStorage.setItem('delearn-local-action-v1', JSON.stringify({sessionId: '"
-            + sid
-            + "'}));"
+            "localStorage.setItem('delearn-local-action-v1', JSON.stringify(" + record + "));"
             "sessionStorage.setItem('seed-" + sid + "', '1'); }"
         )
         self.page.goto("http://localhost/?session=" + sid + "#/exercise")
@@ -530,6 +530,83 @@ def test_browser_shared_record_keeps_new_session_after_old_tab_closes(browser_ap
     page.wait_for_timeout(300)
     assert _session_id(page) == new
     assert old not in written
+
+
+SAVED_STATE_DAMAGE = [
+    "{",
+    "null",
+    "[]",
+    "1",
+    '"x"',
+    "true",
+    '{"sessionId": 42}',
+    '{"rev": -1}',
+    '{"acknowledged": "yes"}',
+    '{"timer": "bad"}',
+    '{"timer": {"active": -1, "interrupted": 0}}',
+    '{"pending": {"key": 3}}',
+    '{"ack": {"answer_id": 7}}',
+    '{"item": "bad"}',
+]
+RECOVERY_NOTICE = "Частину локальних даних браузера пошкоджено"
+
+
+@pytest.mark.parametrize("raw", SAVED_STATE_DAMAGE)
+def test_browser_damaged_saved_state_is_discarded_with_notice(browser_app, raw):
+    b, page = browser_app, browser_app.page
+    page.add_init_script(
+        "if (!sessionStorage.getItem('damaged')) {"
+        "sessionStorage.setItem('damaged', '1');"
+        "localStorage.setItem('delearn-local-action-v1', " + json.dumps(raw) + "); }"
+    )
+    page.goto("http://localhost/")
+    expect(page.locator("#secret")).to_be_visible()
+    expect(page.get_by_text(RECOVERY_NOTICE)).to_be_visible()
+    b.login()
+    expect(page.get_by_text(RECOVERY_NOTICE)).to_have_count(0)
+
+
+def test_browser_valid_session_recovers_from_damaged_item_and_timer(browser_app):
+    b, page = browser_app, browser_app.page
+    b.login()
+    b.scoped("partizip_ii", extra={"item": "bad", "timer": "bad"})
+    expect(page.locator("#answer")).to_be_visible()
+    expect(page.get_by_text(RECOVERY_NOTICE)).to_be_visible()
+    page.locator("#answer").fill("gemacht")
+    page.keyboard.press("Enter")
+    expect(page.locator("#feedback-title")).to_have_text("Правильно")
+    assert len(b.app.store().events()) == 1
+    assert b.app.store().verify_replay()["equal"]
+
+
+def test_browser_valid_pending_answer_survives_damaged_timer_and_restart(browser_app):
+    b, page = browser_app, browser_app.page
+    b.login()
+    b.scoped("partizip_ii")
+    expect(page.locator("#answer")).to_be_visible()
+    page.locator("#answer").fill("gemacht")
+    b.drop = lambda path: path == "/answers"
+    page.keyboard.press("Enter")
+    expect(page.locator("#error-title")).to_be_visible()
+    original = [r for r in b.requests if r[1] == "/answers"][-1]
+    saved = "JSON.parse(localStorage.getItem('delearn-local-action-v1')).pending"
+    pending = page.evaluate(saved)
+    assert len(b.app.store().events()) == 1
+    # One-shot: the saved timer is damaged before the app runs after the reload.
+    page.add_init_script(
+        "if (!sessionStorage.getItem('damage-timer')) {"
+        "sessionStorage.setItem('damage-timer', '1');"
+        "var record = JSON.parse(localStorage.getItem('delearn-local-action-v1'));"
+        "record.timer = 'bad';"
+        "localStorage.setItem('delearn-local-action-v1', JSON.stringify(record)); }"
+    )
+    b.restart()
+    page.reload()
+    expect(page.locator("#feedback-title")).to_have_text("Правильно")
+    assert page.evaluate(saved) == pending
+    assert [r for r in b.requests if r[1] == "/answers"][-1] == original
+    assert len(b.app.store().events()) == 1
+    assert b.app.store().verify_replay()["equal"]
 
 
 def test_browser_empty_loading_offline_and_provider_pending(browser_app):
