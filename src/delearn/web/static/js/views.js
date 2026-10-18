@@ -237,7 +237,7 @@ window.Views = (function () {
 
   function error(message) {
     return '<section class="screen state-panel state-panel--error" aria-labelledby="error-title" role="alert">' +
-      '<h1 id="error-title" tabindex="-1">Не вдалося завантажити завдання</h1>' +
+      '<h1 id="error-title" tabindex="-1">Не вдалося виконати запит</h1>' +
       '<p>' + esc(message || 'Сервер не відповів. Збережені відповіді не втрачено, а повторна спроба надішле той самий запит.') + '</p>' +
       '<div class="actions">' +
         '<button type="button" class="btn btn--primary" id="retry-btn">Спробувати ще раз</button>' +
@@ -249,7 +249,7 @@ window.Views = (function () {
   function loading() {
     return '<section class="screen" aria-labelledby="loading-title">' +
       '<h1 class="visually-hidden" id="loading-title" tabindex="-1">Завантаження</h1>' +
-      '<p class="status-line" role="status">' + SPIN + ' Завантажуємо наступне завдання…</p>' +
+      '<p class="status-line" role="status">' + SPIN + ' Завантажуємо дані…</p>' +
     '</section>';
   }
 

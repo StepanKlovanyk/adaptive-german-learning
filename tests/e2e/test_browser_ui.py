@@ -807,3 +807,66 @@ def test_browser_route_headings_keep_visible_keyboard_focus(browser_app):
     page.keyboard.press("Enter")
     assert_visible_focus("#summary-title")
     b.snap("focus-summary")
+
+
+def test_browser_failed_progress_names_the_request_and_retries(browser_app):
+    b, page = browser_app, browser_app.page
+    b.login()
+    b.drop = lambda path: path == "/progress"
+    page.get_by_role("link", name="Прогрес", exact=True).click()
+    expect(page.locator("#error-title")).to_have_text("Не вдалося виконати запит")
+    b.snap("progress-error")
+    page.locator("#retry-btn").click()
+    expect(page.locator("#progress-title")).to_have_text("Ще немає даних")
+
+
+def test_browser_failed_next_exercise_names_the_request_and_retries(browser_app):
+    b, page = browser_app, browser_app.page
+    b.login()
+    b.drop = lambda path: path.endswith("/next")
+    b.scoped("partizip_ii")
+    expect(page.locator("#error-title")).to_have_text("Не вдалося виконати запит")
+    page.locator("#retry-btn").click()
+    expect(page.locator("#answer")).to_be_visible()
+
+
+def test_browser_failed_answer_names_the_request(browser_app):
+    b, page = browser_app, browser_app.page
+    b.login()
+    b.scoped("partizip_ii")
+    expect(page.locator("#answer")).to_be_visible()
+    page.locator("#answer").fill("gemacht")
+    b.drop = lambda path: path == "/answers"
+    page.keyboard.press("Enter")
+    expect(page.locator("#error-title")).to_have_text("Не вдалося виконати запит")
+    # The server stored the answer before the response was dropped.
+    assert len(b.app.store().events()) == 1
+
+
+def test_browser_failed_ack_names_the_request_and_retries(browser_app):
+    b, page = browser_app, browser_app.page
+    b.login()
+    b.scoped("partizip_ii")
+    expect(page.locator("#answer")).to_be_visible()
+    page.locator("#answer").fill("gemacht")
+    page.keyboard.press("Enter")
+    expect(page.locator("#feedback-title")).to_have_text("Правильно")
+    b.drop = lambda path: path.endswith("/ack")
+    page.locator("#continue-btn").click()
+    expect(page.locator("#error-title")).to_have_text("Не вдалося виконати запит")
+    assert len(b.app.store().events()) == 2
+    page.locator("#retry-btn").click()
+    expect(page.locator("#error-title")).to_have_count(0)
+    assert len(b.app.store().events()) == 2
+
+
+def test_browser_progress_loader_does_not_mention_the_next_task(browser_app):
+    b, page = browser_app, browser_app.page
+    b.login()
+    b.hold = lambda path: path == "/progress"
+    page.get_by_role("link", name="Прогрес", exact=True).click()
+    loader = page.locator(".status-line")
+    expect(loader).to_contain_text("Завантажуємо дані…")
+    assert "наступне" not in loader.inner_text()
+    b.release()
+    expect(page.locator("#progress-title")).to_have_text("Ще немає даних")
