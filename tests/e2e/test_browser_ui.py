@@ -771,3 +771,39 @@ def test_browser_optional_explanation_does_not_block_navigation_or_continue(
     assert page.locator("#feedback-title").count() == 0
     assert sum(1 for r in b.requests if r[1].endswith("/ack")) == 1
     assert len(b.app.store().events()) == 2
+
+
+def test_browser_route_headings_keep_visible_keyboard_focus(browser_app):
+    b, page = browser_app, browser_app.page
+
+    def assert_visible_focus(selector):
+        expect(page.locator(selector)).to_be_focused()
+        ring = page.eval_on_selector(
+            selector,
+            "el => { const s = getComputedStyle(el); "
+            "return [el.matches(':focus-visible'), s.outlineStyle, s.outlineWidth]; }",
+        )
+        assert ring == [True, "solid", "3px"], (selector, ring)
+
+    b.login()
+    b.scoped("partizip_ii")
+    expect(page.locator("#answer")).to_be_focused()
+    page.locator(".skip-link").focus()
+    page.keyboard.press("Enter")
+    assert_visible_focus("#main")
+    page.get_by_role("link", name="Прогрес", exact=True).focus()
+    page.keyboard.press("Enter")
+    assert_visible_focus("#progress-title")
+    b.snap("focus-progress")
+    page.get_by_role("link", name="Сесія", exact=True).focus()
+    page.keyboard.press("Enter")
+    expect(page.locator("#start-title")).to_be_visible()
+    b.drop = lambda path: path == "/progress"
+    page.get_by_role("link", name="Прогрес", exact=True).focus()
+    page.keyboard.press("Enter")
+    assert_visible_focus("#error-title")
+    b.snap("focus-error")
+    page.locator("#end-btn").focus()
+    page.keyboard.press("Enter")
+    assert_visible_focus("#summary-title")
+    b.snap("focus-summary")
