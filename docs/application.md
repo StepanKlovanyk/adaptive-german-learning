@@ -90,8 +90,14 @@ interface](browser.md) for recovery, keyboard controls and browser verification.
 Every JSON input rejects extra fields. Invalid input is 422; missing records 404;
 idempotency/lifecycle conflicts 409; missing auth 401; cross-origin requests 403.
 Protocol errors have `code` and a Ukrainian `message`; internal exception text and
-submitted input are not echoed. Requests with a declared length over 16 KiB are
-rejected. Application time is nonnegative integer UTC milliseconds.
+submitted input are not echoed. All request bodies are limited to **16,384 received
+bytes**, including chunked/streamed bodies, public and GET endpoints, and routes
+that do not consume a body. A bounded ASGI read/replay guard returns 413 with the
+same `code`/`message` shape before any handler or persistent side effect. Declared
+lengths over the limit (or malformed lengths) are rejected without reading the
+body; a smaller declared length never waives the received-byte check. The limit
+counts encoded bytes, not Unicode code points. Application time is nonnegative
+integer UTC milliseconds.
 
 | Endpoint | Input | Successful response |
 | --- | --- | --- |
