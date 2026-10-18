@@ -48,11 +48,12 @@
     try { await fn(); } catch (error) { fail(error, fn); }
     finally { busy = false; }
   }
+  function newView(item) {
+    return { itemId: item.presentation_id, kind: item.type === 'multiple_choice' ? 'mc' : 'typed', selected: null, value: '', busy: false, fieldError: false };
+  }
   function drawExercise() {
     var item = state.item;
-    if (!view || view.itemId !== item.presentation_id) {
-      view = { itemId: item.presentation_id, kind: item.type === 'multiple_choice' ? 'mc' : 'typed', selected: null, value: '', busy: false, fieldError: false };
-    }
+    if (!view || view.itemId !== item.presentation_id) view = newView(item);
     var pos = { index: session.items_done, minutesLeft: Math.ceil(session.remaining_seconds / 60), budget: session.budget_seconds, used: Math.max(0, session.budget_seconds - session.remaining_seconds) };
     show(view.kind === 'mc' ? V.exerciseMc(item, view, pos) : V.exerciseTyped(item, view, pos), 'exercise');
     if (view.busy) focus('pending');
@@ -94,18 +95,70 @@
     if (state.pending) { await sendAnswer(); return; }
     drawExercise();
   }
+  // The server limits raw_text in code points; the field's maxlength counts UTF-16 units. Both must hold.
+  function overLimit(text) {
+    return Array.from(text).length > V.answerMax || text.length > V.answerMax;
+  }
+  function fieldCode(text) {
+    return !text.trim() ? 'blank' : overLimit(text) ? 'tooLong' : null;
+  }
+  // Updates the typed field's error state in place, so the caret and focus survive each keystroke.
+  function renderFieldError(input) {
+    var note = document.getElementById("answer-error");
+    if (!view.fieldError) {
+      input.removeAttribute('aria-invalid');
+      input.setAttribute('aria-describedby', 'chars-hint');
+      if (note) note.remove();
+      return;
+    }
+    input.setAttribute('aria-invalid', 'true');
+    input.setAttribute('aria-describedby', 'chars-hint answer-error');
+    var message = V.fieldMessage(view.fieldError);
+    if (note) { note.textContent = message; return; }
+    note = document.createElement("p");
+    note.className = "field-error"; note.id = "answer-error"; note.setAttribute("role", "alert");
+    note.textContent = message;
+    document.getElementById("chars-hint").after(note);
+  }
+  function insertChar(char) {
+    var input = document.getElementById('answer'), at = input.selectionStart, end = input.selectionEnd;
+    var next = input.value.slice(0, at) + char + input.value.slice(end);
+    if (overLimit(next)) {
+      view.fieldError = 'tooLong'; renderFieldError(input); input.focus(); return;
+    }
+    input.value = next; input.setSelectionRange(at + 1, at + 1); view.value = next;
+    if (view.fieldError) { view.fieldError = fieldCode(next); renderFieldError(input); }
+    input.focus();
+  }
+  // A definitive rejection (422) stores nothing. If this presentation is still open with no saved feedback,
+  // drop the rejected identity and restore the raw text as an editable draft. A new key comes with the next submit.
+  async function restoreRejected(pending) {
+    if (pending.body.kind !== 'text') return false;
+    var status = await Api.get('/sessions/' + encodeURIComponent(state.sessionId));
+    if (status.pending_feedback || status.presentation_id !== pending.body.presentation_id) return false;
+    state.pending = null; persist(); retryAction = null;
+    if (!view || view.itemId !== pending.body.presentation_id) view = newView(state.item);
+    view.busy = false; view.value = pending.body.raw_text; view.fieldError = 'rejected';
+    drawExercise();
+    return true;
+  }
   async function sendAnswer() {
     if (view) { view.busy = true; drawExercise(); }
-    var pending = state.pending;
-    var result = await Api.post('/answers', pending.body, pending.key);
+    var pending = state.pending, result;
+    try { result = await Api.post('/answers', pending.body, pending.key); }
+    catch (error) {
+      if (error.status === 422 && await restoreRejected(pending)) return;
+      throw error;
+    }
     drawFeedback(result);
   }
   async function submit(kind) {
     if (busy || screen !== 'exercise' || !view || view.busy) return;
     if (kind !== 'dont_know' && view.kind === 'mc' && view.selected === null) return;
-    if (kind !== 'dont_know' && view.kind === 'typed' && !view.value.trim()) {
-      view.fieldError = true; drawExercise(); return;
+    if (kind !== 'dont_know' && view.kind === 'typed' && fieldCode(view.value)) {
+      view.fieldError = fieldCode(view.value); drawExercise(); return;
     }
+    view.fieldError = false;
     await action(async function () {
       if (state.pending) { await sendAnswer(); return; }
       tick();
@@ -212,16 +265,16 @@
       catch (error) { show(V.login(error.message), 'login', 'secret'); }
     });
   });
-  main.addEventListener('input', function (e) { if (e.target.id === 'answer' && view) view.value = e.target.value; });
+  main.addEventListener('input', function (e) {
+    if (e.target.id !== 'answer' || !view) return;
+    view.value = e.target.value;
+    if (view.fieldError) { view.fieldError = fieldCode(view.value); renderFieldError(e.target); }
+  });
   main.addEventListener('click', function (e) {
     var t = e.target, option = t.closest('.option');
     if (option) { select(option.dataset.option); return; }
     var ch = t.closest('.char');
-    if (ch && view && !busy) {
-      var input = document.getElementById('answer'), at = input.selectionStart;
-      input.value = input.value.slice(0, at) + ch.dataset.char + input.value.slice(input.selectionEnd);
-      input.setSelectionRange(at + 1, at + 1); view.value = input.value; input.focus(); return;
-    }
+    if (ch && view && !busy) { insertChar(ch.dataset.char); return; }
     var chip = t.closest('.chip');
     if (chip) {
       prefs.situation = chip.getAttribute('aria-pressed') === 'true' ? null : chip.dataset.situation;

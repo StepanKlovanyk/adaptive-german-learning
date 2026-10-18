@@ -23,6 +23,14 @@ window.Views = (function () {
   };
   var SPIN = '<span class="spinner" aria-hidden="true"></span>';
 
+  // Shared with the server's raw_text limit (counted in code points) and the field's maxlength.
+  var ANSWER_MAX = 256;
+  var FIELD_MESSAGE = {
+    blank: 'Спершу введіть форму слова.',
+    tooLong: 'Відповідь задовга: можна ввести не більше ' + ANSWER_MAX + ' символів.',
+    rejected: 'Сервер не прийняв цю відповідь. Перевірте текст і надішліть ще раз.'
+  };
+
   function start(prefs, offline) {
     var budgets = M.start.budgets.map(function (b) {
       return '<label class="choice"><input type="radio" name="budget" value="' + b.min + '"' + (prefs.budget === b.min ? ' checked' : '') + '>' +
@@ -109,7 +117,7 @@ window.Views = (function () {
       '<form id="typed-form" class="typed" novalidate>' +
         '<label class="label" for="answer">Форма слова</label>' +
         '<input class="input input--german" id="answer" name="answer" type="text" lang="de" autocomplete="off" autocapitalize="none" spellcheck="false"' +
-          ' maxlength="256" value="' + esc(view.value) + '" aria-describedby="chars-hint' + (view.fieldError ? ' answer-error' : '') + '"' +
+          ' maxlength="' + ANSWER_MAX + '" value="' + esc(view.value) + '" aria-describedby="chars-hint' + (view.fieldError ? ' answer-error' : '') + '"' +
           (view.fieldError ? ' aria-invalid="true"' : '') + (busy ? ' readonly' : '') + '>' +
         '<div class="chars" role="group" aria-label="Символи німецької мови">' +
           ['ä', 'ö', 'ü', 'ß'].map(function (c) {
@@ -117,7 +125,7 @@ window.Views = (function () {
           }).join('') +
         '</div>' +
         '<p class="hint" id="chars-hint">Літери ä, ö, ü, ß можна вставити кнопками вище.</p>' +
-        (view.fieldError ? '<p class="field-error" id="answer-error" role="alert">Спершу введіть форму слова.</p>' : '') +
+        (view.fieldError ? '<p class="field-error" id="answer-error" role="alert">' + FIELD_MESSAGE[view.fieldError] + '</p>' : '') +
         footer(view, 'typed') +
       '</form>';
     return shell(item, view, pos, body);
@@ -245,6 +253,8 @@ window.Views = (function () {
   }
 
   return {
+    answerMax: ANSWER_MAX,
+    fieldMessage: function (code) { return FIELD_MESSAGE[code]; },
     login: login,
     pending: pending,
     esc: esc,

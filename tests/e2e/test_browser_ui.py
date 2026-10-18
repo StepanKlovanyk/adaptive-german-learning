@@ -566,3 +566,132 @@ def test_browser_explanation_authored_record_then_protocol_replay(
             db.execute("SELECT record_json FROM generation_calls").fetchone()[0]
         )
     assert record["billing_kind"] == "replay" and record["accrued_usd"] == "0"
+
+
+def test_browser_typed_answer_limit_blocks_insertion_without_post(browser_app):
+    b, page = browser_app, browser_app.page
+    b.login()
+    b.scoped("partizip_ii")
+    field = page.locator("#answer")
+    expect(field).to_be_visible()
+    field.fill("x" * 255)
+    page.locator('.char[data-char="ä"]').click()
+    expect(field).to_have_value("x" * 255 + "ä")
+    expect(page.locator("#answer-error")).to_have_count(0)
+    field.fill("x" * 256)
+    page.locator('.char[data-char="ä"]').click()
+    expect(field).to_have_value("x" * 256)
+    expect(page.locator("#answer-error")).to_contain_text("не більше 256")
+    expect(field).to_be_focused()
+    b.snap("field-limit")
+    # Replacing a selected character keeps the answer at the limit.
+    field.evaluate("el => el.setSelectionRange(0, 1)")
+    page.locator('.char[data-char="ä"]').click()
+    expect(field).to_have_value("ä" + "x" * 255)
+    expect(page.locator("#answer-error")).to_have_count(0)
+    # A programmatic value bypasses maxlength; the submit guard still stops the request.
+    field.evaluate(
+        "el => { el.value = 'x'.repeat(257); el.dispatchEvent(new Event('input', { bubbles: true })); }"
+    )
+    page.keyboard.press("Enter")
+    expect(page.locator("#answer-error")).to_contain_text("не більше 256")
+    assert [r for r in b.requests if r[1] == "/answers"] == []
+    assert len(b.app.store().events()) == 0
+
+
+def test_browser_blank_answer_error_clears_on_typing(browser_app):
+    b, page = browser_app, browser_app.page
+    b.login()
+    b.scoped("partizip_ii")
+    field = page.locator("#answer")
+    expect(field).to_be_visible()
+    page.keyboard.press("Enter")
+    expect(field).to_have_attribute("aria-invalid", "true")
+    expect(page.locator("#answer-error")).to_be_visible()
+    b.snap("field-blank")
+    assert [r for r in b.requests if r[1] == "/answers"] == []
+    # Same node before and after each edit: no redraw while typing.
+    field.evaluate("el => { el.dataset.probe = 'kept'; }")
+    page.keyboard.type("g")
+    expect(page.locator("#answer-error")).to_have_count(0)
+    expect(page.locator("#answer[aria-invalid]")).to_have_count(0)
+    assert field.evaluate("el => [el.dataset.probe, el.selectionStart, el.value]") == [
+        "kept",
+        1,
+        "g",
+    ]
+
+
+def test_browser_blank_answer_error_clears_on_character_button(browser_app):
+    b, page = browser_app, browser_app.page
+    b.login()
+    b.scoped("partizip_ii")
+    field = page.locator("#answer")
+    expect(field).to_be_visible()
+    page.keyboard.press("Enter")
+    expect(page.locator("#answer-error")).to_be_visible()
+    field.evaluate("el => { el.dataset.probe = 'kept'; }")
+    page.locator('.char[data-char="ä"]').click()
+    expect(field).to_have_value("ä")
+    expect(page.locator("#answer-error")).to_have_count(0)
+    expect(page.locator("#answer[aria-invalid]")).to_have_count(0)
+    assert field.evaluate("el => el.dataset.probe") == "kept"
+
+
+def test_browser_spaced_correct_answer_is_sent_unchanged(browser_app):
+    b, page = browser_app, browser_app.page
+    b.login()
+    b.scoped("partizip_ii")
+    field = page.locator("#answer")
+    expect(field).to_be_visible()
+    field.fill("   ")
+    page.keyboard.press("Enter")
+    expect(page.locator("#answer-error")).to_be_visible()
+    field.fill("  gemacht  ")
+    expect(page.locator("#answer-error")).to_have_count(0)
+    expect(page.locator("#answer[aria-invalid]")).to_have_count(0)
+    page.keyboard.press("Enter")
+    expect(page.locator("#feedback-title")).to_be_visible()
+    posted = [json.loads(r[2]) for r in b.requests if r[1] == "/answers"]
+    assert [body["raw_text"] for body in posted] == ["  gemacht  "]
+    assert len(b.app.store().events()) == 1
+
+
+def test_browser_rejected_saved_answer_is_restored_as_draft(browser_app):
+    b, page = browser_app, browser_app.page
+    b.login()
+    b.scoped("partizip_ii")
+    expect(page.locator("#answer")).to_be_visible()
+    raw = "x" * 256 + "ä"
+    # Seeded by an init script: the old page's pagehide persist would overwrite a plain localStorage write.
+    page.add_init_script(
+        "if (!sessionStorage.getItem('rejected-seed')) {"
+        "const key = 'delearn-local-action-v1', saved = JSON.parse(localStorage.getItem(key) || 'null');"
+        "if (saved && saved.item) {"
+        "const it = saved.item;"
+        "saved.pending = { key: crypto.randomUUID(), body: { presentation_id: it.presentation_id,"
+        " exercise_id: it.exercise_id, exercise_revision: it.revision, kind: 'text', raw_text: "
+        + json.dumps(raw)
+        + ", choice_id: null, submitted_at_ms: Date.now(), elapsed_ms: 0, interruption_ms: 0 } };"
+        "localStorage.setItem(key, JSON.stringify(saved));"
+        "sessionStorage.setItem('rejected-seed', '1'); } }"
+    )
+    page.reload()
+    expect(page.locator("#answer-error")).to_contain_text("Сервер не прийняв цю відповідь")
+    expect(page.locator("#answer")).to_have_value(raw)
+    expect(page.locator("#retry-btn")).to_have_count(0)
+    b.snap("field-rejected-restored")
+    assert [status for path, status, _ in b.responses if path == "/answers"] == [422]
+    assert len(b.app.store().events()) == 0
+    assert (
+        page.evaluate("JSON.parse(localStorage.getItem('delearn-local-action-v1')).pending")
+        is None
+    )
+    page.locator("#answer").fill("gemacht")
+    page.keyboard.press("Enter")
+    expect(page.locator("#feedback-title")).to_have_text("Правильно")
+    assert json.loads([r for r in b.requests if r[1] == "/answers"][-1][2])["raw_text"] == "gemacht"
+    assert len(b.app.store().events()) == 1
+    page.locator("#continue-btn").click()
+    expect(page.locator("#continue-btn")).not_to_be_attached()
+    assert len(b.app.store().events()) == 2
