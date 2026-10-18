@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 from pathlib import Path
 
 from fastapi import FastAPI, Header, Request
@@ -56,7 +57,13 @@ def create_app(application: Application, secret: str, *, allowed_origins=()):
             return JSONResponse(
                 {"code": "unauthorized", "message": "Потрібна авторизація."}, 401
             )
-        if path != "/health":
+        # Fetching the next exercise reserves a presentation and updates the session.
+        stateful_get = request.method == "GET" and re.fullmatch(
+            r"/sessions/[^/]+/next/?", path
+        )
+        if path != "/health" and (
+            request.method not in {"GET", "HEAD", "OPTIONS"} or stateful_get
+        ):
             origin = request.headers.get("origin")
             same_origin = str(request.base_url).rstrip("/")
             if (

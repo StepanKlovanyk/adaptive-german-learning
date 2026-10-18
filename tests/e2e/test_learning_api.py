@@ -194,6 +194,72 @@ def test_concurrent_duplicates_conflicts_and_no_key_in_feedback_pending(tmp_path
     )
 
 
+@pytest.mark.parametrize("method", ["GET", "HEAD", "OPTIONS"])
+@pytest.mark.parametrize("path", ["/", "/static/index.html", "/progress"])
+@pytest.mark.parametrize(
+    "headers",
+    [{"Origin": "https://evil.invalid"}, {"Sec-Fetch-Site": "cross-site"}],
+)
+def test_safe_requests_bypass_origin_guard(tmp_path, method, path, headers):
+    _, client, _, _ = setup(tmp_path / "app.sqlite")
+    response = client.request(method, path, headers=headers)
+    expected = 200 if method == "GET" or (
+        method == "HEAD" and path.startswith("/static/")
+    ) else 405
+    assert response.status_code == expected, response.text
+    if method == "GET" and path == "/":
+        assert response.headers["content-type"].startswith("text/html")
+    assert client.request(
+        method, "/progress", headers={**headers, "Authorization": ""}
+    ).status_code == 401
+
+
+@pytest.mark.parametrize("method", ["POST", "PUT", "PATCH", "DELETE"])
+@pytest.mark.parametrize(
+    "headers",
+    [
+        {"Origin": "https://evil.invalid"},
+        {"Sec-Fetch-Site": "cross-site"},
+        {"Origin": "http://testserver", "Sec-Fetch-Site": "cross-site"},
+    ],
+)
+def test_unsafe_cross_site_requests_remain_blocked(tmp_path, method, headers):
+    _, client, _, _ = setup(tmp_path / "app.sqlite")
+    response = client.request(
+        method, "/scope/parse", json={"text": "Jobcenter"}, headers=headers
+    )
+    assert response.status_code == 403
+    assert response.json()["code"] == "cross_origin"
+
+
+def test_same_origin_post_is_allowed(tmp_path):
+    _, client, _, _ = setup(tmp_path / "app.sqlite")
+    response = client.post(
+        "/scope/parse",
+        json={"text": "Jobcenter"},
+        headers={"Origin": "http://testserver", "Sec-Fetch-Site": "same-origin"},
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["topics"] == ["work"]
+
+
+@pytest.mark.parametrize(
+    "headers",
+    [{"Origin": "https://evil.invalid"}, {"Sec-Fetch-Site": "cross-site"}],
+)
+@pytest.mark.parametrize("suffix", ["", "/"])
+def test_stateful_next_get_keeps_origin_guard(tmp_path, headers, suffix):
+    app, client, _, _ = setup(tmp_path / "app.sqlite")
+    sid = session(client, "partizip_ii")
+    response = client.get(f"/sessions/{sid}/next{suffix}", headers=headers)
+    assert response.status_code == 403
+    assert response.json()["code"] == "cross_origin"
+    assert app.session_status(sid)["presentation_id"] is None
+    assert client.get(
+        f"/sessions/{sid}/next", headers={"Origin": "http://testserver"}
+    ).status_code == 200
+
+
 def test_auth_origin_input_revision_empty_bank_and_expiry(tmp_path):
     app, client, clock, _ = setup(tmp_path / "app.sqlite")
     assert client.get("/health", headers={"Authorization": ""}).status_code == 200

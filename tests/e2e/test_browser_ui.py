@@ -358,7 +358,7 @@ def test_static_auth_and_browser_security(tmp_path):
     assert client.get("/progress").status_code == 200
     assert (
         client.get("/progress", headers={"sec-fetch-site": "cross-site"}).status_code
-        == 403
+        == 200
     )
     assert "frame-ancestors 'none'" in response.headers["content-security-policy"]
     assert client.get("/static/../api/http.py").status_code != 200
