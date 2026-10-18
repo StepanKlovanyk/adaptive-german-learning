@@ -17,6 +17,13 @@ def add_parsers(sub):
     from delearn.app_setup.bank import add_bank_parser
 
     add_bank_parser(app)
+    recertify = app.add_parser(
+        "recertify-bank", help="Recompute saved distractor certificates without inference"
+    )
+    recertify.add_argument("--from-file", type=Path, required=True)
+    recertify.add_argument("--expected-sha256", required=True)
+    recertify.add_argument("--output", type=Path, required=True)
+    recertify.add_argument("--manifest", type=Path, required=True)
     model = app.add_parser(
         "setup-model",
         help="Install frozen history model and validation temperature map",
@@ -63,6 +70,10 @@ def execute(args):
         from delearn.app_setup.bank import build_from_args
 
         build_from_args(args)
+    elif args.operation == "recertify-bank":
+        from delearn.app_setup.bank_recertify import from_args
+
+        from_args(args)
     elif args.operation == "setup-model":
         from delearn.app_setup.model import setup_model
 

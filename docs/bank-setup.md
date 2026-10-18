@@ -69,6 +69,70 @@ policy requires a fresh bank build; an old ready item is not silently re-certifi
 
 Multiple-choice availability is derived only from current certificates validated with the exported material. A certified multiple-choice template is also available for typing in the app; a typing-only template does not become multiple choice. The report separates stored template counts from available formats and lists skills without currently certified multiple choice.
 
+## Offline recertification of an existing bank
+
+A diagnosis-policy change invalidates old distractor certificates even when the
+same foils still pass. Commit `8dfde3a997b4cb230936f6cbff3e86ada5f5c527`
+changed `paradigm_sets_v1` to `paradigm_sets_v2`: exact dictionary lookup remains
+first; scoped case-insensitive retrieval is analysis-only and must abstain, never
+silently license a differently cased answer. Its policy hash changed from
+`81c33ace…914c9` to `d5871bf8…caad7`. This conservative policy is intentional.
+Import and runtime certificate verification still reject stale proofs.
+
+For **certificate-only** migration, use the authenticated original bundle, not a
+partially imported database. This command does not run inference, an analyzer or
+LanguageTool, and must not be used to claim renewed contextual qualification after
+changes to those checks. It preserves sentences, answers, choices, dictionary
+cells, licenses, enumeration and rules. It calls the current `certify` checks for
+every original foil and then validates the complete output with `Material.validate_for`.
+If any original foil fails, the entire item becomes typing-only; the manifest
+lists each failure. No substitute foil or completeness assertion is invented.
+
+Changed entries receive the next immutable revision. The four previous cascade
+records are explicitly labelled `certificate_only_rebind_v1`, with original
+bindings retained in the manifest. This is carry-forward of evidence for unchanged
+linguistic content, **not four fresh external checks**. The original artifact is
+never overwritten; existing historical presentations/evidence retain their old
+revisions. Import the new bundle into a **fresh application database** and point
+`APP_DB` there. Existing storage deliberately rejects replacing an active revision;
+this command does not migrate learner evidence, clear a database, or relax that
+guard. Retain the old database read-only for historical replay.
+
+`configs/app-bank.lock.json` authenticates the retained 54-entry bank's original
+and repaired bytes without distributing private content. Set `APP_BANK_SOURCE`
+to the retained original bundle and run from the repository root (outputs must
+not already exist):
+
+```powershell
+$env:APP_LLM_MODE = 'off'
+uv run dlab app recertify-bank --from-file $env:APP_BANK_SOURCE --expected-sha256 60a76e76c547f386d79cfd12a53e851598b3fddf72947c6dc279115881e5e4d3 --output data/processed/app-bank.json --manifest data/processed/app-bank-recertification.json
+uv run python -c "import json; from pathlib import Path; from delearn.repro import sha256; p=Path('data/processed'); lock=json.loads(Path('configs/app-bank.lock.json').read_text()); assert sha256(p/'app-bank.json') == lock['output_sha256']; assert sha256(Path('uv.lock')) == lock['uv_lock_hash']"
+uv run pytest tests/test_bank_recertify.py tests/research/test_saved_app_bank.py -q -p no:cacheprovider
+```
+
+The repaired bundle hash is
+`0fd59d86f2027c1e158940863d7be4a87bf8e619b91559ca3192a38b92e6c124`:
+54 entries, 41 typing templates and the same 13 MC templates, with all 26 foil
+certificates recomputed and no typing downgrades. Those 13 entries move from
+revision 1 to 2; the 41 typing entries are unchanged. The manifest binds input,
+output, current policy, source-file inventory, dependency lock, previous validation
+records and per-item outcomes. It records zero LLM calls. Generated bundles and
+manifests stay untracked.
+
+Run the existing `setup-model` and `import-bank` commands with this new bundle;
+model setup records its new bank hash without refitting any weights. The saved-bank
+regression uses the default output path, or `DELEARN_APP_BANK` for an external
+copy. It asserts all 54 imports, all 13 original MC identities, scheduler serving
+in MC format and grading of every original choice. Without private content it
+explicitly skips rather than substituting authored exercises; the ordinary
+migration and stale-rejection controls remain runnable. For release qualification,
+install the artifact first and require that this real-data test actually passes.
+Run the full suite with `APP_LLM_MODE=off` and `uv run pytest -q -p no:cacheprovider`.
+
+This is a product-artifact compatibility repair only. Published experiment inputs,
+predictions, model weights, metrics and conclusions are unchanged; neither the
+manifest nor these tests constitutes a new experiment or linguistic evaluation.
+
 ## Outputs and report
 
 The configured SQLite database is the application database: point the app at this same file. The bundle contains every active ready item in that database that has app material, not pending or quarantined items. `setup-model` can consume the exported bundle directly.
