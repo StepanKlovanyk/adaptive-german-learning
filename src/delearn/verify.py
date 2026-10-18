@@ -4,6 +4,7 @@ from __future__ import annotations
 import csv
 import gzip
 import re
+import subprocess
 from pathlib import Path
 
 import numpy as np
@@ -66,12 +67,61 @@ def bootstrap(run: Run) -> None:
     expected_models = {"constant", "leitner", "hlr_counts", "hlr_lex", "hlr_lemma_history", "hlr_morph_history", "hlr_history", "hlr_global_indicators"}
     if set(protocol["models"]) != expected_models or protocol["bootstrap"]["resamples"] != 5000 or protocol["primary_contrast"]["difference"] != "hlr_history - hlr_lex":
         raise ValueError("Preregistered experiment contract incomplete")
-    frozen = protocol["frozen_resources"]
-    if frozen["dataset_recipe_sha256"] != sha256(ROOT / cfg["data"]["manifest"]) or frozen["reference_recipe_sha256"] != sha256(ROOT / cfg["reference"]["manifest"]) or frozen["uv_lock_sha256"] != sha256(ROOT / "uv.lock"):
-        raise ValueError("Registered resource/environment hashes differ")
-    result = {"time_conversion": "86400 seconds = 1 day", "config_hash": digest(cfg), "changed_config_hash": digest(changed), "serialization": "stable", "public_scan": public_scan(), "preregistration_sha256": sha256(ROOT / "experiments/e1/protocol.json"), "model_execution": "not_run"}
+    result = {"contract": "current_checkout", "time_conversion": "86400 seconds = 1 day", "config_hash": digest(cfg), "changed_config_hash": digest(changed), "serialization": "stable", "public_scan": public_scan(), "preregistration_sha256": sha256(ROOT / "experiments/e1/protocol.json"), "resource_environment": environment_hashes(cfg, protocol), "historical_environment": "not_checked", "model_execution": "not_run"}
     save_json(run.path / "checks.json", result)
     run.log(f"Bootstrap checks passed: {result}")
+
+
+def environment_hashes(cfg: dict, protocol: dict) -> dict:
+    paths = {
+        "dataset_recipe_sha256": cfg["data"]["manifest"],
+        "reference_recipe_sha256": cfg["reference"]["manifest"],
+        "uv_lock_sha256": "uv.lock",
+    }
+    return {
+        name: {"current": sha256(ROOT / path), "historical": protocol["frozen_resources"][name]}
+        for name, path in paths.items()
+    }
+
+
+def verify_e1_environment(run: Run, source: str) -> dict:
+    """Check registered bytes against both this checkout and an explicit Git source.
+
+    This is a resource/environment gate, not authentication of a complete fit run
+    or a claim that installed packages were synchronized to the lock.
+    """
+    from delearn.experiments.evaluation_provenance import git_bytes
+
+    cfg = config()
+    protocol = load_json(ROOT / "experiments/e1/protocol.json")
+    hashes = environment_hashes(cfg, protocol)
+    result = {"contract": "frozen_e1_environment", "resource_environment": hashes, "model_execution": "not_run", "status": "checking"}
+    # Save and log both sides even when authentication or comparison fails.
+    save_json(run.path / "checks.json", result)
+    run.log(f"Frozen E1 resource/environment hashes: {hashes}")
+    try:
+        commit = subprocess.check_output(
+            ["git", "rev-parse", "--verify", "--end-of-options", source + "^{commit}"],
+            cwd=ROOT, text=True,
+        ).strip()
+        git_bytes(commit, "experiments/e1/protocol.json", sha256(ROOT / "experiments/e1/protocol.json"))
+        git_bytes(commit, "configs/e1.yaml", sha256(ROOT / "configs/e1.yaml"))
+        for name, path in {
+            "dataset_recipe_sha256": cfg["data"]["manifest"],
+            "reference_recipe_sha256": cfg["reference"]["manifest"],
+            "uv_lock_sha256": "uv.lock",
+        }.items():
+            git_bytes(commit, path, hashes[name]["historical"])
+        result["authenticated_snapshot_commit"] = commit
+        if any(pair["current"] != pair["historical"] for pair in hashes.values()):
+            raise ValueError(f"Registered resource/environment hashes differ: {hashes}")
+    except (ValueError, subprocess.CalledProcessError):
+        result["status"] = "failed"
+        save_json(run.path / "checks.json", result)
+        raise
+    result["status"] = "passed"
+    save_json(run.path / "checks.json", result)
+    return result
 
 
 def verify_audit(path: Path) -> dict:

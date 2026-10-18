@@ -9,7 +9,9 @@ from pathlib import Path
 from fastapi import FastAPI, Header, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
+from starlette.datastructures import Headers
 from starlette.middleware.trustedhost import TrustedHostMiddleware
+from starlette.types import ASGIApp, Receive, Scope, Send
 
 from delearn.api.models import (
     SKILL_LABELS,
@@ -25,6 +27,58 @@ from delearn.domain.contracts import require
 from delearn.learning.predictor import FrozenHLR
 from delearn.storage.repository import Conflict, StalePresentation
 from delearn.web import PUBLIC, authenticated, mount_ui
+
+
+MAX_REQUEST_BYTES = 16 * 1024
+
+
+class BoundedBody:
+    """Read at most the permitted bytes before invoking any HTTP handler."""
+
+    def __init__(self, app: ASGIApp):
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+
+        async def reject():
+            response = JSONResponse(
+                {"code": "request_too_large", "message": "Завеликий запит."}, 413
+            )
+            await response(scope, receive, send)
+
+        length = Headers(scope=scope).get("content-length")
+        if length is not None:
+            significant = length.lstrip("0") or "0"
+            if (
+                not length.isascii()
+                or not length.isdecimal()
+                or len(significant) > len(str(MAX_REQUEST_BYTES))
+                or int(significant) > MAX_REQUEST_BYTES
+            ):
+                return await reject()
+        body = bytearray()
+        while True:
+            message = await receive()
+            if message["type"] == "http.disconnect":
+                return
+            chunk = message.get("body", b"")
+            if len(body) + len(chunk) > MAX_REQUEST_BYTES:
+                return await reject()
+            body.extend(chunk)
+            if not message.get("more_body", False):
+                break
+        delivered = False
+
+        async def replay():
+            nonlocal delivered
+            if not delivered:
+                delivered = True
+                return {"type": "http.request", "body": bytes(body), "more_body": False}
+            return await receive()
+
+        await self.app(scope, replay, send)
 
 
 def create_app(application: Application, secret: str, *, allowed_origins=()):
@@ -46,11 +100,6 @@ def create_app(application: Application, secret: str, *, allowed_origins=()):
 
     @app.middleware("http")
     async def local_boundary(request: Request, call_next):
-        length = request.headers.get("content-length")
-        if length is not None and (not length.isdigit() or int(length) > 16384):
-            return JSONResponse(
-                {"code": "request_too_large", "message": "Завеликий запит."}, 413
-            )
         path = request.url.path
         public = path in PUBLIC or path.startswith("/static/")
         if not public and not authenticated(request, secret):
@@ -254,6 +303,8 @@ def create_app(application: Application, secret: str, *, allowed_origins=()):
         return application.store().verify_replay()
 
     mount_ui(app, secret)
+    # Outermost HTTP guard: even public/GET/bodyless routes cannot bypass it.
+    app.add_middleware(BoundedBody)
     return app
 
 

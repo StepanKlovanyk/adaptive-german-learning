@@ -122,16 +122,21 @@ class Application:
                     "INSERT INTO app_materials VALUES (?,?,?)",
                     (item.item_id, item.revision, encoded(entry.material)),
                 )
-                db.execute(
-                    "INSERT INTO active_items VALUES (?,?,?) ON CONFLICT(item_id) DO UPDATE SET revision=excluded.revision,status=excluded.status",
-                    (
-                        item.item_id,
-                        item.revision,
-                        item.status
-                        if item.status in {"ready", "quarantined", "retired"}
-                        else "pending",
-                    ),
+                status = (
+                    item.status
+                    if item.status in {"ready", "quarantined", "retired"}
+                    else "pending"
                 )
+                if active is None:
+                    db.execute(
+                        "INSERT INTO active_items VALUES (?,?,?)",
+                        (item.item_id, item.revision, status),
+                    )
+                else:
+                    db.execute(
+                        "UPDATE active_items SET revision=?,status=? WHERE item_id=?",
+                        (item.revision, status, item.item_id),
+                    )
                 # An older open presentation cannot be answered after replacement.
                 db.execute(
                     "UPDATE presentation_status SET status='invalidated',closed_at_ms=? WHERE status='open' AND presentation_id IN (SELECT presentation_id FROM presentations WHERE item_id=? AND revision<>?)",
@@ -370,6 +375,10 @@ class Application:
                 for i, e, m in self.inventory(db)
                 if (not scope.skills or i.target_skill in scope.skills)
                 and (not scope.topics or set(i.topics) & set(scope.topics))
+                and (
+                    not scope.unit_ids
+                    or i.answer_key.target_units[0].unit_id in scope.unit_ids
+                )
             ]
             candidates, templates = self.ranked_candidates(entries, db, session_id)
             scheduler = self.scheduler(store, db, candidates)
