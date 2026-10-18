@@ -133,8 +133,9 @@ window.Views = (function () {
       '</dl>';
     var diagnosis = '<h2 class="panel-title">Розбір відповіді</h2><ul class="diagnosis">' + fb.diagnosis.map(function (d) {
       var good = d.status === 'ok', neutral = d.status === 'unknown';
+      var note = neutral && fb.verdict === 'incorrect' && fb.skill_scoreable === false ? 'помилку в навичці не оцінено' : d.note;
       return '<li class="feature ' + (neutral ? 'feature--neutral' : good ? 'feature--ok' : 'feature--error') + '">' + (neutral ? '<span aria-hidden="true">?</span>' : good ? ICON.ok : ICON.no) +
-        '<span><strong>' + esc(d.feature) + ':</strong> ' + esc(d.note) + '</span></li>';
+        '<span><strong>' + esc(d.feature) + ':</strong> ' + esc(note) + '</span></li>';
     }).join('') + '</ul>';
     return '<section class="screen" aria-labelledby="feedback-title">' +
       '<h1 class="verdict ' + (uncertain ? 'verdict--uncertain' : ok ? 'verdict--correct' : 'verdict--incorrect') + '" id="feedback-title" tabindex="-1">' +

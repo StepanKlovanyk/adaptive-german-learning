@@ -418,6 +418,99 @@ def test_browser_multiple_choice_and_explicit_unknown(browser_app):
     assert b.app.store().verify_replay()["equal"]
 
 
+@pytest.mark.parametrize("format", ["type_form", "multiple_choice"])
+@pytest.mark.parametrize("distracted", [False, True], ids=["blank", "distracted"])
+def test_browser_dont_know_neutral_skill_note(browser_app, format, distracted):
+    b, page = browser_app, browser_app.page
+    b.login()
+    sid = b.scoped("partizip_ii", format)
+    if format == "type_form":
+        expect(page.locator("#answer")).to_be_focused()
+        if distracted:
+            page.locator("#answer").fill("machen")
+    else:
+        expect(page.locator(".option").first).to_be_focused()
+        if distracted:
+            page.locator(".option").first.click()
+    page.locator("#dont-know").click()
+    expect(page.locator("#feedback-title")).to_have_text("Неправильно")
+    expect(page.locator(".feature--neutral")).to_contain_text(
+        "помилку в навичці не оцінено"
+    )
+    result = b.app.session_status(sid)["pending_feedback"]
+    assert result["verdict"] == "incorrect" and result["unit_scoreable"]
+    assert not result["skill_scoreable"]
+    assert result["certain_skills"] == result["certain_features"] == []
+    assert result["skill"]["before"] == result["skill"]["after"]
+    assert result["diagnosis"][0]["status"] == "unknown"
+    assert result["diagnosis"][0]["note"] == (
+        "відповідь не пригадано; помилку в навичці не оцінено"
+    )
+    assert {p["namespace"] for p in result["projections"]} == {"unit", "lemma"}
+    bodies = [json.loads(body) for method, path, body in b.requests if path == "/answers"]
+    assert len(bodies) == 1
+    assert bodies[0]["kind"] == "dont_know"
+    assert bodies[0]["raw_text"] is None and bodies[0]["choice_id"] is None
+    # Render a historical note without mutating immutable stored results.
+    historical = {**result, "diagnosis": [{**result["diagnosis"][0], "note": "є помилка"}]}
+    rendered = page.evaluate(
+        "fb => Views.feedback(fb, JSON.parse(localStorage.getItem('delearn-local-action-v1')).item)",
+        historical,
+    )
+    assert "помилку в навичці не оцінено" in rendered and "є помилка" not in rendered
+    b.restart()
+    page.reload()
+    expect(page.locator(".feature--neutral")).to_contain_text(
+        "помилку в навичці не оцінено"
+    )
+    assert b.app.session_status(sid)["pending_feedback"] == result
+    page.locator("#continue-btn").click()
+    expect(page.locator("#continue-btn")).not_to_be_attached()
+    assert len(b.app.store().events()) == 2
+    assert b.app.store().verify_replay()["equal"]
+
+
+@pytest.mark.parametrize("format", ["type_form", "multiple_choice"])
+@pytest.mark.parametrize("correct", [True, False], ids=["correct", "wrong"])
+def test_browser_gender_instruction_matches_both_controls(browser_app, format, correct):
+    b, page = browser_app, browser_app.page
+    b.login()
+    sid = b.scoped("noun_gender", format)
+    instruction = "Укажіть артикль за родом іменника."
+    expect(page.locator("#instruction")).to_have_text(instruction)
+    if format == "type_form":
+        expect(page.locator("#answer")).to_be_focused()
+        expect(page.get_by_role("radiogroup")).not_to_be_attached()
+    else:
+        expect(page.get_by_role("radiogroup", name=instruction)).to_be_visible()
+        expect(page.locator(".option").first).to_be_focused()
+        expect(page.locator("#answer")).not_to_be_attached()
+    item = page.evaluate(
+        "JSON.parse(localStorage.getItem('delearn-local-action-v1')).item"
+    )
+    b.restart()
+    page.reload()
+    expect(page.locator("#instruction")).to_have_text(instruction)
+    assert page.evaluate(
+        "JSON.parse(localStorage.getItem('delearn-local-action-v1')).item"
+    ) == item
+    answer = b.surfaces["noun_gender"][0 if correct else 1]
+    if format == "type_form":
+        page.locator("#answer").fill(answer)
+    else:
+        page.get_by_role("radio", name=answer, exact=True).click()
+    page.locator("#submit-btn").click()
+    expect(page.locator("#feedback-title")).to_have_text(
+        "Правильно" if correct else "Неправильно"
+    )
+    result = b.app.session_status(sid)["pending_feedback"]
+    assert result["skill_scoreable"]
+    assert result["diagnosis"][0]["note"] == ("без помилок" if correct else "є помилка")
+    page.locator("#continue-btn").click()
+    expect(page.locator("#continue-btn")).not_to_be_attached()
+    assert b.app.store().verify_replay()["equal"]
+
+
 def test_browser_ambiguous_is_neutral(browser_app, tmp_path):
     from delearn.diagnosis.resources import FrozenLexicon, SlotLicense
     from delearn.domain.contracts import Constraint, Morph
