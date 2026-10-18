@@ -207,7 +207,7 @@ def test_browser_session_keyboard_restart_ack_explanation_flag_summary(browser_a
     expect(page.locator("#feedback-title")).to_have_text("Правильно")
     expect(page.locator("#continue-btn")).to_be_focused()
     page.locator("#explain-btn").click()
-    expect(page.locator("#extra-status")).to_contain_text(
+    expect(page.locator("#explanation-status")).to_contain_text(
         "Додаткове пояснення недоступне"
     )
     b.snap("explanation-outage")
@@ -556,7 +556,7 @@ def test_browser_explanation_authored_record_then_protocol_replay(
     page.reload()
     expect(page.locator("#feedback-title")).to_have_text("Правильно")
     page.locator("#explain-btn").click()
-    expect(page.locator("#extra-status")).to_have_text(
+    expect(page.locator("#explanation-status")).to_have_text(
         "Очікувана форма — gemacht. Відповідь відповідає завданню."
     )
     b.snap("explanation-replay")
@@ -694,4 +694,80 @@ def test_browser_rejected_saved_answer_is_restored_as_draft(browser_app):
     assert len(b.app.store().events()) == 1
     page.locator("#continue-btn").click()
     expect(page.locator("#continue-btn")).not_to_be_attached()
+    assert len(b.app.store().events()) == 2
+
+
+@pytest.mark.parametrize("outcome", ["answered", "failed"])
+def test_browser_explanation_keeps_report_draft_and_focus(browser_app, outcome):
+    b, page = browser_app, browser_app.page
+    b.login()
+    b.scoped("praeteritum_strong")
+    expect(page.locator("#answer")).to_be_focused()
+    page.locator("#answer").fill("fahre")
+    page.keyboard.press("Enter")
+    expect(page.locator("#feedback-title")).to_have_text("Неправильно")
+    b.hold = lambda path: path.endswith("/explanation")
+    if outcome == "failed":
+        b.drop = lambda path: path.endswith("/explanation")
+    page.locator("#explain-btn").click()
+    expect(page.locator("#explanation-status")).to_have_text("Завантажуємо пояснення…")
+    page.locator("#flag-btn").click()
+    expect(page.locator("#flag-reason")).to_be_focused()
+    page.locator("#flag-reason").fill("Перевірте відмінювання")
+    b.release()
+    if outcome == "failed":
+        expect(page.locator("#explanation-status")).to_contain_text(
+            "Пояснення зараз недоступне"
+        )
+        expect(page.locator("#explain-btn")).to_be_enabled()
+    else:
+        expect(page.locator("#explanation-status")).to_contain_text(
+            "Додаткове пояснення недоступне"
+        )
+        expect(page.locator("#explain-btn")).to_be_disabled()
+    expect(page.locator("#flag-reason")).to_have_value("Перевірте відмінювання")
+    expect(page.locator("#flag-reason")).to_be_focused()
+    b.snap("report-draft-" + outcome)
+    assert len(b.app.store().events()) == 1
+
+
+def test_browser_optional_explanation_does_not_block_navigation_or_continue(
+    browser_app,
+):
+    b, page = browser_app, browser_app.page
+    b.login()
+    b.scoped("praeteritum_strong")
+    expect(page.locator("#answer")).to_be_focused()
+    page.locator("#answer").fill("fahre")
+    page.keyboard.press("Enter")
+    expect(page.locator("#feedback-title")).to_have_text("Неправильно")
+    b.hold = lambda path: path.endswith("/explanation")
+    page.evaluate(
+        "(() => { const b = document.getElementById('explain-btn'); b.click(); b.click(); })()"
+    )
+    expect(page.locator("#explain-btn")).to_be_disabled()
+    expect(page.locator("#explanation-status")).to_have_text("Завантажуємо пояснення…")
+    assert len([r for r in b.requests if r[1].endswith("/explanation")]) == 1
+    # Header navigation works while the explanation is held: mouse, then keyboard.
+    page.get_by_role("link", name="Прогрес", exact=True).click()
+    expect(page.locator("#progress-title")).to_have_text("Прогрес")
+    assert page.url.endswith("#/progress")
+    page.go_back()
+    expect(page.locator("#feedback-title")).to_have_text("Неправильно")
+    expect(page.locator("#explain-btn")).to_be_disabled()
+    page.get_by_role("link", name="Прогрес", exact=True).focus()
+    page.keyboard.press("Enter")
+    expect(page.locator("#progress-title")).to_have_text("Прогрес")
+    page.go_back()
+    expect(page.locator("#feedback-title")).to_have_text("Неправильно")
+    # Continue completes once while the explanation is still held.
+    page.locator("#continue-btn").click()
+    expect(page.locator("#continue-btn")).to_have_count(0)
+    assert sum(1 for r in b.requests if r[1].endswith("/ack")) == 1
+    assert len(b.app.store().events()) == 2
+    b.release()
+    page.wait_for_timeout(200)
+    assert page.locator("#explanation-status").count() == 0
+    assert page.locator("#feedback-title").count() == 0
+    assert sum(1 for r in b.requests if r[1].endswith("/ack")) == 1
     assert len(b.app.store().events()) == 2

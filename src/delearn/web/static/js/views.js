@@ -131,7 +131,7 @@ window.Views = (function () {
     return shell(item, view, pos, body);
   }
 
-  function feedback(fb, item) {
+  function feedback(fb, item, explaining) {
     var ok = fb.verdict === 'correct';
     var uncertain = fb.verdict !== 'correct' && fb.verdict !== 'incorrect';
     var sentence = '<p class="prompt" lang="de">' + promptHtml(item, '<span class="gap gap--ok" lang="de">' + esc(fb.filled) + '</span>') + '</p>';
@@ -151,7 +151,8 @@ window.Views = (function () {
       '<p class="explanation">' + esc(fb.explanation) + '</p>' +
       '<p class="skill-update">Оцінка навички «' + esc(fb.skill.label) + '»: було ' + num(fb.skill.before) + ', стало ' + num(fb.skill.after) + '.</p>' +
       (uncertain ? '<p class="note">Щоб оцінити помилку, даних замало. Це не означає, що відповідь неправильна.</p>' : '') +
-      '<div class="actions"><button type="button" class="btn btn--secondary" id="explain-btn">Пояснити</button><button type="button" class="btn btn--secondary" id="flag-btn">Повідомити про помилку в завданні</button></div><div id="extra-status" role="status"></div>' +
+      '<div class="actions"><button type="button" class="btn btn--secondary" id="explain-btn"' + (explaining ? ' disabled' : '') + '>Пояснити</button><button type="button" class="btn btn--secondary" id="flag-btn">Повідомити про помилку в завданні</button></div>' +
+      '<div id="explanation-status" role="status">' + (explaining ? 'Завантажуємо пояснення…' : '') + '</div><div id="report-container"></div>' +
       '<div class="footer-row">' +
         '<p class="keys" aria-hidden="true">Enter далі</p>' +
         '<button type="button" class="btn btn--primary" id="continue-btn">Далі</button>' +
