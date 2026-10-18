@@ -4,7 +4,7 @@
 
 Public files contain software, authored tests, manifests, and research registration. Dataset records and generated evidence belong only in ignored `data/` and `runs/`. Secrets are never accepted in ordinary configuration. There are no live model calls in the implemented workflow.
 
-`dlab doctor --offline` checks the Python version, installed dependency versions, and public-file scan. `dlab verify bootstrap` checks serialization, seeds, canonical configuration hashes, time conversion, and research registration. `uv.lock` pins the complete Python environment. The public scan considers tracked **and nonignored untracked** files; staging is not required.
+`dlab doctor --offline` checks the Python version, installed dependency versions, and public-file scan. `dlab verify bootstrap` checks the current checkout's serialization, seeds, canonical configuration hashes, time conversion, and research registration, recording current and frozen resource/environment hashes separately without requiring historical equality. The explicit `dlab verify e1-environment --source <frozen-source-commit> --run <new-id>` gate authenticates the protocol, configuration, recipes and lock against that Git snapshot and rejects differences from the registered frozen hashes. Both hashes are saved and logged even on failure. Neither command runs models or proves that installed packages match the lock. `uv.lock` pins the complete Python environment. The public scan considers tracked **and nonignored untracked** files; staging is not required.
 
 ## Immutable runs
 

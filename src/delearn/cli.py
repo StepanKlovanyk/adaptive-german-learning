@@ -22,8 +22,9 @@ def parser() -> argparse.ArgumentParser:
     doctor.add_argument("--offline", action="store_true", required=True)
     doctor.add_argument("--run", default="doctor")
     verify = sub.add_parser("verify")
-    verify.add_argument("kind", choices=["bootstrap", "e1-audit", "e1-reference", "e1-audit-resolution", "e1-fit", "storage", "resources", "learning", "diagnosis", "distractors", "app"])
+    verify.add_argument("kind", choices=["bootstrap", "e1-environment", "e1-audit", "e1-reference", "e1-audit-resolution", "e1-fit", "storage", "resources", "learning", "diagnosis", "distractors", "app"])
     verify.add_argument("--run", required=True)
+    verify.add_argument("--source", help="Git snapshot for the explicit frozen E1 environment check")
     resources = sub.add_parser("resources").add_subparsers(dest="operation", required=True)
     freeze = resources.add_parser("freeze")
     freeze.add_argument("--only", required=True)
@@ -181,7 +182,16 @@ def main() -> None:
         serve(args.java, args.port)
         return
     if args.command == "verify":
-        from delearn.verify import bootstrap, verify_audit
+        from delearn.verify import bootstrap, verify_audit, verify_e1_environment
+        if args.kind == "e1-environment":
+            if not args.source:
+                raise ValueError("Frozen E1 environment verification requires --source")
+            with Run(args.run, "e1-environment", ["dlab", "verify", args.kind, "--source", args.source, "--run", args.run]) as run:
+                result = verify_e1_environment(run, args.source)
+                run.log(f"Frozen E1 environment verified: {result}")
+            return
+        if args.source:
+            raise ValueError("--source is only valid for e1-environment")
         if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.-]{0,59}", args.run):
             raise ValueError("Invalid run ID")
         path = ROOT / "runs" / args.run

@@ -26,6 +26,23 @@ uv run pytest -q
 uv run dlab verify bootstrap --run bootstrap
 ```
 
+Bootstrap validates the **current checkout** and records its lock and recipe hashes
+separately from the historical frozen E1 hashes; a difference is not a setup failure.
+It does not claim historical reproduction or verify installed-package integrity.
+For the separate historical resource/environment gate, first synchronize the
+matching frozen environment, then explicitly identify its Git snapshot:
+
+```powershell
+uv run dlab verify e1-environment --source <frozen-source-commit> --run e1-environment
+```
+
+This step authenticates the protocol, configuration, lock and recipes against that
+Git snapshot and requires the current lock and recipes to match the registered
+frozen hashes. It reports both hashes and fails on mismatches (including the
+current app lock, which differs from frozen E1). It never refits or runs models;
+complete historical run authentication remains a separate research workflow.
+Do not replace frozen protocol hashes to make a newer environment pass.
+
 Commands run from the repository root. Downloaded data, environments, processed tables, and immutable run evidence are ignored by Git. Tests disable network access and remove inherited credential-like environment variables before offline helpers run; local-resource tests skip explicitly when their frozen inputs are absent.
 
 ## Diagnosis and validation experiments
