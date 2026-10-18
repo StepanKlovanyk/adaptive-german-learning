@@ -125,6 +125,28 @@
   function go(path) {
     if (location.hash === '#/' + path) route(); else location.hash = '#/' + path;
   }
+  function missingError() {
+    var error = new Error('Збережену сесію не знайдено.');
+    error.missing = true;
+    return error;
+  }
+  // A session the server does not know is reported apart from connectivity problems, so it is never retried as offline.
+  async function sessionRequest(path) {
+    try { return await Api.request(path); }
+    catch (error) { if (error.status === 404) throw missingError(); throw error; }
+  }
+  async function sessionGet(path) { return (await sessionRequest(path)).data; }
+  function showMissing() {
+    feedback = null; view = null; retryAction = null;
+    show(V.missing(), 'missing', 'missing-title');
+  }
+  // Only the local reference and its saved state are removed; the server is not contacted and no session is created here.
+  async function discardSession() {
+    state = { rev: state.rev || 0 }; session = null; view = null; feedback = null; retryAction = null;
+    timer = { active: 0, interrupted: 0 }; tickAt = performance.now();
+    await persist();
+    go('start');
+  }
   function fail(error, retry) {
     retryAction = retry;
     if (error.status === 401) { show(V.login(), 'login', 'secret'); return; }
@@ -135,7 +157,10 @@
     busy = true;
     var ticket = epoch;
     // A late failure must not replace a newer route; the saved pending request is retried when the exercise opens again.
-    try { await fn(); } catch (error) { if (error.stale) reconcile(); else if (ticket === epoch) fail(error, fn); }
+    try { await fn(); } catch (error) {
+      if (error.stale) reconcile();
+      else if (ticket === epoch) { if (error.missing) showMissing(); else fail(error, fn); }
+    }
     finally { busy = false; }
   }
   function drawExercise() {
@@ -160,13 +185,13 @@
     var ticket = epoch;
     if (!state.sessionId) { go('start'); return; }
     show(V.loading(), 'loading', 'loading-title');
-    session = await Api.get('/sessions/' + encodeURIComponent(state.sessionId));
+    session = await sessionGet('/sessions/' + encodeURIComponent(state.sessionId));
     if (ticket !== epoch) return;
     if (session.pending_feedback) { drawFeedback(session.pending_feedback); return; }
     if (session.status !== 'active') { go('summary'); return; }
     // A completed acknowledgement is authoritative even if its response was lost.
     if (state.ack && !session.pending_feedback) { state.ack = null; state.pending = null; state.acknowledged = true; await persist(); }
-    var response = await Api.request('/sessions/' + encodeURIComponent(state.sessionId) + '/next');
+    var response = await sessionRequest('/sessions/' + encodeURIComponent(state.sessionId) + '/next');
     if (ticket !== epoch) return;
     if (response.status === 204) { go('summary'); return; }
     if (response.status === 202) {
@@ -196,7 +221,7 @@
     catch (error) {
       if (error.code !== 'stale_presentation') throw error;
       // The presentation is already closed: the rejected request is never replayed. Its scored result is adopted, or the request is dropped.
-      var current = await Api.get('/sessions/' + encodeURIComponent(state.sessionId));
+      var current = await sessionGet('/sessions/' + encodeURIComponent(state.sessionId));
       if (ticket !== epoch) return;
       var scored = current.presentation_id === pending.body.presentation_id ? current.pending_feedback : null;
       state.pending = null; state.ack = null; state.acknowledged = false;
@@ -252,7 +277,7 @@
     prefs.focus = document.getElementById('focus-input').value;
     // Pending feedback of the saved session must be shown before any new session is created.
     if (state.sessionId) {
-      var recheck = await Api.get('/sessions/' + encodeURIComponent(state.sessionId));
+      var recheck = await sessionGet('/sessions/' + encodeURIComponent(state.sessionId));
       if (recheck.pending_feedback) { go('exercise'); return; }
     }
     var parsed = await Api.post('/scope/parse', { text: prefs.focus + ' ' + (prefs.situation || '') });
@@ -275,7 +300,7 @@
         show(V.progress(p.words.length || p.state_revision > 0 ? p : null), 'progress', 'progress-title'); return;
       }
       if (path === 'summary' && state.sessionId) {
-        var s = await Api.get('/sessions/' + encodeURIComponent(state.sessionId) + '/summary');
+        var s = await sessionGet('/sessions/' + encodeURIComponent(state.sessionId) + '/summary');
         if (ticket !== epoch) return;
         show(V.summary(s), 'summary', 'summary-title'); return;
       }
@@ -285,7 +310,7 @@
         var resume = document.createElement('button'); resume.type = 'button'; resume.className = 'btn btn--secondary'; resume.id = 'resume-btn'; resume.textContent = 'Повернутися до сесії'; main.querySelector('.footer-row').prepend(resume);
         var startButton = document.getElementById('start-btn');
         startButton.disabled = true;
-        var current = await Api.get('/sessions/' + encodeURIComponent(state.sessionId));
+        var current = await sessionGet('/sessions/' + encodeURIComponent(state.sessionId));
         if (ticket !== epoch) return;
         if (current.pending_feedback) {
           var notice = document.createElement('p'); notice.className = 'pending-note'; notice.setAttribute('role', 'status');
@@ -295,6 +320,7 @@
       }
     } catch (error) {
       if (ticket !== epoch) return;
+      if (error.missing) { showMissing(); return; }
       if (error.stale) { reconcile(); return; }
       if (error.status === 401) show(V.login(), 'login', 'secret');
       else if (path === 'start') {
@@ -362,6 +388,8 @@
     if (t.closest('#end-btn')) go('summary');
     if (t.closest('#new-session')) go('start');
     if (t.closest('#resume-btn')) go('exercise');
+    if (t.closest('#discard-btn')) action(discardSession);
+    if (t.closest('#check-btn')) route();
   });
   document.addEventListener('keydown', function (e) {
     if (screen === 'exercise' && view && view.kind === 'mc' && !busy && !view.busy) {

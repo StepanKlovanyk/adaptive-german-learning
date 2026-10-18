@@ -310,6 +310,10 @@ def _posts(b, path):
     return [r for r in b.requests if r[0] == "POST" and r[1] == path]
 
 
+def _gets(b, path):
+    return [r for r in b.requests if r[0] == "GET" and r[1] == path]
+
+
 def test_browser_resume_is_navigation_only_and_keeps_pending_feedback(browser_app):
     b, page = browser_app, browser_app.page
     b.login()
@@ -607,6 +611,39 @@ def test_browser_valid_pending_answer_survives_damaged_timer_and_restart(browser
     assert [r for r in b.requests if r[1] == "/answers"][-1] == original
     assert len(b.app.store().events()) == 1
     assert b.app.store().verify_replay()["equal"]
+
+
+@pytest.mark.parametrize("hash_path", ["#/start", "#/exercise"])
+def test_browser_missing_saved_session_is_not_reported_offline(browser_app, hash_path):
+    b, page = browser_app, browser_app.page
+    b.login()
+    # The query makes this a full load, so the init script seeds the pointer; a hash-only change would not run it.
+    page.add_init_script(
+        "if (!sessionStorage.getItem('missing-seed')) {"
+        "sessionStorage.setItem('missing-seed', '1');"
+        "localStorage.setItem('delearn-local-action-v1', JSON.stringify({sessionId: 'missing-session'})); }"
+    )
+    page.goto("http://localhost/?missing=1" + hash_path)
+    expect(page.locator("#missing-title")).to_have_text("Збережену сесію не знайдено")
+    expect(page.locator("#start-btn")).to_have_count(0)
+    # Longer than the 4-second reconnect interval: a missing session must not start the offline retry loop.
+    page.wait_for_timeout(5000)
+    assert len(_gets(b, "/sessions/missing-session")) == 1
+    expect(page.locator(".banner")).to_have_count(0)
+    assert page.evaluate(
+        "JSON.parse(localStorage.getItem('delearn-local-action-v1')).sessionId"
+    ) == "missing-session"
+    b.snap("missing-session")
+    rows = _session_rows(b)
+    b.requests.clear()
+    page.locator("#discard-btn").click()
+    expect(page.locator("#start-title")).to_be_visible()
+    page.locator("#focus-input").fill("partizip_ii")
+    page.locator("#start-btn").click()
+    expect(page.locator(".prompt")).to_be_visible()
+    assert len(_posts(b, "/sessions")) == 1
+    assert _session_rows(b) == rows + 1
+    assert len(b.app.store().events()) == 0
 
 
 def test_browser_empty_loading_offline_and_provider_pending(browser_app):
