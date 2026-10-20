@@ -155,6 +155,9 @@
   function fail(error, retry) {
     retryAction = retry;
     if (error.status === 401) { show(V.login(), 'login', 'secret'); return; }
+    if (error.code === 'feedback_pending' || error.code === 'stale_presentation') {
+      show(V.answeredElsewhere(), 'conflict', 'conflict-title'); return;
+    }
     show(V.error(error.message), 'error', 'error-title');
   }
   async function action(fn) {

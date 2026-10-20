@@ -301,6 +301,14 @@ window.Views = (function () {
     return '<section class="screen state-panel"><h1 id="content-title" tabindex="-1">' + (empty ? 'Банк завдань порожній' : 'Очікуємо перевірений матеріал') + '</h1><p class="lead">' + esc(p.message || 'Готового завдання для цього фокусу поки немає.') + '</p><p class="pending-note" role="status">' + (p.job_status === 'pending' ? 'Сервіс генерації недоступний, або запит чекає на перевірку оператором. Неперевірені завдання ми не показуємо.' : 'Запит збережено. Кнопка «Оновити стан» не запускає нову генерацію.') + '</p><div class="actions"><button class="btn btn--primary" id="retry-btn">Оновити стан</button><button class="btn btn--secondary" id="end-btn">Підсумок сесії</button></div></section>';
   }
 
+  function answeredElsewhere() {
+    return '<section class="screen state-panel" aria-labelledby="conflict-title" role="status">' +
+      '<h1 id="conflict-title" tabindex="-1">Відповідь уже надіслано з іншої вкладки</h1>' +
+      '<p>Повторно відповідати не потрібно. Завантажте поточний стан, щоб продовжити сесію.</p>' +
+      '<div class="actions"><button type="button" class="btn btn--primary" id="retry-btn">Завантажити поточний стан</button></div>' +
+      '</section>';
+  }
+
   function error(message) {
     return '<section class="screen state-panel state-panel--error" aria-labelledby="error-title" role="alert">' +
       '<h1 id="error-title" tabindex="-1">Не вдалося виконати запит</h1>' +
@@ -346,6 +354,7 @@ window.Views = (function () {
     summary: summary,
     progress: progress,
     error: error,
+    answeredElsewhere: answeredElsewhere,
     loading: loading
   };
 })();
