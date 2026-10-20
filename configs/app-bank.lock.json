@@ -4,7 +4,7 @@
   "output_sha256": "0fd59d86f2027c1e158940863d7be4a87bf8e619b91559ca3192a38b92e6c124",
   "previous_diagnosis_policy_sha256": "81c33ace033dc72d0b39075cccd0d46570b8f34139d6ad8c86f56d30059914c9",
   "diagnosis_policy_sha256": "d5871bf8829266395d01b87d0e0d5d6ab4536a3beb107ed5b2c88923740caad7",
-  "uv_lock_hash": "32018e05f57fb396122e72f64e7627c1d8a3d393e013450067b9da865a587d19",
+  "uv_lock_hash": "826e181e76a2a9590ceedb32ea40950980a6e85bcd94365c9fde3c88fafa2fed",
   "entries": 54,
   "stored_formats": {"multiple_choice": 13, "type_form": 41},
   "multiple_choice_item_ids": [
