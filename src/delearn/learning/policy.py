@@ -165,7 +165,8 @@ class Scheduler:
             self._validate_query(checkpoint.model, unit_id, now_ms)
             if due <= now_ms:
                 costs = [self._cost(c, 'review', known_costs) for c in candidates if c.unit_id == unit_id]
-                reservations[unit_id] = min(min(costs) if costs else self.durations.estimate('review', 'type_form'), 180.)
+                if costs:
+                    reservations[unit_id] = min(min(costs), 180.)
         backlog = sum(reservations.values())
         has_established_inventory = any(u.introduced for u in checkpoint.model.units)
         cap = budget_seconds if not has_established_inventory else .30 * max(0., budget_seconds - backlog)
