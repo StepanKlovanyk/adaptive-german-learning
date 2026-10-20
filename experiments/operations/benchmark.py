@@ -190,6 +190,17 @@ def parallel_phase(work, values, workers):
     return rows, elapsed_ms
 
 
+def answer_content(public, good, bad, correct):
+    if public["format"] == "multiple_choice":
+        # The typed-error fixture need not be among the certified distractors.
+        # Sort by text, not randomized presentation order/aliases, to keep the
+        # chosen wrong surface identical across repetitions and concurrency.
+        options = sorted(public["options"], key=lambda option: option["text"])
+        selected = next(option for option in options if (option["text"] == good) == correct)
+        return None, selected["id"]
+    return good if correct else bad, None
+
+
 def http_trial(directory, repetition, workers, cycles, seed, host, port):
     from delearn.api.models import SessionInput
     from delearn.api.service import Application
@@ -225,13 +236,12 @@ def http_trial(directory, repetition, workers, cycles, seed, host, port):
             good, bad = surfaces[skill]
             # Fixed seeded order; balance correct and incorrect responses.
             correct = sessions.index((spec["session"], skill, spec["format"])) % 2 == 0
-            raw = good if correct else bad
-            choice = next((o["id"] for o in public["options"] if o["text"] == raw), None)
+            raw, choice = answer_content(public, good, bad, correct)
             body = {
                 "presentation_id": public["presentation_id"],
                 "exercise_id": public["exercise_id"], "exercise_revision": public["revision"],
                 "kind": "choice" if spec["format"] == "multiple_choice" else "text",
-                "raw_text": raw if spec["format"] == "type_form" else None,
+                "raw_text": raw,
                 "choice_id": choice, "submitted_at_ms": time.time_ns() // 1_000_000,
                 "elapsed_ms": 0,
             }

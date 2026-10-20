@@ -26,6 +26,20 @@ def test_parallel_phase_preserves_all_results_and_wall_time():
     assert elapsed > 0
 
 
+@pytest.mark.parametrize("correct", [False, True])
+def test_choice_payload_uses_available_option_even_when_typed_error_is_absent(correct):
+    public = {"format": "multiple_choice", "options": [
+        {"id": "alias-correct", "text": "fahre"},
+        {"id": "alias-wrong", "text": "fahren"},
+        {"id": "alias-other", "text": "fahrt"},
+    ]}
+    raw, choice = benchmark.answer_content(public, "fahre", "fuhr", correct)
+    assert raw is None
+    assert choice == ("alias-correct" if correct else "alias-wrong")
+    public["options"].reverse()
+    assert benchmark.answer_content(public, "fahre", "fuhr", correct) == (raw, choice)
+
+
 def test_machine_description_contains_no_user_host_or_local_paths():
     description = benchmark.machine()
     assert {"cpu", "ram_bytes", "os", "python", "sqlite"} <= description.keys()

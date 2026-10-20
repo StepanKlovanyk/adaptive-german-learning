@@ -59,7 +59,8 @@ test suite or another benchmark simultaneously with a measured run.
   or fabricating due reviews after the small catalog is introduced. It is not a
   continuous human learning session.
 - Alternate correct/incorrect answers by the seeded session index. Send accepted
-  text or a certified wrong choice as appropriate. Each answer is followed by
+  text or a certified wrong choice as appropriate (the lexically first wrong
+  option by text, independent of randomized aliases/order). Each answer is followed by
   feedback acknowledgement, with no user think time and zero reported active
   duration. Real server/client clocks validate those synthetic timing payloads.
 - HTTP latency is `perf_counter_ns` around each complete client request and JSON
