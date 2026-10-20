@@ -279,6 +279,50 @@ def test_browser_session_keyboard_restart_ack_explanation_flag_summary(browser_a
     assert b.app.store().verify_replay()["equal"]
 
 
+@pytest.mark.parametrize("answered", [False, True])
+def test_browser_expired_summary_names_expiry_and_keeps_submitted_answers(browser_app, answered):
+    b, page = browser_app, browser_app.page
+    page.set_viewport_size({"width": 320, "height": 740})
+    b.login()
+    sid = b.scoped("partizip_ii")
+    expect(page.locator("#answer")).to_be_visible()
+    if answered:
+        page.locator("#answer").fill("gemacht")
+        page.keyboard.press("Enter")
+        expect(page.locator("#feedback-title")).to_have_text("Правильно")
+    before = b.app.store().events()
+    with b.app.store().connection() as db:
+        snapshot = tuple(db.iterdump())
+    horizon = next(
+        json.loads(body)["horizon_at_ms"]
+        for path, status, body in reversed(b.responses)
+        if path == "/sessions/" + sid and status == 200
+    )
+    b.app.clock = lambda: horizon + 1
+    b.requests.clear()
+    page.reload()
+    expect(page.locator("#summary-title")).to_have_text("Строк сесії минув")
+    expect(page.locator("#summary-expiry")).to_have_text(
+        "Час сесії вичерпано; надіслані відповіді збережено й без підтвердження результатів."
+        if answered else "Час сесії вичерпано."
+    )
+    summary = next(
+        json.loads(body) for path, status, body in reversed(b.responses)
+        if path == f"/sessions/{sid}/summary" and status == 200
+    )
+    assert summary["status"] == "expired" and summary["reason"] == "session_expired"
+    assert summary["items_answered"] == int(answered)
+    expect(page.locator(".stat-value").first).to_have_text(str(int(answered)))
+    expect(page.locator("#continue-btn")).to_have_count(0)
+    assert all(method == "GET" for method, _, _ in b.requests)
+    assert b.app.store().events() == before
+    with b.app.store().connection() as db:
+        assert tuple(db.iterdump()) == snapshot
+    b.snap("summary-expired-answered" if answered else "summary-expired-unanswered")
+    page.locator("#new-session").click()
+    expect(page.locator("#start-title")).to_be_visible()
+
+
 def test_browser_lost_answer_and_ack_responses_are_exactly_once(browser_app):
     b, page = browser_app, browser_app.page
     b.login()
