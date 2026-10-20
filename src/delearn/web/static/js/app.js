@@ -11,7 +11,7 @@
   var prefs = { budget: 10, situation: null, focus: '' };
   var screen = '', busy = false, epoch = 0, retryAction = null, reconnect = null;
   // explaining: the optional explanation in flight, {answerId, failed}; report: the open report form, {answerId, text}.
-  var explaining = null, report = null;
+  var explaining = null, report = null, explanationResults = Object.create(null);
   var tickAt = performance.now(), wasHidden = document.hidden;
   var timer = state.timer || { active: 0, interrupted: 0 };
   function tick() {
@@ -183,7 +183,10 @@
     timer.active = Math.max(timer.active, result.elapsed_ms);
     timer.interrupted = Math.max(timer.interrupted, result.interruption_ms);
     var item = state.item || { before: '', after: '' };
-    show(V.feedback(result, item, explaining !== null && explaining.answerId === result.answer_id), 'feedback', 'continue-btn');
+    var savedExplanation = explanationResults[result.answer_id];
+    var explanationPending = explaining !== null && explaining.answerId === result.answer_id;
+    show(V.feedback(result, item, explanationPending || savedExplanation !== undefined), 'feedback', 'continue-btn');
+    if (savedExplanation !== undefined) explanationStatus(savedExplanation);
     if (report && report.answerId === result.answer_id) reportForm();
   }
   async function exercise(statusSnapshot) {
@@ -421,7 +424,7 @@
   }
   async function explain() {
     var answerId = feedback.answer_id;
-    if (explaining && explaining.answerId === answerId) return;
+    if ((explaining && explaining.answerId === answerId) || explanationResults[answerId] !== undefined) return;
     var request = { answerId: answerId, failed: false };
     explaining = request;
     document.getElementById('explain-btn').disabled = true;
@@ -430,6 +433,7 @@
     try {
       var r = await Api.post('/answers/' + encodeURIComponent(answerId) + '/explanation');
       text = r.explanation_uk || 'Додаткове пояснення недоступне. Усе, що вдалося перевірити за словником, показано вище.';
+      explanationResults[answerId] = text;
     } catch (_) {
       request.failed = true;
       text = 'Пояснення зараз недоступне. Результат перевірки й оцінка не змінилися.';

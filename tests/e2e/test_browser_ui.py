@@ -1023,6 +1023,76 @@ def test_browser_explanation_authored_record_then_protocol_replay(
     assert record["billing_kind"] == "replay" and record["accrued_usd"] == "0"
 
 
+def test_browser_explanation_received_while_away_is_shown_on_return(
+    browser_app, tmp_path
+):
+    from delearn.api.explanations import Explanations
+    from delearn.generation.ledger import Ledger
+    from delearn.generation.llm import PortableClient, ReplayCache
+    from tests.e2e.test_explanation_protocol import route
+
+    b, page = browser_app, browser_app.page
+    b.login()
+    sid = b.scoped("praeteritum_strong")
+    page.locator("#answer").fill("fahre")
+    page.keyboard.press("Enter")
+    expect(page.locator("#feedback-title")).to_have_text("Неправильно")
+    result = b.app.session_status(sid)["pending_feedback"]
+    expected = (
+        f"Очікувана форма — {result['filled']}. "
+        "Це пояснення спирається на перевірені дані."
+    )
+    ledger = Ledger(b.app.store())
+    ledger.configure("1")
+
+    def authored(payload):
+        text = {
+            "diagnosis_id": result["diagnosis_id"],
+            "used_fact_ids": [result["facts"][0]["fact_id"]],
+            "language": "uk",
+            "explanation_uk": expected,
+        }
+        return {
+            "model": "authored-explanation-v1",
+            "choices": [
+                {
+                    "finish_reason": "stop",
+                    "message": {"content": json.dumps(text, ensure_ascii=False)},
+                }
+            ],
+            "usage": {"prompt_tokens": 100, "completion_tokens": 20},
+        }
+
+    b.app.explanation = Explanations(
+        b.app.store(),
+        route(),
+        PortableClient(
+            ledger, authored, mode="record", cache=ReplayCache(tmp_path / "cache")
+        ),
+    )
+    b.hold_response = lambda path: path.endswith("/explanation")
+    page.locator("#explain-btn").click()
+    _wait_held(b)
+    with b.app.store().connection() as db:
+        saved = json.loads(
+            db.execute(
+                "SELECT body FROM app_explanations WHERE answer_id=?",
+                (result["answer_id"],),
+            ).fetchone()[0]
+        )
+    assert saved["explanation_uk"] == expected
+
+    page.get_by_role("link", name="Прогрес", exact=True).click()
+    expect(page.locator("#progress-title")).to_be_visible()
+    b.release_responses()
+    page.wait_for_timeout(100)
+    page.evaluate("location.hash = '#/exercise'")
+    expect(page.locator("#feedback-title")).to_have_text("Неправильно")
+    expect(page.locator("#explanation-status")).to_have_text(expected)
+    expect(page.locator("#explain-btn")).to_be_disabled()
+    assert len([r for r in b.requests if r[1].endswith("/explanation")]) == 1
+
+
 def test_browser_typed_answer_limit_blocks_insertion_without_post(browser_app):
     b, page = browser_app, browser_app.page
     b.login()
