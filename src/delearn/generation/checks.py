@@ -9,22 +9,76 @@ from dataclasses import dataclass
 from delearn.diagnosis.articles import ARTICLE_LEMMA_ID
 from delearn.domain.contracts import AnswerKey, require
 from delearn.generation.models import CheckResult, Target
+from delearn.generation.lexicon import LocalParadigms
 from delearn.repro import digest
 
 FEATURES = {'case': 'Case', 'gender': 'Gender', 'number': 'Number', 'person': 'Person',
             'tense': 'Tense', 'mood': 'Mood', 'verb_form': 'VerbForm'}
 
+# These particles need contextual disambiguation even without a local dictionary.
+# Membership alone never establishes a compound lemma or licenses its acceptance.
+SEPARABLE_PARTICLES = frozenset('ab an auf aus bei durch ein entgegen entlang fest fort her hin los mit nach vor weg weiter wieder zu zurück zusammen über um unter'.split())
+
+
+def _particle_candidates(token):
+    """Inspect the finite verb's clause, including particles before a trailing PP.
+
+    Nominal complements must belong directly to the preposition: the noun in
+    "mit ins Büro" belongs to "ins" and cannot license prepositional "mit".
+    The nearest finite governor separates clauses, including coordination and
+    parenthetical clauses; a comma alone cannot establish a clause boundary.
+    """
+    for other in token.sent:
+        owner = next((ancestor for ancestor in other.ancestors
+                      if 'Fin' in ancestor.morph.get('VerbForm')), None)
+        if owner is not None and owner != token:
+            continue
+        if other.dep_ == 'svp' and other.head != token:
+            continue
+        if other.dep_ == 'svp':
+            yield other
+            continue
+        if other.pos_ not in {'ADP', 'ADV', 'PART'}:
+            continue
+        if other.pos_ == 'ADP' and other.dep_ != 'svp' and any(
+                child.dep_ in {'nk', 'pobj'} and child.pos_ in {'NOUN', 'PROPN', 'PRON'}
+                and (other.text.casefold() != 'mit' or child.morph.get('Case') == ['Dat'])
+                for child in other.children):
+            continue
+        yield other
+
 
 class SpacyAnalyzer:
-    revision = 'spacy-de-core-news-md-3.8.0-local-v4'
+    revision = 'spacy-de-core-news-md-3.8.0-local-v5'
 
-    def __init__(self, nlp=None):
+    def __init__(self, nlp=None, *, paradigms: LocalParadigms | None = None):
         if nlp is None:
             import spacy
             nlp = spacy.load('de_core_news_md')
         require(nlp.meta.get('version') == '3.8.0' and nlp.meta.get('lang') == 'de', 'Analyzer model must be pinned German 3.8.0')
         require({'parser', 'morphologizer', 'lemmatizer'} <= set(nlp.pipe_names), 'Required analyzer components missing')
         self.nlp = nlp
+        self.paradigms = paradigms
+        if paradigms is not None:
+            self.revision += '-' + digest([paradigms.database_sha256, paradigms.manifest_sha256])
+
+    def _lexical_conflict(self, token, particle):
+        if token.pos_ not in {'VERB', 'AUX'} or 'Fin' not in token.morph.get('VerbForm'):
+            return None
+        for other in _particle_candidates(token):
+            prefix = other.text.casefold()
+            if prefix == particle and other.dep_ == 'svp' and other.head == token:
+                continue
+            compound = prefix + token.lemma_
+            cells = ([] if self.paradigms is None else
+                     [cell for cell in self.paradigms.cells('de:VERB:' + compound, token.text + ' ' + prefix)
+                      if cell.morph.verb_form == 'Fin'])
+            if cells or prefix in SEPARABLE_PARTICLES or (other.dep_ == 'svp' and other.head == token):
+                return {'particle': other.text, 'dependency': other.dep_, 'possible_lemma': compound,
+                        'dictionary_cells': [cell.cell_id for cell in cells],
+                        'dictionary_database_sha256': self.paradigms.database_sha256 if self.paradigms else None,
+                        'dictionary_manifest_sha256': self.paradigms.manifest_sha256 if self.paradigms else None}
+        return None
 
     def __call__(self, target: Target, key: AnswerKey) -> CheckResult:
         return self.evaluate(target, key)
@@ -51,7 +105,8 @@ class SpacyAnalyzer:
             lemmas = {'der' if cell.lemma_id == ARTICLE_LEMMA_ID
                       else cell.lemma_id.split(':', 2)[2] for cell in target.cells}
             lemma = token.lemma_
-            # Explicit particle annotation is required; never guess a missing prefix.
+            # Explicit positive particle evidence is still required to accept a
+            # declared compound. Unresolved particles may only prevent acceptance.
             particle = target.fixed_argument_facts.get('separable_particle')
             if particle:
                 particles = [t for t in token.children if t.dep_ == 'svp' and t.text == particle]
@@ -61,6 +116,10 @@ class SpacyAnalyzer:
                     lemma = particle + lemma
             row = {'surface': surface, 'lemma': lemma, 'pos': token.pos_, 'morph': token.morph.to_dict(), 'dep': token.dep_}
             evidence.append(row)
+            conflict = self._lexical_conflict(token, particle)
+            if conflict is not None:
+                row['separable_reading'] = conflict
+                return CheckResult(result='abstain', reason_codes=['separable_lexical_identity_unconfirmed'], evidence={'variants': evidence})
             if lemma not in lemmas:
                 return CheckResult(result='abstain', reason_codes=['dictionary_analyzer_contradiction'], evidence={'variants': evidence})
             subject = target.fixed_argument_facts.get('subject')

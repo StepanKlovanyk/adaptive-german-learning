@@ -24,6 +24,7 @@ from delearn.app_setup.bank_config import BankBuildConfig, load_build_config
 from delearn.app_setup.bank_corpus import TargetAwareCorpus
 from delearn.domain.contracts import ID, Exercise, Strict, TaskBankItem, require
 from delearn.generation.checks import LanguageToolCheck, RulePolicy, SpacyAnalyzer
+from delearn.generation.lexicon import LocalParadigms
 from delearn.generation.corpus import TatoebaIndex
 from delearn.generation.ledger import Ledger
 from delearn.generation.llm import PortableClient, ReplayCache, Route
@@ -517,7 +518,9 @@ def execute_build(
     service = GenerationService(
         store,
         corpus,
-        SpacyAnalyzer(),
+        SpacyAnalyzer(paradigms=LocalParadigms(
+            paths["dictionary_database"], database_sha256=config.dictionary.database_sha256,
+            manifest_sha256=config.dictionary.manifest_sha256)),
         LanguageToolCheck(policy, languagetool_url),
         PortableClient(
             ledger, mode=mode, cache=ReplayCache(cache) if cache is not None else None
