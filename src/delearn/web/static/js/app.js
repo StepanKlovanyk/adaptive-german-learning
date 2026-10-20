@@ -359,8 +359,28 @@
     feedback = null; view = null; report = null;
     if (ticket === epoch) await exercise();
   }
+  function focusText() {
+    return [document.getElementById('focus-input').value, prefs.situation].filter(Boolean).join(' ');
+  }
+  function validateFocus() {
+    var input = document.getElementById('focus-input'), note = document.getElementById('focus-error');
+    var tooLong = Array.from(focusText()).length > V.focusMax;
+    if (!tooLong) {
+      input.removeAttribute('aria-invalid'); input.setAttribute('aria-describedby', 'focus-hint');
+      if (note) note.remove();
+      return true;
+    }
+    input.setAttribute('aria-invalid', 'true'); input.setAttribute('aria-describedby', 'focus-hint focus-error');
+    if (!note) {
+      note = document.createElement('p'); note.id = 'focus-error'; note.className = 'field-error'; note.setAttribute('role', 'alert');
+      document.getElementById('focus-hint').after(note);
+    }
+    note.textContent = 'Запит задовгий: не більше ' + V.focusMax + ' символів.';
+    return false;
+  }
   async function start() {
-    var ticket = epoch, rev = state.rev;
+    if (!validateFocus()) { focus('focus-input'); return; }
+    var ticket = epoch, rev = state.rev, text = focusText();
     prefs.budget = Number(document.querySelector('input[name="budget"]:checked').value);
     prefs.focus = document.getElementById('focus-input').value;
     // Pending feedback of the saved session must be shown before any new session is created.
@@ -368,7 +388,7 @@
       var recheck = await sessionGet('/sessions/' + encodeURIComponent(state.sessionId));
       if (recheck.pending_feedback) { go('exercise'); return; }
     }
-    var parsed = await Api.post('/scope/parse', { text: prefs.focus + ' ' + (prefs.situation || '') });
+    var parsed = await Api.post('/scope/parse', { text: text });
     session = await Api.post('/sessions', { budget_seconds: prefs.budget * 60, topics: parsed.topics, skills: parsed.skills, format: 'auto' });
     // The revision seen before the request: a tab that was overtaken must not write the new session pointer.
     state = { sessionId: session.id, rev: rev }; timer = { active: 0, interrupted: 0 }; view = null; feedback = null; await persist();
@@ -485,6 +505,7 @@
   });
   main.addEventListener('input', function (e) {
     if (e.target.id === 'flag-reason') { report.text = e.target.value; return; }
+    if (e.target.id === 'focus-input') { if (document.getElementById('focus-error')) validateFocus(); return; }
     if (e.target.id !== 'answer' || !view) return;
     view.value = e.target.value;
     if (view.fieldError) { view.fieldError = fieldCode(view.value); renderFieldError(e.target); }
@@ -497,7 +518,9 @@
     var chip = t.closest('.chip');
     if (chip) {
       prefs.situation = chip.getAttribute('aria-pressed') === 'true' ? null : chip.dataset.situation;
-      main.querySelectorAll('.chip').forEach(function (c) { c.setAttribute('aria-pressed', String(c.dataset.situation === prefs.situation)); }); return;
+      main.querySelectorAll('.chip').forEach(function (c) { c.setAttribute('aria-pressed', String(c.dataset.situation === prefs.situation)); });
+      if (document.getElementById('focus-error')) validateFocus();
+      return;
     }
     if (t.closest('#submit-btn') && !t.closest('#typed-form')) submit();
     if (t.closest('#dont-know')) submit('dont_know');

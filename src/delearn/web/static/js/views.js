@@ -28,6 +28,8 @@ window.Views = (function () {
 
   // Shared with the server's raw_text limit (counted in code points) and the field's maxlength.
   var ANSWER_MAX = 256;
+  // ScopeInput.text is limited by the server in Unicode code points.
+  var FOCUS_MAX = 1000;
   var FIELD_MESSAGE = {
     blank: 'Спершу введіть форму слова.',
     tooLong: 'Відповідь задовга: можна ввести не більше ' + ANSWER_MAX + ' символів.',
@@ -331,6 +333,7 @@ window.Views = (function () {
 
   return {
     answerMax: ANSWER_MAX,
+    focusMax: FOCUS_MAX,
     fieldMessage: function (code) { return FIELD_MESSAGE[code]; },
     login: login,
     missing: missing,
