@@ -1,0 +1,3116 @@
+[
+  {
+    "cells": [
+      {
+        "cell_id": "finite-aux-afef078718578765d6b8d009730372da1abec3d3d185ad479e296db22b2e0080",
+        "coverage": "partial",
+        "lemma_id": "de:AUX:werden",
+        "morph": {
+          "auxiliary": "werden",
+          "case": null,
+          "gender": null,
+          "mood": "Ind",
+          "number": "Plur",
+          "person": 3,
+          "pos": "AUX",
+          "separable": null,
+          "tense": "Pres",
+          "verb_form": "Fin"
+        },
+        "sources": [
+          {
+            "artifact_sha256": "2e66f18a093e94b29b04733d0222625695a3d5ed199e700059193895490dfb19",
+            "attribution": "Wiktionary contributors; German entry: https://en.wiktionary.org/wiki/werden#German; normalized from Kaikki/Wiktextract.",
+            "dataset": "kaikki",
+            "license_id": "CC-BY-SA-4.0 OR GFDL-1.2-or-later",
+            "record_id": "12568:35",
+            "release": "Kaikki German extraction 2026-10-03; enwiktionary dump 2026-09-02; Wiktextract 1a05e46f9efbccda6a2b2f8e21b30a9c0c46513a; Wikitextprocessor e3d6d4edb77618f4d6680edc66e3f774bea59820",
+            "uri": "https://en.wiktionary.org/wiki/werden#German"
+          }
+        ],
+        "surface": "werden"
+      }
+    ],
+    "constraint": {
+      "assessed_feature_names": [
+        "auxiliary",
+        "number",
+        "person"
+      ],
+      "auxiliary_license_id": "work-passive-9a83a81b60d17103b66ff0f1:constraint",
+      "constraint_id": "work-passive-9a83a81b60d17103b66ff0f1:constraint",
+      "construction": "process_passive",
+      "evidence_sources": [
+        {
+          "artifact_sha256": "2e66f18a093e94b29b04733d0222625695a3d5ed199e700059193895490dfb19",
+          "attribution": "Wiktionary contributors; German entry: https://en.wiktionary.org/wiki/bauen#German; normalized from Kaikki/Wiktextract.",
+          "dataset": "kaikki",
+          "license_id": "CC-BY-SA-4.0 OR GFDL-1.2-or-later",
+          "record_id": "18216:8",
+          "release": "Kaikki German extraction 2026-10-03; enwiktionary dump 2026-09-02; Wiktextract 1a05e46f9efbccda6a2b2f8e21b30a9c0c46513a; Wikitextprocessor e3d6d4edb77618f4d6680edc66e3f774bea59820",
+          "uri": "https://en.wiktionary.org/wiki/bauen#German"
+        },
+        {
+          "artifact_sha256": "145853d2dc2b438742b8ab4daec2f34f724c08592054b2bf28b14ae714da3394",
+          "attribution": "IDS grammis; authored narrow grammatical rule transcription.",
+          "dataset": "ids_grammis_rule",
+          "license_id": "authored-grammatical-rule",
+          "record_id": "process_passive",
+          "release": "construction_rules_v1",
+          "uri": "https://grammis.ids-mannheim.de/kontrastive-grammatik/3770"
+        },
+        {
+          "artifact_sha256": "2e66f18a093e94b29b04733d0222625695a3d5ed199e700059193895490dfb19",
+          "attribution": "Wiktionary contributors; German entry: https://en.wiktionary.org/wiki/werden#German; normalized from Kaikki/Wiktextract.",
+          "dataset": "kaikki",
+          "license_id": "CC-BY-SA-4.0 OR GFDL-1.2-or-later",
+          "record_id": "12568:35",
+          "release": "Kaikki German extraction 2026-10-03; enwiktionary dump 2026-09-02; Wiktextract 1a05e46f9efbccda6a2b2f8e21b30a9c0c46513a; Wikitextprocessor e3d6d4edb77618f4d6680edc66e3f774bea59820",
+          "uri": "https://en.wiktionary.org/wiki/werden#German"
+        }
+      ],
+      "expected_cells": [
+        "finite-aux-afef078718578765d6b8d009730372da1abec3d3d185ad479e296db22b2e0080"
+      ],
+      "expected_morph": {
+        "auxiliary": "werden",
+        "case": null,
+        "gender": null,
+        "mood": "Ind",
+        "number": "Plur",
+        "person": 3,
+        "pos": "AUX",
+        "separable": null,
+        "tense": "Pres",
+        "verb_form": "Fin"
+      },
+      "fixed_context_spans": [],
+      "government_rule_id": null,
+      "hard_context_morph": {
+        "auxiliary": null,
+        "case": null,
+        "gender": null,
+        "mood": "Ind",
+        "number": null,
+        "person": null,
+        "pos": "AUX",
+        "separable": null,
+        "tense": "Pres",
+        "verb_form": "Fin"
+      },
+      "hard_context_source_ids": [
+        "12568:35",
+        "18216:8",
+        "process_passive"
+      ],
+      "kind": "process_passive_auxiliary",
+      "lookup_lemma_ids": [
+        "de:AUX:haben",
+        "de:AUX:sein",
+        "de:AUX:werden"
+      ],
+      "skill": "passive_aux",
+      "target_lemma_id": "de:VERB:bauen"
+    },
+    "dictionary_manifest_sha256": "5457fd7e146733b994edd51c8a7e878d250ecb1fc378349437365f719ca7c4c9",
+    "fixed_argument_facts": {
+      "auxiliary": "werden",
+      "number": "Plur",
+      "person": "3"
+    },
+    "required_surface": "werden",
+    "target_id": "work-passive-9a83a81b60d17103b66ff0f1",
+    "topics": [
+      "work"
+    ],
+    "unit": {
+      "form": {
+        "auxiliary": "werden",
+        "case": null,
+        "gender": null,
+        "mood": null,
+        "number": null,
+        "person": null,
+        "pos": "VERB",
+        "separable": null,
+        "tense": null,
+        "verb_form": null
+      },
+      "form_id": "passive.aux.v1",
+      "language": "de",
+      "lemma": "bauen",
+      "lemma_id": "de:VERB:bauen",
+      "unit_id": "de:VERB:bauen|passive.aux.v1"
+    }
+  },
+  {
+    "cells": [
+      {
+        "cell_id": "finite-aux-3c1629928a7a2577d416ed173405c7d6e88106637f816fbf39708eafc3481e3d",
+        "coverage": "partial",
+        "lemma_id": "de:AUX:werden",
+        "morph": {
+          "auxiliary": "werden",
+          "case": null,
+          "gender": null,
+          "mood": "Ind",
+          "number": "Sing",
+          "person": 3,
+          "pos": "AUX",
+          "separable": null,
+          "tense": "Past",
+          "verb_form": "Fin"
+        },
+        "sources": [
+          {
+            "artifact_sha256": "2e66f18a093e94b29b04733d0222625695a3d5ed199e700059193895490dfb19",
+            "attribution": "Wiktionary contributors; German entry: https://en.wiktionary.org/wiki/werden#German; normalized from Kaikki/Wiktextract.",
+            "dataset": "kaikki",
+            "license_id": "CC-BY-SA-4.0 OR GFDL-1.2-or-later",
+            "record_id": "12568:43",
+            "release": "Kaikki German extraction 2026-10-03; enwiktionary dump 2026-09-02; Wiktextract 1a05e46f9efbccda6a2b2f8e21b30a9c0c46513a; Wikitextprocessor e3d6d4edb77618f4d6680edc66e3f774bea59820",
+            "uri": "https://en.wiktionary.org/wiki/werden#German"
+          }
+        ],
+        "surface": "wurde"
+      }
+    ],
+    "constraint": {
+      "assessed_feature_names": [
+        "auxiliary",
+        "number",
+        "person"
+      ],
+      "auxiliary_license_id": "work-passive-c2c98124f18ec01e0a34253e:constraint",
+      "constraint_id": "work-passive-c2c98124f18ec01e0a34253e:constraint",
+      "construction": "process_passive",
+      "evidence_sources": [
+        {
+          "artifact_sha256": "2e66f18a093e94b29b04733d0222625695a3d5ed199e700059193895490dfb19",
+          "attribution": "Wiktionary contributors; German entry: https://en.wiktionary.org/wiki/bauen#German; normalized from Kaikki/Wiktextract.",
+          "dataset": "kaikki",
+          "license_id": "CC-BY-SA-4.0 OR GFDL-1.2-or-later",
+          "record_id": "18216:8",
+          "release": "Kaikki German extraction 2026-10-03; enwiktionary dump 2026-09-02; Wiktextract 1a05e46f9efbccda6a2b2f8e21b30a9c0c46513a; Wikitextprocessor e3d6d4edb77618f4d6680edc66e3f774bea59820",
+          "uri": "https://en.wiktionary.org/wiki/bauen#German"
+        },
+        {
+          "artifact_sha256": "145853d2dc2b438742b8ab4daec2f34f724c08592054b2bf28b14ae714da3394",
+          "attribution": "IDS grammis; authored narrow grammatical rule transcription.",
+          "dataset": "ids_grammis_rule",
+          "license_id": "authored-grammatical-rule",
+          "record_id": "process_passive",
+          "release": "construction_rules_v1",
+          "uri": "https://grammis.ids-mannheim.de/kontrastive-grammatik/3770"
+        },
+        {
+          "artifact_sha256": "2e66f18a093e94b29b04733d0222625695a3d5ed199e700059193895490dfb19",
+          "attribution": "Wiktionary contributors; German entry: https://en.wiktionary.org/wiki/werden#German; normalized from Kaikki/Wiktextract.",
+          "dataset": "kaikki",
+          "license_id": "CC-BY-SA-4.0 OR GFDL-1.2-or-later",
+          "record_id": "12568:43",
+          "release": "Kaikki German extraction 2026-10-03; enwiktionary dump 2026-09-02; Wiktextract 1a05e46f9efbccda6a2b2f8e21b30a9c0c46513a; Wikitextprocessor e3d6d4edb77618f4d6680edc66e3f774bea59820",
+          "uri": "https://en.wiktionary.org/wiki/werden#German"
+        }
+      ],
+      "expected_cells": [
+        "finite-aux-3c1629928a7a2577d416ed173405c7d6e88106637f816fbf39708eafc3481e3d"
+      ],
+      "expected_morph": {
+        "auxiliary": "werden",
+        "case": null,
+        "gender": null,
+        "mood": "Ind",
+        "number": "Sing",
+        "person": 3,
+        "pos": "AUX",
+        "separable": null,
+        "tense": "Past",
+        "verb_form": "Fin"
+      },
+      "fixed_context_spans": [],
+      "government_rule_id": null,
+      "hard_context_morph": {
+        "auxiliary": null,
+        "case": null,
+        "gender": null,
+        "mood": "Ind",
+        "number": null,
+        "person": null,
+        "pos": "AUX",
+        "separable": null,
+        "tense": "Past",
+        "verb_form": "Fin"
+      },
+      "hard_context_source_ids": [
+        "12568:43",
+        "18216:8",
+        "process_passive"
+      ],
+      "kind": "process_passive_auxiliary",
+      "lookup_lemma_ids": [
+        "de:AUX:haben",
+        "de:AUX:sein",
+        "de:AUX:werden"
+      ],
+      "skill": "passive_aux",
+      "target_lemma_id": "de:VERB:bauen"
+    },
+    "dictionary_manifest_sha256": "5457fd7e146733b994edd51c8a7e878d250ecb1fc378349437365f719ca7c4c9",
+    "fixed_argument_facts": {
+      "auxiliary": "werden",
+      "number": "Sing",
+      "person": "3"
+    },
+    "required_surface": "wurde",
+    "target_id": "work-passive-c2c98124f18ec01e0a34253e",
+    "topics": [
+      "work"
+    ],
+    "unit": {
+      "form": {
+        "auxiliary": "werden",
+        "case": null,
+        "gender": null,
+        "mood": null,
+        "number": null,
+        "person": null,
+        "pos": "VERB",
+        "separable": null,
+        "tense": null,
+        "verb_form": null
+      },
+      "form_id": "passive.aux.v1",
+      "language": "de",
+      "lemma": "bauen",
+      "lemma_id": "de:VERB:bauen",
+      "unit_id": "de:VERB:bauen|passive.aux.v1"
+    }
+  },
+  {
+    "cells": [
+      {
+        "cell_id": "finite-aux-e83f616095a34f14eb831a28da684524f65a486172427542ff53a845a28703f5",
+        "coverage": "partial",
+        "lemma_id": "de:AUX:werden",
+        "morph": {
+          "auxiliary": "werden",
+          "case": null,
+          "gender": null,
+          "mood": "Ind",
+          "number": "Plur",
+          "person": 3,
+          "pos": "AUX",
+          "separable": null,
+          "tense": "Past",
+          "verb_form": "Fin"
+        },
+        "sources": [
+          {
+            "artifact_sha256": "2e66f18a093e94b29b04733d0222625695a3d5ed199e700059193895490dfb19",
+            "attribution": "Wiktionary contributors; German entry: https://en.wiktionary.org/wiki/werden#German; normalized from Kaikki/Wiktextract.",
+            "dataset": "kaikki",
+            "license_id": "CC-BY-SA-4.0 OR GFDL-1.2-or-later",
+            "record_id": "12568:50",
+            "release": "Kaikki German extraction 2026-10-03; enwiktionary dump 2026-09-02; Wiktextract 1a05e46f9efbccda6a2b2f8e21b30a9c0c46513a; Wikitextprocessor e3d6d4edb77618f4d6680edc66e3f774bea59820",
+            "uri": "https://en.wiktionary.org/wiki/werden#German"
+          }
+        ],
+        "surface": "wurden"
+      }
+    ],
+    "constraint": {
+      "assessed_feature_names": [
+        "auxiliary",
+        "number",
+        "person"
+      ],
+      "auxiliary_license_id": "work-passive-d074293145f837e8cdecc8f4:constraint",
+      "constraint_id": "work-passive-d074293145f837e8cdecc8f4:constraint",
+      "construction": "process_passive",
+      "evidence_sources": [
+        {
+          "artifact_sha256": "2e66f18a093e94b29b04733d0222625695a3d5ed199e700059193895490dfb19",
+          "attribution": "Wiktionary contributors; German entry: https://en.wiktionary.org/wiki/bauen#German; normalized from Kaikki/Wiktextract.",
+          "dataset": "kaikki",
+          "license_id": "CC-BY-SA-4.0 OR GFDL-1.2-or-later",
+          "record_id": "18216:8",
+          "release": "Kaikki German extraction 2026-10-03; enwiktionary dump 2026-09-02; Wiktextract 1a05e46f9efbccda6a2b2f8e21b30a9c0c46513a; Wikitextprocessor e3d6d4edb77618f4d6680edc66e3f774bea59820",
+          "uri": "https://en.wiktionary.org/wiki/bauen#German"
+        },
+        {
+          "artifact_sha256": "145853d2dc2b438742b8ab4daec2f34f724c08592054b2bf28b14ae714da3394",
+          "attribution": "IDS grammis; authored narrow grammatical rule transcription.",
+          "dataset": "ids_grammis_rule",
+          "license_id": "authored-grammatical-rule",
+          "record_id": "process_passive",
+          "release": "construction_rules_v1",
+          "uri": "https://grammis.ids-mannheim.de/kontrastive-grammatik/3770"
+        },
+        {
+          "artifact_sha256": "2e66f18a093e94b29b04733d0222625695a3d5ed199e700059193895490dfb19",
+          "attribution": "Wiktionary contributors; German entry: https://en.wiktionary.org/wiki/werden#German; normalized from Kaikki/Wiktextract.",
+          "dataset": "kaikki",
+          "license_id": "CC-BY-SA-4.0 OR GFDL-1.2-or-later",
+          "record_id": "12568:50",
+          "release": "Kaikki German extraction 2026-10-03; enwiktionary dump 2026-09-02; Wiktextract 1a05e46f9efbccda6a2b2f8e21b30a9c0c46513a; Wikitextprocessor e3d6d4edb77618f4d6680edc66e3f774bea59820",
+          "uri": "https://en.wiktionary.org/wiki/werden#German"
+        }
+      ],
+      "expected_cells": [
+        "finite-aux-e83f616095a34f14eb831a28da684524f65a486172427542ff53a845a28703f5"
+      ],
+      "expected_morph": {
+        "auxiliary": "werden",
+        "case": null,
+        "gender": null,
+        "mood": "Ind",
+        "number": "Plur",
+        "person": 3,
+        "pos": "AUX",
+        "separable": null,
+        "tense": "Past",
+        "verb_form": "Fin"
+      },
+      "fixed_context_spans": [],
+      "government_rule_id": null,
+      "hard_context_morph": {
+        "auxiliary": null,
+        "case": null,
+        "gender": null,
+        "mood": "Ind",
+        "number": null,
+        "person": null,
+        "pos": "AUX",
+        "separable": null,
+        "tense": "Past",
+        "verb_form": "Fin"
+      },
+      "hard_context_source_ids": [
+        "12568:50",
+        "18216:8",
+        "process_passive"
+      ],
+      "kind": "process_passive_auxiliary",
+      "lookup_lemma_ids": [
+        "de:AUX:haben",
+        "de:AUX:sein",
+        "de:AUX:werden"
+      ],
+      "skill": "passive_aux",
+      "target_lemma_id": "de:VERB:bauen"
+    },
+    "dictionary_manifest_sha256": "5457fd7e146733b994edd51c8a7e878d250ecb1fc378349437365f719ca7c4c9",
+    "fixed_argument_facts": {
+      "auxiliary": "werden",
+      "number": "Plur",
+      "person": "3"
+    },
+    "required_surface": "wurden",
+    "target_id": "work-passive-d074293145f837e8cdecc8f4",
+    "topics": [
+      "work"
+    ],
+    "unit": {
+      "form": {
+        "auxiliary": "werden",
+        "case": null,
+        "gender": null,
+        "mood": null,
+        "number": null,
+        "person": null,
+        "pos": "VERB",
+        "separable": null,
+        "tense": null,
+        "verb_form": null
+      },
+      "form_id": "passive.aux.v1",
+      "language": "de",
+      "lemma": "bauen",
+      "lemma_id": "de:VERB:bauen",
+      "unit_id": "de:VERB:bauen|passive.aux.v1"
+    }
+  },
+  {
+    "cells": [
+      {
+        "cell_id": "finite-aux-afef078718578765d6b8d009730372da1abec3d3d185ad479e296db22b2e0080",
+        "coverage": "partial",
+        "lemma_id": "de:AUX:werden",
+        "morph": {
+          "auxiliary": "werden",
+          "case": null,
+          "gender": null,
+          "mood": "Ind",
+          "number": "Plur",
+          "person": 3,
+          "pos": "AUX",
+          "separable": null,
+          "tense": "Pres",
+          "verb_form": "Fin"
+        },
+        "sources": [
+          {
+            "artifact_sha256": "2e66f18a093e94b29b04733d0222625695a3d5ed199e700059193895490dfb19",
+            "attribution": "Wiktionary contributors; German entry: https://en.wiktionary.org/wiki/werden#German; normalized from Kaikki/Wiktextract.",
+            "dataset": "kaikki",
+            "license_id": "CC-BY-SA-4.0 OR GFDL-1.2-or-later",
+            "record_id": "12568:35",
+            "release": "Kaikki German extraction 2026-10-03; enwiktionary dump 2026-09-02; Wiktextract 1a05e46f9efbccda6a2b2f8e21b30a9c0c46513a; Wikitextprocessor e3d6d4edb77618f4d6680edc66e3f774bea59820",
+            "uri": "https://en.wiktionary.org/wiki/werden#German"
+          }
+        ],
+        "surface": "werden"
+      }
+    ],
+    "constraint": {
+      "assessed_feature_names": [
+        "auxiliary",
+        "number",
+        "person"
+      ],
+      "auxiliary_license_id": "work-passive-d8c005fac79fb01733dd4889:constraint",
+      "constraint_id": "work-passive-d8c005fac79fb01733dd4889:constraint",
+      "construction": "process_passive",
+      "evidence_sources": [
+        {
+          "artifact_sha256": "2e66f18a093e94b29b04733d0222625695a3d5ed199e700059193895490dfb19",
+          "attribution": "Wiktionary contributors; German entry: https://en.wiktionary.org/wiki/finden#German; normalized from Kaikki/Wiktextract.",
+          "dataset": "kaikki",
+          "license_id": "CC-BY-SA-4.0 OR GFDL-1.2-or-later",
+          "record_id": "8398:7",
+          "release": "Kaikki German extraction 2026-10-03; enwiktionary dump 2026-09-02; Wiktextract 1a05e46f9efbccda6a2b2f8e21b30a9c0c46513a; Wikitextprocessor e3d6d4edb77618f4d6680edc66e3f774bea59820",
+          "uri": "https://en.wiktionary.org/wiki/finden#German"
+        },
+        {
+          "artifact_sha256": "f1a57fbedd9129ebe2b07fe97d4e5532c07bfdd682c71fcc2738f529c9d91023",
+          "attribution": "IDS grammis; authored narrow grammatical rule transcription.",
+          "dataset": "ids_grammis_rule",
+          "license_id": "authored-grammatical-rule",
+          "record_id": "perfect_auxiliary",
+          "release": "construction_rules_v1",
+          "uri": "https://grammis.ids-mannheim.de/kontrastive-grammatik/4147"
+        },
+        {
+          "artifact_sha256": "145853d2dc2b438742b8ab4daec2f34f724c08592054b2bf28b14ae714da3394",
+          "attribution": "IDS grammis; authored narrow grammatical rule transcription.",
+          "dataset": "ids_grammis_rule",
+          "license_id": "authored-grammatical-rule",
+          "record_id": "process_passive",
+          "release": "construction_rules_v1",
+          "uri": "https://grammis.ids-mannheim.de/kontrastive-grammatik/3770"
+        },
+        {
+          "artifact_sha256": "2e66f18a093e94b29b04733d0222625695a3d5ed199e700059193895490dfb19",
+          "attribution": "Wiktionary contributors; German entry: https://en.wiktionary.org/wiki/werden#German; normalized from Kaikki/Wiktextract.",
+          "dataset": "kaikki",
+          "license_id": "CC-BY-SA-4.0 OR GFDL-1.2-or-later",
+          "record_id": "12568:35",
+          "release": "Kaikki German extraction 2026-10-03; enwiktionary dump 2026-09-02; Wiktextract 1a05e46f9efbccda6a2b2f8e21b30a9c0c46513a; Wikitextprocessor e3d6d4edb77618f4d6680edc66e3f774bea59820",
+          "uri": "https://en.wiktionary.org/wiki/werden#German"
+        }
+      ],
+      "expected_cells": [
+        "finite-aux-afef078718578765d6b8d009730372da1abec3d3d185ad479e296db22b2e0080"
+      ],
+      "expected_morph": {
+        "auxiliary": "werden",
+        "case": null,
+        "gender": null,
+        "mood": "Ind",
+        "number": "Plur",
+        "person": 3,
+        "pos": "AUX",
+        "separable": null,
+        "tense": "Pres",
+        "verb_form": "Fin"
+      },
+      "fixed_context_spans": [],
+      "government_rule_id": null,
+      "hard_context_morph": {
+        "auxiliary": null,
+        "case": null,
+        "gender": null,
+        "mood": "Ind",
+        "number": null,
+        "person": null,
+        "pos": "AUX",
+        "separable": null,
+        "tense": "Pres",
+        "verb_form": "Fin"
+      },
+      "hard_context_source_ids": [
+        "12568:35",
+        "8398:7",
+        "perfect_auxiliary",
+        "process_passive"
+      ],
+      "kind": "process_passive_auxiliary",
+      "lookup_lemma_ids": [
+        "de:AUX:haben",
+        "de:AUX:sein",
+        "de:AUX:werden"
+      ],
+      "skill": "passive_aux",
+      "target_lemma_id": "de:VERB:finden"
+    },
+    "dictionary_manifest_sha256": "5457fd7e146733b994edd51c8a7e878d250ecb1fc378349437365f719ca7c4c9",
+    "fixed_argument_facts": {
+      "auxiliary": "werden",
+      "number": "Plur",
+      "person": "3"
+    },
+    "required_surface": "werden",
+    "target_id": "work-passive-d8c005fac79fb01733dd4889",
+    "topics": [
+      "work"
+    ],
+    "unit": {
+      "form": {
+        "auxiliary": "werden",
+        "case": null,
+        "gender": null,
+        "mood": null,
+        "number": null,
+        "person": null,
+        "pos": "VERB",
+        "separable": null,
+        "tense": null,
+        "verb_form": null
+      },
+      "form_id": "passive.aux.v1",
+      "language": "de",
+      "lemma": "finden",
+      "lemma_id": "de:VERB:finden",
+      "unit_id": "de:VERB:finden|passive.aux.v1"
+    }
+  },
+  {
+    "cells": [
+      {
+        "cell_id": "finite-aux-3c1629928a7a2577d416ed173405c7d6e88106637f816fbf39708eafc3481e3d",
+        "coverage": "partial",
+        "lemma_id": "de:AUX:werden",
+        "morph": {
+          "auxiliary": "werden",
+          "case": null,
+          "gender": null,
+          "mood": "Ind",
+          "number": "Sing",
+          "person": 3,
+          "pos": "AUX",
+          "separable": null,
+          "tense": "Past",
+          "verb_form": "Fin"
+        },
+        "sources": [
+          {
+            "artifact_sha256": "2e66f18a093e94b29b04733d0222625695a3d5ed199e700059193895490dfb19",
+            "attribution": "Wiktionary contributors; German entry: https://en.wiktionary.org/wiki/werden#German; normalized from Kaikki/Wiktextract.",
+            "dataset": "kaikki",
+            "license_id": "CC-BY-SA-4.0 OR GFDL-1.2-or-later",
+            "record_id": "12568:43",
+            "release": "Kaikki German extraction 2026-10-03; enwiktionary dump 2026-09-02; Wiktextract 1a05e46f9efbccda6a2b2f8e21b30a9c0c46513a; Wikitextprocessor e3d6d4edb77618f4d6680edc66e3f774bea59820",
+            "uri": "https://en.wiktionary.org/wiki/werden#German"
+          }
+        ],
+        "surface": "wurde"
+      }
+    ],
+    "constraint": {
+      "assessed_feature_names": [
+        "auxiliary",
+        "number",
+        "person"
+      ],
+      "auxiliary_license_id": "work-passive-abe0ba0e29bfbaadfa0d24ab:constraint",
+      "constraint_id": "work-passive-abe0ba0e29bfbaadfa0d24ab:constraint",
+      "construction": "process_passive",
+      "evidence_sources": [
+        {
+          "artifact_sha256": "2e66f18a093e94b29b04733d0222625695a3d5ed199e700059193895490dfb19",
+          "attribution": "Wiktionary contributors; German entry: https://en.wiktionary.org/wiki/finden#German; normalized from Kaikki/Wiktextract.",
+          "dataset": "kaikki",
+          "license_id": "CC-BY-SA-4.0 OR GFDL-1.2-or-later",
+          "record_id": "8398:7",
+          "release": "Kaikki German extraction 2026-10-03; enwiktionary dump 2026-09-02; Wiktextract 1a05e46f9efbccda6a2b2f8e21b30a9c0c46513a; Wikitextprocessor e3d6d4edb77618f4d6680edc66e3f774bea59820",
+          "uri": "https://en.wiktionary.org/wiki/finden#German"
+        },
+        {
+          "artifact_sha256": "f1a57fbedd9129ebe2b07fe97d4e5532c07bfdd682c71fcc2738f529c9d91023",
+          "attribution": "IDS grammis; authored narrow grammatical rule transcription.",
+          "dataset": "ids_grammis_rule",
+          "license_id": "authored-grammatical-rule",
+          "record_id": "perfect_auxiliary",
+          "release": "construction_rules_v1",
+          "uri": "https://grammis.ids-mannheim.de/kontrastive-grammatik/4147"
+        },
+        {
+          "artifact_sha256": "145853d2dc2b438742b8ab4daec2f34f724c08592054b2bf28b14ae714da3394",
+          "attribution": "IDS grammis; authored narrow grammatical rule transcription.",
+          "dataset": "ids_grammis_rule",
+          "license_id": "authored-grammatical-rule",
+          "record_id": "process_passive",
+          "release": "construction_rules_v1",
+          "uri": "https://grammis.ids-mannheim.de/kontrastive-grammatik/3770"
+        },
+        {
+          "artifact_sha256": "2e66f18a093e94b29b04733d0222625695a3d5ed199e700059193895490dfb19",
+          "attribution": "Wiktionary contributors; German entry: https://en.wiktionary.org/wiki/werden#German; normalized from Kaikki/Wiktextract.",
+          "dataset": "kaikki",
+          "license_id": "CC-BY-SA-4.0 OR GFDL-1.2-or-later",
+          "record_id": "12568:43",
+          "release": "Kaikki German extraction 2026-10-03; enwiktionary dump 2026-09-02; Wiktextract 1a05e46f9efbccda6a2b2f8e21b30a9c0c46513a; Wikitextprocessor e3d6d4edb77618f4d6680edc66e3f774bea59820",
+          "uri": "https://en.wiktionary.org/wiki/werden#German"
+        }
+      ],
+      "expected_cells": [
+        "finite-aux-3c1629928a7a2577d416ed173405c7d6e88106637f816fbf39708eafc3481e3d"
+      ],
+      "expected_morph": {
+        "auxiliary": "werden",
+        "case": null,
+        "gender": null,
+        "mood": "Ind",
+        "number": "Sing",
+        "person": 3,
+        "pos": "AUX",
+        "separable": null,
+        "tense": "Past",
+        "verb_form": "Fin"
+      },
+      "fixed_context_spans": [],
+      "government_rule_id": null,
+      "hard_context_morph": {
+        "auxiliary": null,
+        "case": null,
+        "gender": null,
+        "mood": "Ind",
+        "number": null,
+        "person": null,
+        "pos": "AUX",
+        "separable": null,
+        "tense": "Past",
+        "verb_form": "Fin"
+      },
+      "hard_context_source_ids": [
+        "12568:43",
+        "8398:7",
+        "perfect_auxiliary",
+        "process_passive"
+      ],
+      "kind": "process_passive_auxiliary",
+      "lookup_lemma_ids": [
+        "de:AUX:haben",
+        "de:AUX:sein",
+        "de:AUX:werden"
+      ],
+      "skill": "passive_aux",
+      "target_lemma_id": "de:VERB:finden"
+    },
+    "dictionary_manifest_sha256": "5457fd7e146733b994edd51c8a7e878d250ecb1fc378349437365f719ca7c4c9",
+    "fixed_argument_facts": {
+      "auxiliary": "werden",
+      "number": "Sing",
+      "person": "3"
+    },
+    "required_surface": "wurde",
+    "target_id": "work-passive-abe0ba0e29bfbaadfa0d24ab",
+    "topics": [
+      "work"
+    ],
+    "unit": {
+      "form": {
+        "auxiliary": "werden",
+        "case": null,
+        "gender": null,
+        "mood": null,
+        "number": null,
+        "person": null,
+        "pos": "VERB",
+        "separable": null,
+        "tense": null,
+        "verb_form": null
+      },
+      "form_id": "passive.aux.v1",
+      "language": "de",
+      "lemma": "finden",
+      "lemma_id": "de:VERB:finden",
+      "unit_id": "de:VERB:finden|passive.aux.v1"
+    }
+  },
+  {
+    "cells": [
+      {
+        "cell_id": "finite-aux-e83f616095a34f14eb831a28da684524f65a486172427542ff53a845a28703f5",
+        "coverage": "partial",
+        "lemma_id": "de:AUX:werden",
+        "morph": {
+          "auxiliary": "werden",
+          "case": null,
+          "gender": null,
+          "mood": "Ind",
+          "number": "Plur",
+          "person": 3,
+          "pos": "AUX",
+          "separable": null,
+          "tense": "Past",
+          "verb_form": "Fin"
+        },
+        "sources": [
+          {
+            "artifact_sha256": "2e66f18a093e94b29b04733d0222625695a3d5ed199e700059193895490dfb19",
+            "attribution": "Wiktionary contributors; German entry: https://en.wiktionary.org/wiki/werden#German; normalized from Kaikki/Wiktextract.",
+            "dataset": "kaikki",
+            "license_id": "CC-BY-SA-4.0 OR GFDL-1.2-or-later",
+            "record_id": "12568:50",
+            "release": "Kaikki German extraction 2026-10-03; enwiktionary dump 2026-09-02; Wiktextract 1a05e46f9efbccda6a2b2f8e21b30a9c0c46513a; Wikitextprocessor e3d6d4edb77618f4d6680edc66e3f774bea59820",
+            "uri": "https://en.wiktionary.org/wiki/werden#German"
+          }
+        ],
+        "surface": "wurden"
+      }
+    ],
+    "constraint": {
+      "assessed_feature_names": [
+        "auxiliary",
+        "number",
+        "person"
+      ],
+      "auxiliary_license_id": "work-passive-e2c5b20d160152751b4c581b:constraint",
+      "constraint_id": "work-passive-e2c5b20d160152751b4c581b:constraint",
+      "construction": "process_passive",
+      "evidence_sources": [
+        {
+          "artifact_sha256": "2e66f18a093e94b29b04733d0222625695a3d5ed199e700059193895490dfb19",
+          "attribution": "Wiktionary contributors; German entry: https://en.wiktionary.org/wiki/finden#German; normalized from Kaikki/Wiktextract.",
+          "dataset": "kaikki",
+          "license_id": "CC-BY-SA-4.0 OR GFDL-1.2-or-later",
+          "record_id": "8398:7",
+          "release": "Kaikki German extraction 2026-10-03; enwiktionary dump 2026-09-02; Wiktextract 1a05e46f9efbccda6a2b2f8e21b30a9c0c46513a; Wikitextprocessor e3d6d4edb77618f4d6680edc66e3f774bea59820",
+          "uri": "https://en.wiktionary.org/wiki/finden#German"
+        },
+        {
+          "artifact_sha256": "f1a57fbedd9129ebe2b07fe97d4e5532c07bfdd682c71fcc2738f529c9d91023",
+          "attribution": "IDS grammis; authored narrow grammatical rule transcription.",
+          "dataset": "ids_grammis_rule",
+          "license_id": "authored-grammatical-rule",
+          "record_id": "perfect_auxiliary",
+          "release": "construction_rules_v1",
+          "uri": "https://grammis.ids-mannheim.de/kontrastive-grammatik/4147"
+        },
+        {
+          "artifact_sha256": "145853d2dc2b438742b8ab4daec2f34f724c08592054b2bf28b14ae714da3394",
+          "attribution": "IDS grammis; authored narrow grammatical rule transcription.",
+          "dataset": "ids_grammis_rule",
+          "license_id": "authored-grammatical-rule",
+          "record_id": "process_passive",
+          "release": "construction_rules_v1",
+          "uri": "https://grammis.ids-mannheim.de/kontrastive-grammatik/3770"
+        },
+        {
+          "artifact_sha256": "2e66f18a093e94b29b04733d0222625695a3d5ed199e700059193895490dfb19",
+          "attribution": "Wiktionary contributors; German entry: https://en.wiktionary.org/wiki/werden#German; normalized from Kaikki/Wiktextract.",
+          "dataset": "kaikki",
+          "license_id": "CC-BY-SA-4.0 OR GFDL-1.2-or-later",
+          "record_id": "12568:50",
+          "release": "Kaikki German extraction 2026-10-03; enwiktionary dump 2026-09-02; Wiktextract 1a05e46f9efbccda6a2b2f8e21b30a9c0c46513a; Wikitextprocessor e3d6d4edb77618f4d6680edc66e3f774bea59820",
+          "uri": "https://en.wiktionary.org/wiki/werden#German"
+        }
+      ],
+      "expected_cells": [
+        "finite-aux-e83f616095a34f14eb831a28da684524f65a486172427542ff53a845a28703f5"
+      ],
+      "expected_morph": {
+        "auxiliary": "werden",
+        "case": null,
+        "gender": null,
+        "mood": "Ind",
+        "number": "Plur",
+        "person": 3,
+        "pos": "AUX",
+        "separable": null,
+        "tense": "Past",
+        "verb_form": "Fin"
+      },
+      "fixed_context_spans": [],
+      "government_rule_id": null,
+      "hard_context_morph": {
+        "auxiliary": null,
+        "case": null,
+        "gender": null,
+        "mood": "Ind",
+        "number": null,
+        "person": null,
+        "pos": "AUX",
+        "separable": null,
+        "tense": "Past",
+        "verb_form": "Fin"
+      },
+      "hard_context_source_ids": [
+        "12568:50",
+        "8398:7",
+        "perfect_auxiliary",
+        "process_passive"
+      ],
+      "kind": "process_passive_auxiliary",
+      "lookup_lemma_ids": [
+        "de:AUX:haben",
+        "de:AUX:sein",
+        "de:AUX:werden"
+      ],
+      "skill": "passive_aux",
+      "target_lemma_id": "de:VERB:finden"
+    },
+    "dictionary_manifest_sha256": "5457fd7e146733b994edd51c8a7e878d250ecb1fc378349437365f719ca7c4c9",
+    "fixed_argument_facts": {
+      "auxiliary": "werden",
+      "number": "Plur",
+      "person": "3"
+    },
+    "required_surface": "wurden",
+    "target_id": "work-passive-e2c5b20d160152751b4c581b",
+    "topics": [
+      "work"
+    ],
+    "unit": {
+      "form": {
+        "auxiliary": "werden",
+        "case": null,
+        "gender": null,
+        "mood": null,
+        "number": null,
+        "person": null,
+        "pos": "VERB",
+        "separable": null,
+        "tense": null,
+        "verb_form": null
+      },
+      "form_id": "passive.aux.v1",
+      "language": "de",
+      "lemma": "finden",
+      "lemma_id": "de:VERB:finden",
+      "unit_id": "de:VERB:finden|passive.aux.v1"
+    }
+  },
+  {
+    "cells": [
+      {
+        "cell_id": "finite-aux-afef078718578765d6b8d009730372da1abec3d3d185ad479e296db22b2e0080",
+        "coverage": "partial",
+        "lemma_id": "de:AUX:werden",
+        "morph": {
+          "auxiliary": "werden",
+          "case": null,
+          "gender": null,
+          "mood": "Ind",
+          "number": "Plur",
+          "person": 3,
+          "pos": "AUX",
+          "separable": null,
+          "tense": "Pres",
+          "verb_form": "Fin"
+        },
+        "sources": [
+          {
+            "artifact_sha256": "2e66f18a093e94b29b04733d0222625695a3d5ed199e700059193895490dfb19",
+            "attribution": "Wiktionary contributors; German entry: https://en.wiktionary.org/wiki/werden#German; normalized from Kaikki/Wiktextract.",
+            "dataset": "kaikki",
+            "license_id": "CC-BY-SA-4.0 OR GFDL-1.2-or-later",
+            "record_id": "12568:35",
+            "release": "Kaikki German extraction 2026-10-03; enwiktionary dump 2026-09-02; Wiktextract 1a05e46f9efbccda6a2b2f8e21b30a9c0c46513a; Wikitextprocessor e3d6d4edb77618f4d6680edc66e3f774bea59820",
+            "uri": "https://en.wiktionary.org/wiki/werden#German"
+          }
+        ],
+        "surface": "werden"
+      }
+    ],
+    "constraint": {
+      "assessed_feature_names": [
+        "auxiliary",
+        "number",
+        "person"
+      ],
+      "auxiliary_license_id": "work-passive-0d1561c218d46410eae207f0:constraint",
+      "constraint_id": "work-passive-0d1561c218d46410eae207f0:constraint",
+      "construction": "process_passive",
+      "evidence_sources": [
+        {
+          "artifact_sha256": "2e66f18a093e94b29b04733d0222625695a3d5ed199e700059193895490dfb19",
+          "attribution": "Wiktionary contributors; German entry: https://en.wiktionary.org/wiki/lernen#German; normalized from Kaikki/Wiktextract.",
+          "dataset": "kaikki",
+          "license_id": "CC-BY-SA-4.0 OR GFDL-1.2-or-later",
+          "record_id": "2470:7",
+          "release": "Kaikki German extraction 2026-10-03; enwiktionary dump 2026-09-02; Wiktextract 1a05e46f9efbccda6a2b2f8e21b30a9c0c46513a; Wikitextprocessor e3d6d4edb77618f4d6680edc66e3f774bea59820",
+          "uri": "https://en.wiktionary.org/wiki/lernen#German"
+        },
+        {
+          "artifact_sha256": "f1a57fbedd9129ebe2b07fe97d4e5532c07bfdd682c71fcc2738f529c9d91023",
+          "attribution": "IDS grammis; authored narrow grammatical rule transcription.",
+          "dataset": "ids_grammis_rule",
+          "license_id": "authored-grammatical-rule",
+          "record_id": "perfect_auxiliary",
+          "release": "construction_rules_v1",
+          "uri": "https://grammis.ids-mannheim.de/kontrastive-grammatik/4147"
+        },
+        {
+          "artifact_sha256": "145853d2dc2b438742b8ab4daec2f34f724c08592054b2bf28b14ae714da3394",
+          "attribution": "IDS grammis; authored narrow grammatical rule transcription.",
+          "dataset": "ids_grammis_rule",
+          "license_id": "authored-grammatical-rule",
+          "record_id": "process_passive",
+          "release": "construction_rules_v1",
+          "uri": "https://grammis.ids-mannheim.de/kontrastive-grammatik/3770"
+        },
+        {
+          "artifact_sha256": "2e66f18a093e94b29b04733d0222625695a3d5ed199e700059193895490dfb19",
+          "attribution": "Wiktionary contributors; German entry: https://en.wiktionary.org/wiki/werden#German; normalized from Kaikki/Wiktextract.",
+          "dataset": "kaikki",
+          "license_id": "CC-BY-SA-4.0 OR GFDL-1.2-or-later",
+          "record_id": "12568:35",
+          "release": "Kaikki German extraction 2026-10-03; enwiktionary dump 2026-09-02; Wiktextract 1a05e46f9efbccda6a2b2f8e21b30a9c0c46513a; Wikitextprocessor e3d6d4edb77618f4d6680edc66e3f774bea59820",
+          "uri": "https://en.wiktionary.org/wiki/werden#German"
+        }
+      ],
+      "expected_cells": [
+        "finite-aux-afef078718578765d6b8d009730372da1abec3d3d185ad479e296db22b2e0080"
+      ],
+      "expected_morph": {
+        "auxiliary": "werden",
+        "case": null,
+        "gender": null,
+        "mood": "Ind",
+        "number": "Plur",
+        "person": 3,
+        "pos": "AUX",
+        "separable": null,
+        "tense": "Pres",
+        "verb_form": "Fin"
+      },
+      "fixed_context_spans": [],
+      "government_rule_id": null,
+      "hard_context_morph": {
+        "auxiliary": null,
+        "case": null,
+        "gender": null,
+        "mood": "Ind",
+        "number": null,
+        "person": null,
+        "pos": "AUX",
+        "separable": null,
+        "tense": "Pres",
+        "verb_form": "Fin"
+      },
+      "hard_context_source_ids": [
+        "12568:35",
+        "2470:7",
+        "perfect_auxiliary",
+        "process_passive"
+      ],
+      "kind": "process_passive_auxiliary",
+      "lookup_lemma_ids": [
+        "de:AUX:haben",
+        "de:AUX:sein",
+        "de:AUX:werden"
+      ],
+      "skill": "passive_aux",
+      "target_lemma_id": "de:VERB:lernen"
+    },
+    "dictionary_manifest_sha256": "5457fd7e146733b994edd51c8a7e878d250ecb1fc378349437365f719ca7c4c9",
+    "fixed_argument_facts": {
+      "auxiliary": "werden",
+      "number": "Plur",
+      "person": "3"
+    },
+    "required_surface": "werden",
+    "target_id": "work-passive-0d1561c218d46410eae207f0",
+    "topics": [
+      "work"
+    ],
+    "unit": {
+      "form": {
+        "auxiliary": "werden",
+        "case": null,
+        "gender": null,
+        "mood": null,
+        "number": null,
+        "person": null,
+        "pos": "VERB",
+        "separable": null,
+        "tense": null,
+        "verb_form": null
+      },
+      "form_id": "passive.aux.v1",
+      "language": "de",
+      "lemma": "lernen",
+      "lemma_id": "de:VERB:lernen",
+      "unit_id": "de:VERB:lernen|passive.aux.v1"
+    }
+  },
+  {
+    "cells": [
+      {
+        "cell_id": "finite-aux-3c1629928a7a2577d416ed173405c7d6e88106637f816fbf39708eafc3481e3d",
+        "coverage": "partial",
+        "lemma_id": "de:AUX:werden",
+        "morph": {
+          "auxiliary": "werden",
+          "case": null,
+          "gender": null,
+          "mood": "Ind",
+          "number": "Sing",
+          "person": 3,
+          "pos": "AUX",
+          "separable": null,
+          "tense": "Past",
+          "verb_form": "Fin"
+        },
+        "sources": [
+          {
+            "artifact_sha256": "2e66f18a093e94b29b04733d0222625695a3d5ed199e700059193895490dfb19",
+            "attribution": "Wiktionary contributors; German entry: https://en.wiktionary.org/wiki/werden#German; normalized from Kaikki/Wiktextract.",
+            "dataset": "kaikki",
+            "license_id": "CC-BY-SA-4.0 OR GFDL-1.2-or-later",
+            "record_id": "12568:43",
+            "release": "Kaikki German extraction 2026-10-03; enwiktionary dump 2026-09-02; Wiktextract 1a05e46f9efbccda6a2b2f8e21b30a9c0c46513a; Wikitextprocessor e3d6d4edb77618f4d6680edc66e3f774bea59820",
+            "uri": "https://en.wiktionary.org/wiki/werden#German"
+          }
+        ],
+        "surface": "wurde"
+      }
+    ],
+    "constraint": {
+      "assessed_feature_names": [
+        "auxiliary",
+        "number",
+        "person"
+      ],
+      "auxiliary_license_id": "work-passive-3059c38440e4d35a5e22d0b5:constraint",
+      "constraint_id": "work-passive-3059c38440e4d35a5e22d0b5:constraint",
+      "construction": "process_passive",
+      "evidence_sources": [
+        {
+          "artifact_sha256": "2e66f18a093e94b29b04733d0222625695a3d5ed199e700059193895490dfb19",
+          "attribution": "Wiktionary contributors; German entry: https://en.wiktionary.org/wiki/lernen#German; normalized from Kaikki/Wiktextract.",
+          "dataset": "kaikki",
+          "license_id": "CC-BY-SA-4.0 OR GFDL-1.2-or-later",
+          "record_id": "2470:7",
+          "release": "Kaikki German extraction 2026-10-03; enwiktionary dump 2026-09-02; Wiktextract 1a05e46f9efbccda6a2b2f8e21b30a9c0c46513a; Wikitextprocessor e3d6d4edb77618f4d6680edc66e3f774bea59820",
+          "uri": "https://en.wiktionary.org/wiki/lernen#German"
+        },
+        {
+          "artifact_sha256": "f1a57fbedd9129ebe2b07fe97d4e5532c07bfdd682c71fcc2738f529c9d91023",
+          "attribution": "IDS grammis; authored narrow grammatical rule transcription.",
+          "dataset": "ids_grammis_rule",
+          "license_id": "authored-grammatical-rule",
+          "record_id": "perfect_auxiliary",
+          "release": "construction_rules_v1",
+          "uri": "https://grammis.ids-mannheim.de/kontrastive-grammatik/4147"
+        },
+        {
+          "artifact_sha256": "145853d2dc2b438742b8ab4daec2f34f724c08592054b2bf28b14ae714da3394",
+          "attribution": "IDS grammis; authored narrow grammatical rule transcription.",
+          "dataset": "ids_grammis_rule",
+          "license_id": "authored-grammatical-rule",
+          "record_id": "process_passive",
+          "release": "construction_rules_v1",
+          "uri": "https://grammis.ids-mannheim.de/kontrastive-grammatik/3770"
+        },
+        {
+          "artifact_sha256": "2e66f18a093e94b29b04733d0222625695a3d5ed199e700059193895490dfb19",
+          "attribution": "Wiktionary contributors; German entry: https://en.wiktionary.org/wiki/werden#German; normalized from Kaikki/Wiktextract.",
+          "dataset": "kaikki",
+          "license_id": "CC-BY-SA-4.0 OR GFDL-1.2-or-later",
+          "record_id": "12568:43",
+          "release": "Kaikki German extraction 2026-10-03; enwiktionary dump 2026-09-02; Wiktextract 1a05e46f9efbccda6a2b2f8e21b30a9c0c46513a; Wikitextprocessor e3d6d4edb77618f4d6680edc66e3f774bea59820",
+          "uri": "https://en.wiktionary.org/wiki/werden#German"
+        }
+      ],
+      "expected_cells": [
+        "finite-aux-3c1629928a7a2577d416ed173405c7d6e88106637f816fbf39708eafc3481e3d"
+      ],
+      "expected_morph": {
+        "auxiliary": "werden",
+        "case": null,
+        "gender": null,
+        "mood": "Ind",
+        "number": "Sing",
+        "person": 3,
+        "pos": "AUX",
+        "separable": null,
+        "tense": "Past",
+        "verb_form": "Fin"
+      },
+      "fixed_context_spans": [],
+      "government_rule_id": null,
+      "hard_context_morph": {
+        "auxiliary": null,
+        "case": null,
+        "gender": null,
+        "mood": "Ind",
+        "number": null,
+        "person": null,
+        "pos": "AUX",
+        "separable": null,
+        "tense": "Past",
+        "verb_form": "Fin"
+      },
+      "hard_context_source_ids": [
+        "12568:43",
+        "2470:7",
+        "perfect_auxiliary",
+        "process_passive"
+      ],
+      "kind": "process_passive_auxiliary",
+      "lookup_lemma_ids": [
+        "de:AUX:haben",
+        "de:AUX:sein",
+        "de:AUX:werden"
+      ],
+      "skill": "passive_aux",
+      "target_lemma_id": "de:VERB:lernen"
+    },
+    "dictionary_manifest_sha256": "5457fd7e146733b994edd51c8a7e878d250ecb1fc378349437365f719ca7c4c9",
+    "fixed_argument_facts": {
+      "auxiliary": "werden",
+      "number": "Sing",
+      "person": "3"
+    },
+    "required_surface": "wurde",
+    "target_id": "work-passive-3059c38440e4d35a5e22d0b5",
+    "topics": [
+      "work"
+    ],
+    "unit": {
+      "form": {
+        "auxiliary": "werden",
+        "case": null,
+        "gender": null,
+        "mood": null,
+        "number": null,
+        "person": null,
+        "pos": "VERB",
+        "separable": null,
+        "tense": null,
+        "verb_form": null
+      },
+      "form_id": "passive.aux.v1",
+      "language": "de",
+      "lemma": "lernen",
+      "lemma_id": "de:VERB:lernen",
+      "unit_id": "de:VERB:lernen|passive.aux.v1"
+    }
+  },
+  {
+    "cells": [
+      {
+        "cell_id": "finite-aux-e83f616095a34f14eb831a28da684524f65a486172427542ff53a845a28703f5",
+        "coverage": "partial",
+        "lemma_id": "de:AUX:werden",
+        "morph": {
+          "auxiliary": "werden",
+          "case": null,
+          "gender": null,
+          "mood": "Ind",
+          "number": "Plur",
+          "person": 3,
+          "pos": "AUX",
+          "separable": null,
+          "tense": "Past",
+          "verb_form": "Fin"
+        },
+        "sources": [
+          {
+            "artifact_sha256": "2e66f18a093e94b29b04733d0222625695a3d5ed199e700059193895490dfb19",
+            "attribution": "Wiktionary contributors; German entry: https://en.wiktionary.org/wiki/werden#German; normalized from Kaikki/Wiktextract.",
+            "dataset": "kaikki",
+            "license_id": "CC-BY-SA-4.0 OR GFDL-1.2-or-later",
+            "record_id": "12568:50",
+            "release": "Kaikki German extraction 2026-10-03; enwiktionary dump 2026-09-02; Wiktextract 1a05e46f9efbccda6a2b2f8e21b30a9c0c46513a; Wikitextprocessor e3d6d4edb77618f4d6680edc66e3f774bea59820",
+            "uri": "https://en.wiktionary.org/wiki/werden#German"
+          }
+        ],
+        "surface": "wurden"
+      }
+    ],
+    "constraint": {
+      "assessed_feature_names": [
+        "auxiliary",
+        "number",
+        "person"
+      ],
+      "auxiliary_license_id": "work-passive-5f7db1e5321e20fd3bf09f2a:constraint",
+      "constraint_id": "work-passive-5f7db1e5321e20fd3bf09f2a:constraint",
+      "construction": "process_passive",
+      "evidence_sources": [
+        {
+          "artifact_sha256": "2e66f18a093e94b29b04733d0222625695a3d5ed199e700059193895490dfb19",
+          "attribution": "Wiktionary contributors; German entry: https://en.wiktionary.org/wiki/lernen#German; normalized from Kaikki/Wiktextract.",
+          "dataset": "kaikki",
+          "license_id": "CC-BY-SA-4.0 OR GFDL-1.2-or-later",
+          "record_id": "2470:7",
+          "release": "Kaikki German extraction 2026-10-03; enwiktionary dump 2026-09-02; Wiktextract 1a05e46f9efbccda6a2b2f8e21b30a9c0c46513a; Wikitextprocessor e3d6d4edb77618f4d6680edc66e3f774bea59820",
+          "uri": "https://en.wiktionary.org/wiki/lernen#German"
+        },
+        {
+          "artifact_sha256": "f1a57fbedd9129ebe2b07fe97d4e5532c07bfdd682c71fcc2738f529c9d91023",
+          "attribution": "IDS grammis; authored narrow grammatical rule transcription.",
+          "dataset": "ids_grammis_rule",
+          "license_id": "authored-grammatical-rule",
+          "record_id": "perfect_auxiliary",
+          "release": "construction_rules_v1",
+          "uri": "https://grammis.ids-mannheim.de/kontrastive-grammatik/4147"
+        },
+        {
+          "artifact_sha256": "145853d2dc2b438742b8ab4daec2f34f724c08592054b2bf28b14ae714da3394",
+          "attribution": "IDS grammis; authored narrow grammatical rule transcription.",
+          "dataset": "ids_grammis_rule",
+          "license_id": "authored-grammatical-rule",
+          "record_id": "process_passive",
+          "release": "construction_rules_v1",
+          "uri": "https://grammis.ids-mannheim.de/kontrastive-grammatik/3770"
+        },
+        {
+          "artifact_sha256": "2e66f18a093e94b29b04733d0222625695a3d5ed199e700059193895490dfb19",
+          "attribution": "Wiktionary contributors; German entry: https://en.wiktionary.org/wiki/werden#German; normalized from Kaikki/Wiktextract.",
+          "dataset": "kaikki",
+          "license_id": "CC-BY-SA-4.0 OR GFDL-1.2-or-later",
+          "record_id": "12568:50",
+          "release": "Kaikki German extraction 2026-10-03; enwiktionary dump 2026-09-02; Wiktextract 1a05e46f9efbccda6a2b2f8e21b30a9c0c46513a; Wikitextprocessor e3d6d4edb77618f4d6680edc66e3f774bea59820",
+          "uri": "https://en.wiktionary.org/wiki/werden#German"
+        }
+      ],
+      "expected_cells": [
+        "finite-aux-e83f616095a34f14eb831a28da684524f65a486172427542ff53a845a28703f5"
+      ],
+      "expected_morph": {
+        "auxiliary": "werden",
+        "case": null,
+        "gender": null,
+        "mood": "Ind",
+        "number": "Plur",
+        "person": 3,
+        "pos": "AUX",
+        "separable": null,
+        "tense": "Past",
+        "verb_form": "Fin"
+      },
+      "fixed_context_spans": [],
+      "government_rule_id": null,
+      "hard_context_morph": {
+        "auxiliary": null,
+        "case": null,
+        "gender": null,
+        "mood": "Ind",
+        "number": null,
+        "person": null,
+        "pos": "AUX",
+        "separable": null,
+        "tense": "Past",
+        "verb_form": "Fin"
+      },
+      "hard_context_source_ids": [
+        "12568:50",
+        "2470:7",
+        "perfect_auxiliary",
+        "process_passive"
+      ],
+      "kind": "process_passive_auxiliary",
+      "lookup_lemma_ids": [
+        "de:AUX:haben",
+        "de:AUX:sein",
+        "de:AUX:werden"
+      ],
+      "skill": "passive_aux",
+      "target_lemma_id": "de:VERB:lernen"
+    },
+    "dictionary_manifest_sha256": "5457fd7e146733b994edd51c8a7e878d250ecb1fc378349437365f719ca7c4c9",
+    "fixed_argument_facts": {
+      "auxiliary": "werden",
+      "number": "Plur",
+      "person": "3"
+    },
+    "required_surface": "wurden",
+    "target_id": "work-passive-5f7db1e5321e20fd3bf09f2a",
+    "topics": [
+      "work"
+    ],
+    "unit": {
+      "form": {
+        "auxiliary": "werden",
+        "case": null,
+        "gender": null,
+        "mood": null,
+        "number": null,
+        "person": null,
+        "pos": "VERB",
+        "separable": null,
+        "tense": null,
+        "verb_form": null
+      },
+      "form_id": "passive.aux.v1",
+      "language": "de",
+      "lemma": "lernen",
+      "lemma_id": "de:VERB:lernen",
+      "unit_id": "de:VERB:lernen|passive.aux.v1"
+    }
+  },
+  {
+    "cells": [
+      {
+        "cell_id": "finite-aux-afef078718578765d6b8d009730372da1abec3d3d185ad479e296db22b2e0080",
+        "coverage": "partial",
+        "lemma_id": "de:AUX:werden",
+        "morph": {
+          "auxiliary": "werden",
+          "case": null,
+          "gender": null,
+          "mood": "Ind",
+          "number": "Plur",
+          "person": 3,
+          "pos": "AUX",
+          "separable": null,
+          "tense": "Pres",
+          "verb_form": "Fin"
+        },
+        "sources": [
+          {
+            "artifact_sha256": "2e66f18a093e94b29b04733d0222625695a3d5ed199e700059193895490dfb19",
+            "attribution": "Wiktionary contributors; German entry: https://en.wiktionary.org/wiki/werden#German; normalized from Kaikki/Wiktextract.",
+            "dataset": "kaikki",
+            "license_id": "CC-BY-SA-4.0 OR GFDL-1.2-or-later",
+            "record_id": "12568:35",
+            "release": "Kaikki German extraction 2026-10-03; enwiktionary dump 2026-09-02; Wiktextract 1a05e46f9efbccda6a2b2f8e21b30a9c0c46513a; Wikitextprocessor e3d6d4edb77618f4d6680edc66e3f774bea59820",
+            "uri": "https://en.wiktionary.org/wiki/werden#German"
+          }
+        ],
+        "surface": "werden"
+      }
+    ],
+    "constraint": {
+      "assessed_feature_names": [
+        "auxiliary",
+        "number",
+        "person"
+      ],
+      "auxiliary_license_id": "work-passive-5ef53f74ce1ba99b9cff0813:constraint",
+      "constraint_id": "work-passive-5ef53f74ce1ba99b9cff0813:constraint",
+      "construction": "process_passive",
+      "evidence_sources": [
+        {
+          "artifact_sha256": "2e66f18a093e94b29b04733d0222625695a3d5ed199e700059193895490dfb19",
+          "attribution": "Wiktionary contributors; German entry: https://en.wiktionary.org/wiki/lesen#German; normalized from Kaikki/Wiktextract.",
+          "dataset": "kaikki",
+          "license_id": "CC-BY-SA-4.0 OR GFDL-1.2-or-later",
+          "record_id": "1583:7",
+          "release": "Kaikki German extraction 2026-10-03; enwiktionary dump 2026-09-02; Wiktextract 1a05e46f9efbccda6a2b2f8e21b30a9c0c46513a; Wikitextprocessor e3d6d4edb77618f4d6680edc66e3f774bea59820",
+          "uri": "https://en.wiktionary.org/wiki/lesen#German"
+        },
+        {
+          "artifact_sha256": "f1a57fbedd9129ebe2b07fe97d4e5532c07bfdd682c71fcc2738f529c9d91023",
+          "attribution": "IDS grammis; authored narrow grammatical rule transcription.",
+          "dataset": "ids_grammis_rule",
+          "license_id": "authored-grammatical-rule",
+          "record_id": "perfect_auxiliary",
+          "release": "construction_rules_v1",
+          "uri": "https://grammis.ids-mannheim.de/kontrastive-grammatik/4147"
+        },
+        {
+          "artifact_sha256": "145853d2dc2b438742b8ab4daec2f34f724c08592054b2bf28b14ae714da3394",
+          "attribution": "IDS grammis; authored narrow grammatical rule transcription.",
+          "dataset": "ids_grammis_rule",
+          "license_id": "authored-grammatical-rule",
+          "record_id": "process_passive",
+          "release": "construction_rules_v1",
+          "uri": "https://grammis.ids-mannheim.de/kontrastive-grammatik/3770"
+        },
+        {
+          "artifact_sha256": "2e66f18a093e94b29b04733d0222625695a3d5ed199e700059193895490dfb19",
+          "attribution": "Wiktionary contributors; German entry: https://en.wiktionary.org/wiki/werden#German; normalized from Kaikki/Wiktextract.",
+          "dataset": "kaikki",
+          "license_id": "CC-BY-SA-4.0 OR GFDL-1.2-or-later",
+          "record_id": "12568:35",
+          "release": "Kaikki German extraction 2026-10-03; enwiktionary dump 2026-09-02; Wiktextract 1a05e46f9efbccda6a2b2f8e21b30a9c0c46513a; Wikitextprocessor e3d6d4edb77618f4d6680edc66e3f774bea59820",
+          "uri": "https://en.wiktionary.org/wiki/werden#German"
+        }
+      ],
+      "expected_cells": [
+        "finite-aux-afef078718578765d6b8d009730372da1abec3d3d185ad479e296db22b2e0080"
+      ],
+      "expected_morph": {
+        "auxiliary": "werden",
+        "case": null,
+        "gender": null,
+        "mood": "Ind",
+        "number": "Plur",
+        "person": 3,
+        "pos": "AUX",
+        "separable": null,
+        "tense": "Pres",
+        "verb_form": "Fin"
+      },
+      "fixed_context_spans": [],
+      "government_rule_id": null,
+      "hard_context_morph": {
+        "auxiliary": null,
+        "case": null,
+        "gender": null,
+        "mood": "Ind",
+        "number": null,
+        "person": null,
+        "pos": "AUX",
+        "separable": null,
+        "tense": "Pres",
+        "verb_form": "Fin"
+      },
+      "hard_context_source_ids": [
+        "12568:35",
+        "1583:7",
+        "perfect_auxiliary",
+        "process_passive"
+      ],
+      "kind": "process_passive_auxiliary",
+      "lookup_lemma_ids": [
+        "de:AUX:haben",
+        "de:AUX:sein",
+        "de:AUX:werden"
+      ],
+      "skill": "passive_aux",
+      "target_lemma_id": "de:VERB:lesen"
+    },
+    "dictionary_manifest_sha256": "5457fd7e146733b994edd51c8a7e878d250ecb1fc378349437365f719ca7c4c9",
+    "fixed_argument_facts": {
+      "auxiliary": "werden",
+      "number": "Plur",
+      "person": "3"
+    },
+    "required_surface": "werden",
+    "target_id": "work-passive-5ef53f74ce1ba99b9cff0813",
+    "topics": [
+      "work"
+    ],
+    "unit": {
+      "form": {
+        "auxiliary": "werden",
+        "case": null,
+        "gender": null,
+        "mood": null,
+        "number": null,
+        "person": null,
+        "pos": "VERB",
+        "separable": null,
+        "tense": null,
+        "verb_form": null
+      },
+      "form_id": "passive.aux.v1",
+      "language": "de",
+      "lemma": "lesen",
+      "lemma_id": "de:VERB:lesen",
+      "unit_id": "de:VERB:lesen|passive.aux.v1"
+    }
+  },
+  {
+    "cells": [
+      {
+        "cell_id": "finite-aux-3c1629928a7a2577d416ed173405c7d6e88106637f816fbf39708eafc3481e3d",
+        "coverage": "partial",
+        "lemma_id": "de:AUX:werden",
+        "morph": {
+          "auxiliary": "werden",
+          "case": null,
+          "gender": null,
+          "mood": "Ind",
+          "number": "Sing",
+          "person": 3,
+          "pos": "AUX",
+          "separable": null,
+          "tense": "Past",
+          "verb_form": "Fin"
+        },
+        "sources": [
+          {
+            "artifact_sha256": "2e66f18a093e94b29b04733d0222625695a3d5ed199e700059193895490dfb19",
+            "attribution": "Wiktionary contributors; German entry: https://en.wiktionary.org/wiki/werden#German; normalized from Kaikki/Wiktextract.",
+            "dataset": "kaikki",
+            "license_id": "CC-BY-SA-4.0 OR GFDL-1.2-or-later",
+            "record_id": "12568:43",
+            "release": "Kaikki German extraction 2026-10-03; enwiktionary dump 2026-09-02; Wiktextract 1a05e46f9efbccda6a2b2f8e21b30a9c0c46513a; Wikitextprocessor e3d6d4edb77618f4d6680edc66e3f774bea59820",
+            "uri": "https://en.wiktionary.org/wiki/werden#German"
+          }
+        ],
+        "surface": "wurde"
+      }
+    ],
+    "constraint": {
+      "assessed_feature_names": [
+        "auxiliary",
+        "number",
+        "person"
+      ],
+      "auxiliary_license_id": "work-passive-ad9a90cf941fd8cefd1411eb:constraint",
+      "constraint_id": "work-passive-ad9a90cf941fd8cefd1411eb:constraint",
+      "construction": "process_passive",
+      "evidence_sources": [
+        {
+          "artifact_sha256": "2e66f18a093e94b29b04733d0222625695a3d5ed199e700059193895490dfb19",
+          "attribution": "Wiktionary contributors; German entry: https://en.wiktionary.org/wiki/lesen#German; normalized from Kaikki/Wiktextract.",
+          "dataset": "kaikki",
+          "license_id": "CC-BY-SA-4.0 OR GFDL-1.2-or-later",
+          "record_id": "1583:7",
+          "release": "Kaikki German extraction 2026-10-03; enwiktionary dump 2026-09-02; Wiktextract 1a05e46f9efbccda6a2b2f8e21b30a9c0c46513a; Wikitextprocessor e3d6d4edb77618f4d6680edc66e3f774bea59820",
+          "uri": "https://en.wiktionary.org/wiki/lesen#German"
+        },
+        {
+          "artifact_sha256": "f1a57fbedd9129ebe2b07fe97d4e5532c07bfdd682c71fcc2738f529c9d91023",
+          "attribution": "IDS grammis; authored narrow grammatical rule transcription.",
+          "dataset": "ids_grammis_rule",
+          "license_id": "authored-grammatical-rule",
+          "record_id": "perfect_auxiliary",
+          "release": "construction_rules_v1",
+          "uri": "https://grammis.ids-mannheim.de/kontrastive-grammatik/4147"
+        },
+        {
+          "artifact_sha256": "145853d2dc2b438742b8ab4daec2f34f724c08592054b2bf28b14ae714da3394",
+          "attribution": "IDS grammis; authored narrow grammatical rule transcription.",
+          "dataset": "ids_grammis_rule",
+          "license_id": "authored-grammatical-rule",
+          "record_id": "process_passive",
+          "release": "construction_rules_v1",
+          "uri": "https://grammis.ids-mannheim.de/kontrastive-grammatik/3770"
+        },
+        {
+          "artifact_sha256": "2e66f18a093e94b29b04733d0222625695a3d5ed199e700059193895490dfb19",
+          "attribution": "Wiktionary contributors; German entry: https://en.wiktionary.org/wiki/werden#German; normalized from Kaikki/Wiktextract.",
+          "dataset": "kaikki",
+          "license_id": "CC-BY-SA-4.0 OR GFDL-1.2-or-later",
+          "record_id": "12568:43",
+          "release": "Kaikki German extraction 2026-10-03; enwiktionary dump 2026-09-02; Wiktextract 1a05e46f9efbccda6a2b2f8e21b30a9c0c46513a; Wikitextprocessor e3d6d4edb77618f4d6680edc66e3f774bea59820",
+          "uri": "https://en.wiktionary.org/wiki/werden#German"
+        }
+      ],
+      "expected_cells": [
+        "finite-aux-3c1629928a7a2577d416ed173405c7d6e88106637f816fbf39708eafc3481e3d"
+      ],
+      "expected_morph": {
+        "auxiliary": "werden",
+        "case": null,
+        "gender": null,
+        "mood": "Ind",
+        "number": "Sing",
+        "person": 3,
+        "pos": "AUX",
+        "separable": null,
+        "tense": "Past",
+        "verb_form": "Fin"
+      },
+      "fixed_context_spans": [],
+      "government_rule_id": null,
+      "hard_context_morph": {
+        "auxiliary": null,
+        "case": null,
+        "gender": null,
+        "mood": "Ind",
+        "number": null,
+        "person": null,
+        "pos": "AUX",
+        "separable": null,
+        "tense": "Past",
+        "verb_form": "Fin"
+      },
+      "hard_context_source_ids": [
+        "12568:43",
+        "1583:7",
+        "perfect_auxiliary",
+        "process_passive"
+      ],
+      "kind": "process_passive_auxiliary",
+      "lookup_lemma_ids": [
+        "de:AUX:haben",
+        "de:AUX:sein",
+        "de:AUX:werden"
+      ],
+      "skill": "passive_aux",
+      "target_lemma_id": "de:VERB:lesen"
+    },
+    "dictionary_manifest_sha256": "5457fd7e146733b994edd51c8a7e878d250ecb1fc378349437365f719ca7c4c9",
+    "fixed_argument_facts": {
+      "auxiliary": "werden",
+      "number": "Sing",
+      "person": "3"
+    },
+    "required_surface": "wurde",
+    "target_id": "work-passive-ad9a90cf941fd8cefd1411eb",
+    "topics": [
+      "work"
+    ],
+    "unit": {
+      "form": {
+        "auxiliary": "werden",
+        "case": null,
+        "gender": null,
+        "mood": null,
+        "number": null,
+        "person": null,
+        "pos": "VERB",
+        "separable": null,
+        "tense": null,
+        "verb_form": null
+      },
+      "form_id": "passive.aux.v1",
+      "language": "de",
+      "lemma": "lesen",
+      "lemma_id": "de:VERB:lesen",
+      "unit_id": "de:VERB:lesen|passive.aux.v1"
+    }
+  },
+  {
+    "cells": [
+      {
+        "cell_id": "finite-aux-e83f616095a34f14eb831a28da684524f65a486172427542ff53a845a28703f5",
+        "coverage": "partial",
+        "lemma_id": "de:AUX:werden",
+        "morph": {
+          "auxiliary": "werden",
+          "case": null,
+          "gender": null,
+          "mood": "Ind",
+          "number": "Plur",
+          "person": 3,
+          "pos": "AUX",
+          "separable": null,
+          "tense": "Past",
+          "verb_form": "Fin"
+        },
+        "sources": [
+          {
+            "artifact_sha256": "2e66f18a093e94b29b04733d0222625695a3d5ed199e700059193895490dfb19",
+            "attribution": "Wiktionary contributors; German entry: https://en.wiktionary.org/wiki/werden#German; normalized from Kaikki/Wiktextract.",
+            "dataset": "kaikki",
+            "license_id": "CC-BY-SA-4.0 OR GFDL-1.2-or-later",
+            "record_id": "12568:50",
+            "release": "Kaikki German extraction 2026-10-03; enwiktionary dump 2026-09-02; Wiktextract 1a05e46f9efbccda6a2b2f8e21b30a9c0c46513a; Wikitextprocessor e3d6d4edb77618f4d6680edc66e3f774bea59820",
+            "uri": "https://en.wiktionary.org/wiki/werden#German"
+          }
+        ],
+        "surface": "wurden"
+      }
+    ],
+    "constraint": {
+      "assessed_feature_names": [
+        "auxiliary",
+        "number",
+        "person"
+      ],
+      "auxiliary_license_id": "work-passive-37e90021cd20237c6000a061:constraint",
+      "constraint_id": "work-passive-37e90021cd20237c6000a061:constraint",
+      "construction": "process_passive",
+      "evidence_sources": [
+        {
+          "artifact_sha256": "2e66f18a093e94b29b04733d0222625695a3d5ed199e700059193895490dfb19",
+          "attribution": "Wiktionary contributors; German entry: https://en.wiktionary.org/wiki/lesen#German; normalized from Kaikki/Wiktextract.",
+          "dataset": "kaikki",
+          "license_id": "CC-BY-SA-4.0 OR GFDL-1.2-or-later",
+          "record_id": "1583:7",
+          "release": "Kaikki German extraction 2026-10-03; enwiktionary dump 2026-09-02; Wiktextract 1a05e46f9efbccda6a2b2f8e21b30a9c0c46513a; Wikitextprocessor e3d6d4edb77618f4d6680edc66e3f774bea59820",
+          "uri": "https://en.wiktionary.org/wiki/lesen#German"
+        },
+        {
+          "artifact_sha256": "f1a57fbedd9129ebe2b07fe97d4e5532c07bfdd682c71fcc2738f529c9d91023",
+          "attribution": "IDS grammis; authored narrow grammatical rule transcription.",
+          "dataset": "ids_grammis_rule",
+          "license_id": "authored-grammatical-rule",
+          "record_id": "perfect_auxiliary",
+          "release": "construction_rules_v1",
+          "uri": "https://grammis.ids-mannheim.de/kontrastive-grammatik/4147"
+        },
+        {
+          "artifact_sha256": "145853d2dc2b438742b8ab4daec2f34f724c08592054b2bf28b14ae714da3394",
+          "attribution": "IDS grammis; authored narrow grammatical rule transcription.",
+          "dataset": "ids_grammis_rule",
+          "license_id": "authored-grammatical-rule",
+          "record_id": "process_passive",
+          "release": "construction_rules_v1",
+          "uri": "https://grammis.ids-mannheim.de/kontrastive-grammatik/3770"
+        },
+        {
+          "artifact_sha256": "2e66f18a093e94b29b04733d0222625695a3d5ed199e700059193895490dfb19",
+          "attribution": "Wiktionary contributors; German entry: https://en.wiktionary.org/wiki/werden#German; normalized from Kaikki/Wiktextract.",
+          "dataset": "kaikki",
+          "license_id": "CC-BY-SA-4.0 OR GFDL-1.2-or-later",
+          "record_id": "12568:50",
+          "release": "Kaikki German extraction 2026-10-03; enwiktionary dump 2026-09-02; Wiktextract 1a05e46f9efbccda6a2b2f8e21b30a9c0c46513a; Wikitextprocessor e3d6d4edb77618f4d6680edc66e3f774bea59820",
+          "uri": "https://en.wiktionary.org/wiki/werden#German"
+        }
+      ],
+      "expected_cells": [
+        "finite-aux-e83f616095a34f14eb831a28da684524f65a486172427542ff53a845a28703f5"
+      ],
+      "expected_morph": {
+        "auxiliary": "werden",
+        "case": null,
+        "gender": null,
+        "mood": "Ind",
+        "number": "Plur",
+        "person": 3,
+        "pos": "AUX",
+        "separable": null,
+        "tense": "Past",
+        "verb_form": "Fin"
+      },
+      "fixed_context_spans": [],
+      "government_rule_id": null,
+      "hard_context_morph": {
+        "auxiliary": null,
+        "case": null,
+        "gender": null,
+        "mood": "Ind",
+        "number": null,
+        "person": null,
+        "pos": "AUX",
+        "separable": null,
+        "tense": "Past",
+        "verb_form": "Fin"
+      },
+      "hard_context_source_ids": [
+        "12568:50",
+        "1583:7",
+        "perfect_auxiliary",
+        "process_passive"
+      ],
+      "kind": "process_passive_auxiliary",
+      "lookup_lemma_ids": [
+        "de:AUX:haben",
+        "de:AUX:sein",
+        "de:AUX:werden"
+      ],
+      "skill": "passive_aux",
+      "target_lemma_id": "de:VERB:lesen"
+    },
+    "dictionary_manifest_sha256": "5457fd7e146733b994edd51c8a7e878d250ecb1fc378349437365f719ca7c4c9",
+    "fixed_argument_facts": {
+      "auxiliary": "werden",
+      "number": "Plur",
+      "person": "3"
+    },
+    "required_surface": "wurden",
+    "target_id": "work-passive-37e90021cd20237c6000a061",
+    "topics": [
+      "work"
+    ],
+    "unit": {
+      "form": {
+        "auxiliary": "werden",
+        "case": null,
+        "gender": null,
+        "mood": null,
+        "number": null,
+        "person": null,
+        "pos": "VERB",
+        "separable": null,
+        "tense": null,
+        "verb_form": null
+      },
+      "form_id": "passive.aux.v1",
+      "language": "de",
+      "lemma": "lesen",
+      "lemma_id": "de:VERB:lesen",
+      "unit_id": "de:VERB:lesen|passive.aux.v1"
+    }
+  },
+  {
+    "cells": [
+      {
+        "cell_id": "finite-aux-afef078718578765d6b8d009730372da1abec3d3d185ad479e296db22b2e0080",
+        "coverage": "partial",
+        "lemma_id": "de:AUX:werden",
+        "morph": {
+          "auxiliary": "werden",
+          "case": null,
+          "gender": null,
+          "mood": "Ind",
+          "number": "Plur",
+          "person": 3,
+          "pos": "AUX",
+          "separable": null,
+          "tense": "Pres",
+          "verb_form": "Fin"
+        },
+        "sources": [
+          {
+            "artifact_sha256": "2e66f18a093e94b29b04733d0222625695a3d5ed199e700059193895490dfb19",
+            "attribution": "Wiktionary contributors; German entry: https://en.wiktionary.org/wiki/werden#German; normalized from Kaikki/Wiktextract.",
+            "dataset": "kaikki",
+            "license_id": "CC-BY-SA-4.0 OR GFDL-1.2-or-later",
+            "record_id": "12568:35",
+            "release": "Kaikki German extraction 2026-10-03; enwiktionary dump 2026-09-02; Wiktextract 1a05e46f9efbccda6a2b2f8e21b30a9c0c46513a; Wikitextprocessor e3d6d4edb77618f4d6680edc66e3f774bea59820",
+            "uri": "https://en.wiktionary.org/wiki/werden#German"
+          }
+        ],
+        "surface": "werden"
+      }
+    ],
+    "constraint": {
+      "assessed_feature_names": [
+        "auxiliary",
+        "number",
+        "person"
+      ],
+      "auxiliary_license_id": "work-passive-648bf22b144259f262ca87c2:constraint",
+      "constraint_id": "work-passive-648bf22b144259f262ca87c2:constraint",
+      "construction": "process_passive",
+      "evidence_sources": [
+        {
+          "artifact_sha256": "2e66f18a093e94b29b04733d0222625695a3d5ed199e700059193895490dfb19",
+          "attribution": "Wiktionary contributors; German entry: https://en.wiktionary.org/wiki/machen#German; normalized from Kaikki/Wiktextract.",
+          "dataset": "kaikki",
+          "license_id": "CC-BY-SA-4.0 OR GFDL-1.2-or-later",
+          "record_id": "423:8",
+          "release": "Kaikki German extraction 2026-10-03; enwiktionary dump 2026-09-02; Wiktextract 1a05e46f9efbccda6a2b2f8e21b30a9c0c46513a; Wikitextprocessor e3d6d4edb77618f4d6680edc66e3f774bea59820",
+          "uri": "https://en.wiktionary.org/wiki/machen#German"
+        },
+        {
+          "artifact_sha256": "145853d2dc2b438742b8ab4daec2f34f724c08592054b2bf28b14ae714da3394",
+          "attribution": "IDS grammis; authored narrow grammatical rule transcription.",
+          "dataset": "ids_grammis_rule",
+          "license_id": "authored-grammatical-rule",
+          "record_id": "process_passive",
+          "release": "construction_rules_v1",
+          "uri": "https://grammis.ids-mannheim.de/kontrastive-grammatik/3770"
+        },
+        {
+          "artifact_sha256": "2e66f18a093e94b29b04733d0222625695a3d5ed199e700059193895490dfb19",
+          "attribution": "Wiktionary contributors; German entry: https://en.wiktionary.org/wiki/werden#German; normalized from Kaikki/Wiktextract.",
+          "dataset": "kaikki",
+          "license_id": "CC-BY-SA-4.0 OR GFDL-1.2-or-later",
+          "record_id": "12568:35",
+          "release": "Kaikki German extraction 2026-10-03; enwiktionary dump 2026-09-02; Wiktextract 1a05e46f9efbccda6a2b2f8e21b30a9c0c46513a; Wikitextprocessor e3d6d4edb77618f4d6680edc66e3f774bea59820",
+          "uri": "https://en.wiktionary.org/wiki/werden#German"
+        }
+      ],
+      "expected_cells": [
+        "finite-aux-afef078718578765d6b8d009730372da1abec3d3d185ad479e296db22b2e0080"
+      ],
+      "expected_morph": {
+        "auxiliary": "werden",
+        "case": null,
+        "gender": null,
+        "mood": "Ind",
+        "number": "Plur",
+        "person": 3,
+        "pos": "AUX",
+        "separable": null,
+        "tense": "Pres",
+        "verb_form": "Fin"
+      },
+      "fixed_context_spans": [],
+      "government_rule_id": null,
+      "hard_context_morph": {
+        "auxiliary": null,
+        "case": null,
+        "gender": null,
+        "mood": "Ind",
+        "number": null,
+        "person": null,
+        "pos": "AUX",
+        "separable": null,
+        "tense": "Pres",
+        "verb_form": "Fin"
+      },
+      "hard_context_source_ids": [
+        "12568:35",
+        "423:8",
+        "process_passive"
+      ],
+      "kind": "process_passive_auxiliary",
+      "lookup_lemma_ids": [
+        "de:AUX:haben",
+        "de:AUX:sein",
+        "de:AUX:werden"
+      ],
+      "skill": "passive_aux",
+      "target_lemma_id": "de:VERB:machen"
+    },
+    "dictionary_manifest_sha256": "5457fd7e146733b994edd51c8a7e878d250ecb1fc378349437365f719ca7c4c9",
+    "fixed_argument_facts": {
+      "auxiliary": "werden",
+      "number": "Plur",
+      "person": "3"
+    },
+    "required_surface": "werden",
+    "target_id": "work-passive-648bf22b144259f262ca87c2",
+    "topics": [
+      "work"
+    ],
+    "unit": {
+      "form": {
+        "auxiliary": "werden",
+        "case": null,
+        "gender": null,
+        "mood": null,
+        "number": null,
+        "person": null,
+        "pos": "VERB",
+        "separable": null,
+        "tense": null,
+        "verb_form": null
+      },
+      "form_id": "passive.aux.v1",
+      "language": "de",
+      "lemma": "machen",
+      "lemma_id": "de:VERB:machen",
+      "unit_id": "de:VERB:machen|passive.aux.v1"
+    }
+  },
+  {
+    "cells": [
+      {
+        "cell_id": "finite-aux-3c1629928a7a2577d416ed173405c7d6e88106637f816fbf39708eafc3481e3d",
+        "coverage": "partial",
+        "lemma_id": "de:AUX:werden",
+        "morph": {
+          "auxiliary": "werden",
+          "case": null,
+          "gender": null,
+          "mood": "Ind",
+          "number": "Sing",
+          "person": 3,
+          "pos": "AUX",
+          "separable": null,
+          "tense": "Past",
+          "verb_form": "Fin"
+        },
+        "sources": [
+          {
+            "artifact_sha256": "2e66f18a093e94b29b04733d0222625695a3d5ed199e700059193895490dfb19",
+            "attribution": "Wiktionary contributors; German entry: https://en.wiktionary.org/wiki/werden#German; normalized from Kaikki/Wiktextract.",
+            "dataset": "kaikki",
+            "license_id": "CC-BY-SA-4.0 OR GFDL-1.2-or-later",
+            "record_id": "12568:43",
+            "release": "Kaikki German extraction 2026-10-03; enwiktionary dump 2026-09-02; Wiktextract 1a05e46f9efbccda6a2b2f8e21b30a9c0c46513a; Wikitextprocessor e3d6d4edb77618f4d6680edc66e3f774bea59820",
+            "uri": "https://en.wiktionary.org/wiki/werden#German"
+          }
+        ],
+        "surface": "wurde"
+      }
+    ],
+    "constraint": {
+      "assessed_feature_names": [
+        "auxiliary",
+        "number",
+        "person"
+      ],
+      "auxiliary_license_id": "work-passive-32b6a94a82e205f8ea8dcdb5:constraint",
+      "constraint_id": "work-passive-32b6a94a82e205f8ea8dcdb5:constraint",
+      "construction": "process_passive",
+      "evidence_sources": [
+        {
+          "artifact_sha256": "2e66f18a093e94b29b04733d0222625695a3d5ed199e700059193895490dfb19",
+          "attribution": "Wiktionary contributors; German entry: https://en.wiktionary.org/wiki/machen#German; normalized from Kaikki/Wiktextract.",
+          "dataset": "kaikki",
+          "license_id": "CC-BY-SA-4.0 OR GFDL-1.2-or-later",
+          "record_id": "423:8",
+          "release": "Kaikki German extraction 2026-10-03; enwiktionary dump 2026-09-02; Wiktextract 1a05e46f9efbccda6a2b2f8e21b30a9c0c46513a; Wikitextprocessor e3d6d4edb77618f4d6680edc66e3f774bea59820",
+          "uri": "https://en.wiktionary.org/wiki/machen#German"
+        },
+        {
+          "artifact_sha256": "145853d2dc2b438742b8ab4daec2f34f724c08592054b2bf28b14ae714da3394",
+          "attribution": "IDS grammis; authored narrow grammatical rule transcription.",
+          "dataset": "ids_grammis_rule",
+          "license_id": "authored-grammatical-rule",
+          "record_id": "process_passive",
+          "release": "construction_rules_v1",
+          "uri": "https://grammis.ids-mannheim.de/kontrastive-grammatik/3770"
+        },
+        {
+          "artifact_sha256": "2e66f18a093e94b29b04733d0222625695a3d5ed199e700059193895490dfb19",
+          "attribution": "Wiktionary contributors; German entry: https://en.wiktionary.org/wiki/werden#German; normalized from Kaikki/Wiktextract.",
+          "dataset": "kaikki",
+          "license_id": "CC-BY-SA-4.0 OR GFDL-1.2-or-later",
+          "record_id": "12568:43",
+          "release": "Kaikki German extraction 2026-10-03; enwiktionary dump 2026-09-02; Wiktextract 1a05e46f9efbccda6a2b2f8e21b30a9c0c46513a; Wikitextprocessor e3d6d4edb77618f4d6680edc66e3f774bea59820",
+          "uri": "https://en.wiktionary.org/wiki/werden#German"
+        }
+      ],
+      "expected_cells": [
+        "finite-aux-3c1629928a7a2577d416ed173405c7d6e88106637f816fbf39708eafc3481e3d"
+      ],
+      "expected_morph": {
+        "auxiliary": "werden",
+        "case": null,
+        "gender": null,
+        "mood": "Ind",
+        "number": "Sing",
+        "person": 3,
+        "pos": "AUX",
+        "separable": null,
+        "tense": "Past",
+        "verb_form": "Fin"
+      },
+      "fixed_context_spans": [],
+      "government_rule_id": null,
+      "hard_context_morph": {
+        "auxiliary": null,
+        "case": null,
+        "gender": null,
+        "mood": "Ind",
+        "number": null,
+        "person": null,
+        "pos": "AUX",
+        "separable": null,
+        "tense": "Past",
+        "verb_form": "Fin"
+      },
+      "hard_context_source_ids": [
+        "12568:43",
+        "423:8",
+        "process_passive"
+      ],
+      "kind": "process_passive_auxiliary",
+      "lookup_lemma_ids": [
+        "de:AUX:haben",
+        "de:AUX:sein",
+        "de:AUX:werden"
+      ],
+      "skill": "passive_aux",
+      "target_lemma_id": "de:VERB:machen"
+    },
+    "dictionary_manifest_sha256": "5457fd7e146733b994edd51c8a7e878d250ecb1fc378349437365f719ca7c4c9",
+    "fixed_argument_facts": {
+      "auxiliary": "werden",
+      "number": "Sing",
+      "person": "3"
+    },
+    "required_surface": "wurde",
+    "target_id": "work-passive-32b6a94a82e205f8ea8dcdb5",
+    "topics": [
+      "work"
+    ],
+    "unit": {
+      "form": {
+        "auxiliary": "werden",
+        "case": null,
+        "gender": null,
+        "mood": null,
+        "number": null,
+        "person": null,
+        "pos": "VERB",
+        "separable": null,
+        "tense": null,
+        "verb_form": null
+      },
+      "form_id": "passive.aux.v1",
+      "language": "de",
+      "lemma": "machen",
+      "lemma_id": "de:VERB:machen",
+      "unit_id": "de:VERB:machen|passive.aux.v1"
+    }
+  },
+  {
+    "cells": [
+      {
+        "cell_id": "finite-aux-e83f616095a34f14eb831a28da684524f65a486172427542ff53a845a28703f5",
+        "coverage": "partial",
+        "lemma_id": "de:AUX:werden",
+        "morph": {
+          "auxiliary": "werden",
+          "case": null,
+          "gender": null,
+          "mood": "Ind",
+          "number": "Plur",
+          "person": 3,
+          "pos": "AUX",
+          "separable": null,
+          "tense": "Past",
+          "verb_form": "Fin"
+        },
+        "sources": [
+          {
+            "artifact_sha256": "2e66f18a093e94b29b04733d0222625695a3d5ed199e700059193895490dfb19",
+            "attribution": "Wiktionary contributors; German entry: https://en.wiktionary.org/wiki/werden#German; normalized from Kaikki/Wiktextract.",
+            "dataset": "kaikki",
+            "license_id": "CC-BY-SA-4.0 OR GFDL-1.2-or-later",
+            "record_id": "12568:50",
+            "release": "Kaikki German extraction 2026-10-03; enwiktionary dump 2026-09-02; Wiktextract 1a05e46f9efbccda6a2b2f8e21b30a9c0c46513a; Wikitextprocessor e3d6d4edb77618f4d6680edc66e3f774bea59820",
+            "uri": "https://en.wiktionary.org/wiki/werden#German"
+          }
+        ],
+        "surface": "wurden"
+      }
+    ],
+    "constraint": {
+      "assessed_feature_names": [
+        "auxiliary",
+        "number",
+        "person"
+      ],
+      "auxiliary_license_id": "work-passive-4077134a081be820a57f4fb1:constraint",
+      "constraint_id": "work-passive-4077134a081be820a57f4fb1:constraint",
+      "construction": "process_passive",
+      "evidence_sources": [
+        {
+          "artifact_sha256": "2e66f18a093e94b29b04733d0222625695a3d5ed199e700059193895490dfb19",
+          "attribution": "Wiktionary contributors; German entry: https://en.wiktionary.org/wiki/machen#German; normalized from Kaikki/Wiktextract.",
+          "dataset": "kaikki",
+          "license_id": "CC-BY-SA-4.0 OR GFDL-1.2-or-later",
+          "record_id": "423:8",
+          "release": "Kaikki German extraction 2026-10-03; enwiktionary dump 2026-09-02; Wiktextract 1a05e46f9efbccda6a2b2f8e21b30a9c0c46513a; Wikitextprocessor e3d6d4edb77618f4d6680edc66e3f774bea59820",
+          "uri": "https://en.wiktionary.org/wiki/machen#German"
+        },
+        {
+          "artifact_sha256": "145853d2dc2b438742b8ab4daec2f34f724c08592054b2bf28b14ae714da3394",
+          "attribution": "IDS grammis; authored narrow grammatical rule transcription.",
+          "dataset": "ids_grammis_rule",
+          "license_id": "authored-grammatical-rule",
+          "record_id": "process_passive",
+          "release": "construction_rules_v1",
+          "uri": "https://grammis.ids-mannheim.de/kontrastive-grammatik/3770"
+        },
+        {
+          "artifact_sha256": "2e66f18a093e94b29b04733d0222625695a3d5ed199e700059193895490dfb19",
+          "attribution": "Wiktionary contributors; German entry: https://en.wiktionary.org/wiki/werden#German; normalized from Kaikki/Wiktextract.",
+          "dataset": "kaikki",
+          "license_id": "CC-BY-SA-4.0 OR GFDL-1.2-or-later",
+          "record_id": "12568:50",
+          "release": "Kaikki German extraction 2026-10-03; enwiktionary dump 2026-09-02; Wiktextract 1a05e46f9efbccda6a2b2f8e21b30a9c0c46513a; Wikitextprocessor e3d6d4edb77618f4d6680edc66e3f774bea59820",
+          "uri": "https://en.wiktionary.org/wiki/werden#German"
+        }
+      ],
+      "expected_cells": [
+        "finite-aux-e83f616095a34f14eb831a28da684524f65a486172427542ff53a845a28703f5"
+      ],
+      "expected_morph": {
+        "auxiliary": "werden",
+        "case": null,
+        "gender": null,
+        "mood": "Ind",
+        "number": "Plur",
+        "person": 3,
+        "pos": "AUX",
+        "separable": null,
+        "tense": "Past",
+        "verb_form": "Fin"
+      },
+      "fixed_context_spans": [],
+      "government_rule_id": null,
+      "hard_context_morph": {
+        "auxiliary": null,
+        "case": null,
+        "gender": null,
+        "mood": "Ind",
+        "number": null,
+        "person": null,
+        "pos": "AUX",
+        "separable": null,
+        "tense": "Past",
+        "verb_form": "Fin"
+      },
+      "hard_context_source_ids": [
+        "12568:50",
+        "423:8",
+        "process_passive"
+      ],
+      "kind": "process_passive_auxiliary",
+      "lookup_lemma_ids": [
+        "de:AUX:haben",
+        "de:AUX:sein",
+        "de:AUX:werden"
+      ],
+      "skill": "passive_aux",
+      "target_lemma_id": "de:VERB:machen"
+    },
+    "dictionary_manifest_sha256": "5457fd7e146733b994edd51c8a7e878d250ecb1fc378349437365f719ca7c4c9",
+    "fixed_argument_facts": {
+      "auxiliary": "werden",
+      "number": "Plur",
+      "person": "3"
+    },
+    "required_surface": "wurden",
+    "target_id": "work-passive-4077134a081be820a57f4fb1",
+    "topics": [
+      "work"
+    ],
+    "unit": {
+      "form": {
+        "auxiliary": "werden",
+        "case": null,
+        "gender": null,
+        "mood": null,
+        "number": null,
+        "person": null,
+        "pos": "VERB",
+        "separable": null,
+        "tense": null,
+        "verb_form": null
+      },
+      "form_id": "passive.aux.v1",
+      "language": "de",
+      "lemma": "machen",
+      "lemma_id": "de:VERB:machen",
+      "unit_id": "de:VERB:machen|passive.aux.v1"
+    }
+  },
+  {
+    "cells": [
+      {
+        "cell_id": "finite-aux-afef078718578765d6b8d009730372da1abec3d3d185ad479e296db22b2e0080",
+        "coverage": "partial",
+        "lemma_id": "de:AUX:werden",
+        "morph": {
+          "auxiliary": "werden",
+          "case": null,
+          "gender": null,
+          "mood": "Ind",
+          "number": "Plur",
+          "person": 3,
+          "pos": "AUX",
+          "separable": null,
+          "tense": "Pres",
+          "verb_form": "Fin"
+        },
+        "sources": [
+          {
+            "artifact_sha256": "2e66f18a093e94b29b04733d0222625695a3d5ed199e700059193895490dfb19",
+            "attribution": "Wiktionary contributors; German entry: https://en.wiktionary.org/wiki/werden#German; normalized from Kaikki/Wiktextract.",
+            "dataset": "kaikki",
+            "license_id": "CC-BY-SA-4.0 OR GFDL-1.2-or-later",
+            "record_id": "12568:35",
+            "release": "Kaikki German extraction 2026-10-03; enwiktionary dump 2026-09-02; Wiktextract 1a05e46f9efbccda6a2b2f8e21b30a9c0c46513a; Wikitextprocessor e3d6d4edb77618f4d6680edc66e3f774bea59820",
+            "uri": "https://en.wiktionary.org/wiki/werden#German"
+          }
+        ],
+        "surface": "werden"
+      }
+    ],
+    "constraint": {
+      "assessed_feature_names": [
+        "auxiliary",
+        "number",
+        "person"
+      ],
+      "auxiliary_license_id": "work-passive-635d9d8bdc9a80c164ba946f:constraint",
+      "constraint_id": "work-passive-635d9d8bdc9a80c164ba946f:constraint",
+      "construction": "process_passive",
+      "evidence_sources": [
+        {
+          "artifact_sha256": "2e66f18a093e94b29b04733d0222625695a3d5ed199e700059193895490dfb19",
+          "attribution": "Wiktionary contributors; German entry: https://en.wiktionary.org/wiki/reparieren#German; normalized from Kaikki/Wiktextract.",
+          "dataset": "kaikki",
+          "license_id": "CC-BY-SA-4.0 OR GFDL-1.2-or-later",
+          "record_id": "64129:8",
+          "release": "Kaikki German extraction 2026-10-03; enwiktionary dump 2026-09-02; Wiktextract 1a05e46f9efbccda6a2b2f8e21b30a9c0c46513a; Wikitextprocessor e3d6d4edb77618f4d6680edc66e3f774bea59820",
+          "uri": "https://en.wiktionary.org/wiki/reparieren#German"
+        },
+        {
+          "artifact_sha256": "145853d2dc2b438742b8ab4daec2f34f724c08592054b2bf28b14ae714da3394",
+          "attribution": "IDS grammis; authored narrow grammatical rule transcription.",
+          "dataset": "ids_grammis_rule",
+          "license_id": "authored-grammatical-rule",
+          "record_id": "process_passive",
+          "release": "construction_rules_v1",
+          "uri": "https://grammis.ids-mannheim.de/kontrastive-grammatik/3770"
+        },
+        {
+          "artifact_sha256": "2e66f18a093e94b29b04733d0222625695a3d5ed199e700059193895490dfb19",
+          "attribution": "Wiktionary contributors; German entry: https://en.wiktionary.org/wiki/werden#German; normalized from Kaikki/Wiktextract.",
+          "dataset": "kaikki",
+          "license_id": "CC-BY-SA-4.0 OR GFDL-1.2-or-later",
+          "record_id": "12568:35",
+          "release": "Kaikki German extraction 2026-10-03; enwiktionary dump 2026-09-02; Wiktextract 1a05e46f9efbccda6a2b2f8e21b30a9c0c46513a; Wikitextprocessor e3d6d4edb77618f4d6680edc66e3f774bea59820",
+          "uri": "https://en.wiktionary.org/wiki/werden#German"
+        }
+      ],
+      "expected_cells": [
+        "finite-aux-afef078718578765d6b8d009730372da1abec3d3d185ad479e296db22b2e0080"
+      ],
+      "expected_morph": {
+        "auxiliary": "werden",
+        "case": null,
+        "gender": null,
+        "mood": "Ind",
+        "number": "Plur",
+        "person": 3,
+        "pos": "AUX",
+        "separable": null,
+        "tense": "Pres",
+        "verb_form": "Fin"
+      },
+      "fixed_context_spans": [],
+      "government_rule_id": null,
+      "hard_context_morph": {
+        "auxiliary": null,
+        "case": null,
+        "gender": null,
+        "mood": "Ind",
+        "number": null,
+        "person": null,
+        "pos": "AUX",
+        "separable": null,
+        "tense": "Pres",
+        "verb_form": "Fin"
+      },
+      "hard_context_source_ids": [
+        "12568:35",
+        "64129:8",
+        "process_passive"
+      ],
+      "kind": "process_passive_auxiliary",
+      "lookup_lemma_ids": [
+        "de:AUX:haben",
+        "de:AUX:sein",
+        "de:AUX:werden"
+      ],
+      "skill": "passive_aux",
+      "target_lemma_id": "de:VERB:reparieren"
+    },
+    "dictionary_manifest_sha256": "5457fd7e146733b994edd51c8a7e878d250ecb1fc378349437365f719ca7c4c9",
+    "fixed_argument_facts": {
+      "auxiliary": "werden",
+      "number": "Plur",
+      "person": "3"
+    },
+    "required_surface": "werden",
+    "target_id": "work-passive-635d9d8bdc9a80c164ba946f",
+    "topics": [
+      "work"
+    ],
+    "unit": {
+      "form": {
+        "auxiliary": "werden",
+        "case": null,
+        "gender": null,
+        "mood": null,
+        "number": null,
+        "person": null,
+        "pos": "VERB",
+        "separable": null,
+        "tense": null,
+        "verb_form": null
+      },
+      "form_id": "passive.aux.v1",
+      "language": "de",
+      "lemma": "reparieren",
+      "lemma_id": "de:VERB:reparieren",
+      "unit_id": "de:VERB:reparieren|passive.aux.v1"
+    }
+  },
+  {
+    "cells": [
+      {
+        "cell_id": "finite-aux-3c1629928a7a2577d416ed173405c7d6e88106637f816fbf39708eafc3481e3d",
+        "coverage": "partial",
+        "lemma_id": "de:AUX:werden",
+        "morph": {
+          "auxiliary": "werden",
+          "case": null,
+          "gender": null,
+          "mood": "Ind",
+          "number": "Sing",
+          "person": 3,
+          "pos": "AUX",
+          "separable": null,
+          "tense": "Past",
+          "verb_form": "Fin"
+        },
+        "sources": [
+          {
+            "artifact_sha256": "2e66f18a093e94b29b04733d0222625695a3d5ed199e700059193895490dfb19",
+            "attribution": "Wiktionary contributors; German entry: https://en.wiktionary.org/wiki/werden#German; normalized from Kaikki/Wiktextract.",
+            "dataset": "kaikki",
+            "license_id": "CC-BY-SA-4.0 OR GFDL-1.2-or-later",
+            "record_id": "12568:43",
+            "release": "Kaikki German extraction 2026-10-03; enwiktionary dump 2026-09-02; Wiktextract 1a05e46f9efbccda6a2b2f8e21b30a9c0c46513a; Wikitextprocessor e3d6d4edb77618f4d6680edc66e3f774bea59820",
+            "uri": "https://en.wiktionary.org/wiki/werden#German"
+          }
+        ],
+        "surface": "wurde"
+      }
+    ],
+    "constraint": {
+      "assessed_feature_names": [
+        "auxiliary",
+        "number",
+        "person"
+      ],
+      "auxiliary_license_id": "work-passive-45e05a78fc1e3d24890c95c9:constraint",
+      "constraint_id": "work-passive-45e05a78fc1e3d24890c95c9:constraint",
+      "construction": "process_passive",
+      "evidence_sources": [
+        {
+          "artifact_sha256": "2e66f18a093e94b29b04733d0222625695a3d5ed199e700059193895490dfb19",
+          "attribution": "Wiktionary contributors; German entry: https://en.wiktionary.org/wiki/reparieren#German; normalized from Kaikki/Wiktextract.",
+          "dataset": "kaikki",
+          "license_id": "CC-BY-SA-4.0 OR GFDL-1.2-or-later",
+          "record_id": "64129:8",
+          "release": "Kaikki German extraction 2026-10-03; enwiktionary dump 2026-09-02; Wiktextract 1a05e46f9efbccda6a2b2f8e21b30a9c0c46513a; Wikitextprocessor e3d6d4edb77618f4d6680edc66e3f774bea59820",
+          "uri": "https://en.wiktionary.org/wiki/reparieren#German"
+        },
+        {
+          "artifact_sha256": "145853d2dc2b438742b8ab4daec2f34f724c08592054b2bf28b14ae714da3394",
+          "attribution": "IDS grammis; authored narrow grammatical rule transcription.",
+          "dataset": "ids_grammis_rule",
+          "license_id": "authored-grammatical-rule",
+          "record_id": "process_passive",
+          "release": "construction_rules_v1",
+          "uri": "https://grammis.ids-mannheim.de/kontrastive-grammatik/3770"
+        },
+        {
+          "artifact_sha256": "2e66f18a093e94b29b04733d0222625695a3d5ed199e700059193895490dfb19",
+          "attribution": "Wiktionary contributors; German entry: https://en.wiktionary.org/wiki/werden#German; normalized from Kaikki/Wiktextract.",
+          "dataset": "kaikki",
+          "license_id": "CC-BY-SA-4.0 OR GFDL-1.2-or-later",
+          "record_id": "12568:43",
+          "release": "Kaikki German extraction 2026-10-03; enwiktionary dump 2026-09-02; Wiktextract 1a05e46f9efbccda6a2b2f8e21b30a9c0c46513a; Wikitextprocessor e3d6d4edb77618f4d6680edc66e3f774bea59820",
+          "uri": "https://en.wiktionary.org/wiki/werden#German"
+        }
+      ],
+      "expected_cells": [
+        "finite-aux-3c1629928a7a2577d416ed173405c7d6e88106637f816fbf39708eafc3481e3d"
+      ],
+      "expected_morph": {
+        "auxiliary": "werden",
+        "case": null,
+        "gender": null,
+        "mood": "Ind",
+        "number": "Sing",
+        "person": 3,
+        "pos": "AUX",
+        "separable": null,
+        "tense": "Past",
+        "verb_form": "Fin"
+      },
+      "fixed_context_spans": [],
+      "government_rule_id": null,
+      "hard_context_morph": {
+        "auxiliary": null,
+        "case": null,
+        "gender": null,
+        "mood": "Ind",
+        "number": null,
+        "person": null,
+        "pos": "AUX",
+        "separable": null,
+        "tense": "Past",
+        "verb_form": "Fin"
+      },
+      "hard_context_source_ids": [
+        "12568:43",
+        "64129:8",
+        "process_passive"
+      ],
+      "kind": "process_passive_auxiliary",
+      "lookup_lemma_ids": [
+        "de:AUX:haben",
+        "de:AUX:sein",
+        "de:AUX:werden"
+      ],
+      "skill": "passive_aux",
+      "target_lemma_id": "de:VERB:reparieren"
+    },
+    "dictionary_manifest_sha256": "5457fd7e146733b994edd51c8a7e878d250ecb1fc378349437365f719ca7c4c9",
+    "fixed_argument_facts": {
+      "auxiliary": "werden",
+      "number": "Sing",
+      "person": "3"
+    },
+    "required_surface": "wurde",
+    "target_id": "work-passive-45e05a78fc1e3d24890c95c9",
+    "topics": [
+      "work"
+    ],
+    "unit": {
+      "form": {
+        "auxiliary": "werden",
+        "case": null,
+        "gender": null,
+        "mood": null,
+        "number": null,
+        "person": null,
+        "pos": "VERB",
+        "separable": null,
+        "tense": null,
+        "verb_form": null
+      },
+      "form_id": "passive.aux.v1",
+      "language": "de",
+      "lemma": "reparieren",
+      "lemma_id": "de:VERB:reparieren",
+      "unit_id": "de:VERB:reparieren|passive.aux.v1"
+    }
+  },
+  {
+    "cells": [
+      {
+        "cell_id": "finite-aux-e83f616095a34f14eb831a28da684524f65a486172427542ff53a845a28703f5",
+        "coverage": "partial",
+        "lemma_id": "de:AUX:werden",
+        "morph": {
+          "auxiliary": "werden",
+          "case": null,
+          "gender": null,
+          "mood": "Ind",
+          "number": "Plur",
+          "person": 3,
+          "pos": "AUX",
+          "separable": null,
+          "tense": "Past",
+          "verb_form": "Fin"
+        },
+        "sources": [
+          {
+            "artifact_sha256": "2e66f18a093e94b29b04733d0222625695a3d5ed199e700059193895490dfb19",
+            "attribution": "Wiktionary contributors; German entry: https://en.wiktionary.org/wiki/werden#German; normalized from Kaikki/Wiktextract.",
+            "dataset": "kaikki",
+            "license_id": "CC-BY-SA-4.0 OR GFDL-1.2-or-later",
+            "record_id": "12568:50",
+            "release": "Kaikki German extraction 2026-10-03; enwiktionary dump 2026-09-02; Wiktextract 1a05e46f9efbccda6a2b2f8e21b30a9c0c46513a; Wikitextprocessor e3d6d4edb77618f4d6680edc66e3f774bea59820",
+            "uri": "https://en.wiktionary.org/wiki/werden#German"
+          }
+        ],
+        "surface": "wurden"
+      }
+    ],
+    "constraint": {
+      "assessed_feature_names": [
+        "auxiliary",
+        "number",
+        "person"
+      ],
+      "auxiliary_license_id": "work-passive-132edfe5f7fb3909eaa8a00a:constraint",
+      "constraint_id": "work-passive-132edfe5f7fb3909eaa8a00a:constraint",
+      "construction": "process_passive",
+      "evidence_sources": [
+        {
+          "artifact_sha256": "2e66f18a093e94b29b04733d0222625695a3d5ed199e700059193895490dfb19",
+          "attribution": "Wiktionary contributors; German entry: https://en.wiktionary.org/wiki/reparieren#German; normalized from Kaikki/Wiktextract.",
+          "dataset": "kaikki",
+          "license_id": "CC-BY-SA-4.0 OR GFDL-1.2-or-later",
+          "record_id": "64129:8",
+          "release": "Kaikki German extraction 2026-10-03; enwiktionary dump 2026-09-02; Wiktextract 1a05e46f9efbccda6a2b2f8e21b30a9c0c46513a; Wikitextprocessor e3d6d4edb77618f4d6680edc66e3f774bea59820",
+          "uri": "https://en.wiktionary.org/wiki/reparieren#German"
+        },
+        {
+          "artifact_sha256": "145853d2dc2b438742b8ab4daec2f34f724c08592054b2bf28b14ae714da3394",
+          "attribution": "IDS grammis; authored narrow grammatical rule transcription.",
+          "dataset": "ids_grammis_rule",
+          "license_id": "authored-grammatical-rule",
+          "record_id": "process_passive",
+          "release": "construction_rules_v1",
+          "uri": "https://grammis.ids-mannheim.de/kontrastive-grammatik/3770"
+        },
+        {
+          "artifact_sha256": "2e66f18a093e94b29b04733d0222625695a3d5ed199e700059193895490dfb19",
+          "attribution": "Wiktionary contributors; German entry: https://en.wiktionary.org/wiki/werden#German; normalized from Kaikki/Wiktextract.",
+          "dataset": "kaikki",
+          "license_id": "CC-BY-SA-4.0 OR GFDL-1.2-or-later",
+          "record_id": "12568:50",
+          "release": "Kaikki German extraction 2026-10-03; enwiktionary dump 2026-09-02; Wiktextract 1a05e46f9efbccda6a2b2f8e21b30a9c0c46513a; Wikitextprocessor e3d6d4edb77618f4d6680edc66e3f774bea59820",
+          "uri": "https://en.wiktionary.org/wiki/werden#German"
+        }
+      ],
+      "expected_cells": [
+        "finite-aux-e83f616095a34f14eb831a28da684524f65a486172427542ff53a845a28703f5"
+      ],
+      "expected_morph": {
+        "auxiliary": "werden",
+        "case": null,
+        "gender": null,
+        "mood": "Ind",
+        "number": "Plur",
+        "person": 3,
+        "pos": "AUX",
+        "separable": null,
+        "tense": "Past",
+        "verb_form": "Fin"
+      },
+      "fixed_context_spans": [],
+      "government_rule_id": null,
+      "hard_context_morph": {
+        "auxiliary": null,
+        "case": null,
+        "gender": null,
+        "mood": "Ind",
+        "number": null,
+        "person": null,
+        "pos": "AUX",
+        "separable": null,
+        "tense": "Past",
+        "verb_form": "Fin"
+      },
+      "hard_context_source_ids": [
+        "12568:50",
+        "64129:8",
+        "process_passive"
+      ],
+      "kind": "process_passive_auxiliary",
+      "lookup_lemma_ids": [
+        "de:AUX:haben",
+        "de:AUX:sein",
+        "de:AUX:werden"
+      ],
+      "skill": "passive_aux",
+      "target_lemma_id": "de:VERB:reparieren"
+    },
+    "dictionary_manifest_sha256": "5457fd7e146733b994edd51c8a7e878d250ecb1fc378349437365f719ca7c4c9",
+    "fixed_argument_facts": {
+      "auxiliary": "werden",
+      "number": "Plur",
+      "person": "3"
+    },
+    "required_surface": "wurden",
+    "target_id": "work-passive-132edfe5f7fb3909eaa8a00a",
+    "topics": [
+      "work"
+    ],
+    "unit": {
+      "form": {
+        "auxiliary": "werden",
+        "case": null,
+        "gender": null,
+        "mood": null,
+        "number": null,
+        "person": null,
+        "pos": "VERB",
+        "separable": null,
+        "tense": null,
+        "verb_form": null
+      },
+      "form_id": "passive.aux.v1",
+      "language": "de",
+      "lemma": "reparieren",
+      "lemma_id": "de:VERB:reparieren",
+      "unit_id": "de:VERB:reparieren|passive.aux.v1"
+    }
+  },
+  {
+    "cells": [
+      {
+        "cell_id": "finite-aux-afef078718578765d6b8d009730372da1abec3d3d185ad479e296db22b2e0080",
+        "coverage": "partial",
+        "lemma_id": "de:AUX:werden",
+        "morph": {
+          "auxiliary": "werden",
+          "case": null,
+          "gender": null,
+          "mood": "Ind",
+          "number": "Plur",
+          "person": 3,
+          "pos": "AUX",
+          "separable": null,
+          "tense": "Pres",
+          "verb_form": "Fin"
+        },
+        "sources": [
+          {
+            "artifact_sha256": "2e66f18a093e94b29b04733d0222625695a3d5ed199e700059193895490dfb19",
+            "attribution": "Wiktionary contributors; German entry: https://en.wiktionary.org/wiki/werden#German; normalized from Kaikki/Wiktextract.",
+            "dataset": "kaikki",
+            "license_id": "CC-BY-SA-4.0 OR GFDL-1.2-or-later",
+            "record_id": "12568:35",
+            "release": "Kaikki German extraction 2026-10-03; enwiktionary dump 2026-09-02; Wiktextract 1a05e46f9efbccda6a2b2f8e21b30a9c0c46513a; Wikitextprocessor e3d6d4edb77618f4d6680edc66e3f774bea59820",
+            "uri": "https://en.wiktionary.org/wiki/werden#German"
+          }
+        ],
+        "surface": "werden"
+      }
+    ],
+    "constraint": {
+      "assessed_feature_names": [
+        "auxiliary",
+        "number",
+        "person"
+      ],
+      "auxiliary_license_id": "work-passive-fce9cb60d8d42cb6ce68bb00:constraint",
+      "constraint_id": "work-passive-fce9cb60d8d42cb6ce68bb00:constraint",
+      "construction": "process_passive",
+      "evidence_sources": [
+        {
+          "artifact_sha256": "2e66f18a093e94b29b04733d0222625695a3d5ed199e700059193895490dfb19",
+          "attribution": "Wiktionary contributors; German entry: https://en.wiktionary.org/wiki/schlie%C3%9Fen#German; normalized from Kaikki/Wiktextract.",
+          "dataset": "kaikki",
+          "license_id": "CC-BY-SA-4.0 OR GFDL-1.2-or-later",
+          "record_id": "29779:9",
+          "release": "Kaikki German extraction 2026-10-03; enwiktionary dump 2026-09-02; Wiktextract 1a05e46f9efbccda6a2b2f8e21b30a9c0c46513a; Wikitextprocessor e3d6d4edb77618f4d6680edc66e3f774bea59820",
+          "uri": "https://en.wiktionary.org/wiki/schlie%C3%9Fen#German"
+        },
+        {
+          "artifact_sha256": "145853d2dc2b438742b8ab4daec2f34f724c08592054b2bf28b14ae714da3394",
+          "attribution": "IDS grammis; authored narrow grammatical rule transcription.",
+          "dataset": "ids_grammis_rule",
+          "license_id": "authored-grammatical-rule",
+          "record_id": "process_passive",
+          "release": "construction_rules_v1",
+          "uri": "https://grammis.ids-mannheim.de/kontrastive-grammatik/3770"
+        },
+        {
+          "artifact_sha256": "2e66f18a093e94b29b04733d0222625695a3d5ed199e700059193895490dfb19",
+          "attribution": "Wiktionary contributors; German entry: https://en.wiktionary.org/wiki/werden#German; normalized from Kaikki/Wiktextract.",
+          "dataset": "kaikki",
+          "license_id": "CC-BY-SA-4.0 OR GFDL-1.2-or-later",
+          "record_id": "12568:35",
+          "release": "Kaikki German extraction 2026-10-03; enwiktionary dump 2026-09-02; Wiktextract 1a05e46f9efbccda6a2b2f8e21b30a9c0c46513a; Wikitextprocessor e3d6d4edb77618f4d6680edc66e3f774bea59820",
+          "uri": "https://en.wiktionary.org/wiki/werden#German"
+        }
+      ],
+      "expected_cells": [
+        "finite-aux-afef078718578765d6b8d009730372da1abec3d3d185ad479e296db22b2e0080"
+      ],
+      "expected_morph": {
+        "auxiliary": "werden",
+        "case": null,
+        "gender": null,
+        "mood": "Ind",
+        "number": "Plur",
+        "person": 3,
+        "pos": "AUX",
+        "separable": null,
+        "tense": "Pres",
+        "verb_form": "Fin"
+      },
+      "fixed_context_spans": [],
+      "government_rule_id": null,
+      "hard_context_morph": {
+        "auxiliary": null,
+        "case": null,
+        "gender": null,
+        "mood": "Ind",
+        "number": null,
+        "person": null,
+        "pos": "AUX",
+        "separable": null,
+        "tense": "Pres",
+        "verb_form": "Fin"
+      },
+      "hard_context_source_ids": [
+        "12568:35",
+        "29779:9",
+        "process_passive"
+      ],
+      "kind": "process_passive_auxiliary",
+      "lookup_lemma_ids": [
+        "de:AUX:haben",
+        "de:AUX:sein",
+        "de:AUX:werden"
+      ],
+      "skill": "passive_aux",
+      "target_lemma_id": "de:VERB:schließen"
+    },
+    "dictionary_manifest_sha256": "5457fd7e146733b994edd51c8a7e878d250ecb1fc378349437365f719ca7c4c9",
+    "fixed_argument_facts": {
+      "auxiliary": "werden",
+      "number": "Plur",
+      "person": "3"
+    },
+    "required_surface": "werden",
+    "target_id": "work-passive-fce9cb60d8d42cb6ce68bb00",
+    "topics": [
+      "work"
+    ],
+    "unit": {
+      "form": {
+        "auxiliary": "werden",
+        "case": null,
+        "gender": null,
+        "mood": null,
+        "number": null,
+        "person": null,
+        "pos": "VERB",
+        "separable": null,
+        "tense": null,
+        "verb_form": null
+      },
+      "form_id": "passive.aux.v1",
+      "language": "de",
+      "lemma": "schließen",
+      "lemma_id": "de:VERB:schließen",
+      "unit_id": "de:VERB:schließen|passive.aux.v1"
+    }
+  },
+  {
+    "cells": [
+      {
+        "cell_id": "finite-aux-3c1629928a7a2577d416ed173405c7d6e88106637f816fbf39708eafc3481e3d",
+        "coverage": "partial",
+        "lemma_id": "de:AUX:werden",
+        "morph": {
+          "auxiliary": "werden",
+          "case": null,
+          "gender": null,
+          "mood": "Ind",
+          "number": "Sing",
+          "person": 3,
+          "pos": "AUX",
+          "separable": null,
+          "tense": "Past",
+          "verb_form": "Fin"
+        },
+        "sources": [
+          {
+            "artifact_sha256": "2e66f18a093e94b29b04733d0222625695a3d5ed199e700059193895490dfb19",
+            "attribution": "Wiktionary contributors; German entry: https://en.wiktionary.org/wiki/werden#German; normalized from Kaikki/Wiktextract.",
+            "dataset": "kaikki",
+            "license_id": "CC-BY-SA-4.0 OR GFDL-1.2-or-later",
+            "record_id": "12568:43",
+            "release": "Kaikki German extraction 2026-10-03; enwiktionary dump 2026-09-02; Wiktextract 1a05e46f9efbccda6a2b2f8e21b30a9c0c46513a; Wikitextprocessor e3d6d4edb77618f4d6680edc66e3f774bea59820",
+            "uri": "https://en.wiktionary.org/wiki/werden#German"
+          }
+        ],
+        "surface": "wurde"
+      }
+    ],
+    "constraint": {
+      "assessed_feature_names": [
+        "auxiliary",
+        "number",
+        "person"
+      ],
+      "auxiliary_license_id": "work-passive-55bed44363de17cc4a2e1384:constraint",
+      "constraint_id": "work-passive-55bed44363de17cc4a2e1384:constraint",
+      "construction": "process_passive",
+      "evidence_sources": [
+        {
+          "artifact_sha256": "2e66f18a093e94b29b04733d0222625695a3d5ed199e700059193895490dfb19",
+          "attribution": "Wiktionary contributors; German entry: https://en.wiktionary.org/wiki/schlie%C3%9Fen#German; normalized from Kaikki/Wiktextract.",
+          "dataset": "kaikki",
+          "license_id": "CC-BY-SA-4.0 OR GFDL-1.2-or-later",
+          "record_id": "29779:9",
+          "release": "Kaikki German extraction 2026-10-03; enwiktionary dump 2026-09-02; Wiktextract 1a05e46f9efbccda6a2b2f8e21b30a9c0c46513a; Wikitextprocessor e3d6d4edb77618f4d6680edc66e3f774bea59820",
+          "uri": "https://en.wiktionary.org/wiki/schlie%C3%9Fen#German"
+        },
+        {
+          "artifact_sha256": "145853d2dc2b438742b8ab4daec2f34f724c08592054b2bf28b14ae714da3394",
+          "attribution": "IDS grammis; authored narrow grammatical rule transcription.",
+          "dataset": "ids_grammis_rule",
+          "license_id": "authored-grammatical-rule",
+          "record_id": "process_passive",
+          "release": "construction_rules_v1",
+          "uri": "https://grammis.ids-mannheim.de/kontrastive-grammatik/3770"
+        },
+        {
+          "artifact_sha256": "2e66f18a093e94b29b04733d0222625695a3d5ed199e700059193895490dfb19",
+          "attribution": "Wiktionary contributors; German entry: https://en.wiktionary.org/wiki/werden#German; normalized from Kaikki/Wiktextract.",
+          "dataset": "kaikki",
+          "license_id": "CC-BY-SA-4.0 OR GFDL-1.2-or-later",
+          "record_id": "12568:43",
+          "release": "Kaikki German extraction 2026-10-03; enwiktionary dump 2026-09-02; Wiktextract 1a05e46f9efbccda6a2b2f8e21b30a9c0c46513a; Wikitextprocessor e3d6d4edb77618f4d6680edc66e3f774bea59820",
+          "uri": "https://en.wiktionary.org/wiki/werden#German"
+        }
+      ],
+      "expected_cells": [
+        "finite-aux-3c1629928a7a2577d416ed173405c7d6e88106637f816fbf39708eafc3481e3d"
+      ],
+      "expected_morph": {
+        "auxiliary": "werden",
+        "case": null,
+        "gender": null,
+        "mood": "Ind",
+        "number": "Sing",
+        "person": 3,
+        "pos": "AUX",
+        "separable": null,
+        "tense": "Past",
+        "verb_form": "Fin"
+      },
+      "fixed_context_spans": [],
+      "government_rule_id": null,
+      "hard_context_morph": {
+        "auxiliary": null,
+        "case": null,
+        "gender": null,
+        "mood": "Ind",
+        "number": null,
+        "person": null,
+        "pos": "AUX",
+        "separable": null,
+        "tense": "Past",
+        "verb_form": "Fin"
+      },
+      "hard_context_source_ids": [
+        "12568:43",
+        "29779:9",
+        "process_passive"
+      ],
+      "kind": "process_passive_auxiliary",
+      "lookup_lemma_ids": [
+        "de:AUX:haben",
+        "de:AUX:sein",
+        "de:AUX:werden"
+      ],
+      "skill": "passive_aux",
+      "target_lemma_id": "de:VERB:schließen"
+    },
+    "dictionary_manifest_sha256": "5457fd7e146733b994edd51c8a7e878d250ecb1fc378349437365f719ca7c4c9",
+    "fixed_argument_facts": {
+      "auxiliary": "werden",
+      "number": "Sing",
+      "person": "3"
+    },
+    "required_surface": "wurde",
+    "target_id": "work-passive-55bed44363de17cc4a2e1384",
+    "topics": [
+      "work"
+    ],
+    "unit": {
+      "form": {
+        "auxiliary": "werden",
+        "case": null,
+        "gender": null,
+        "mood": null,
+        "number": null,
+        "person": null,
+        "pos": "VERB",
+        "separable": null,
+        "tense": null,
+        "verb_form": null
+      },
+      "form_id": "passive.aux.v1",
+      "language": "de",
+      "lemma": "schließen",
+      "lemma_id": "de:VERB:schließen",
+      "unit_id": "de:VERB:schließen|passive.aux.v1"
+    }
+  },
+  {
+    "cells": [
+      {
+        "cell_id": "finite-aux-e83f616095a34f14eb831a28da684524f65a486172427542ff53a845a28703f5",
+        "coverage": "partial",
+        "lemma_id": "de:AUX:werden",
+        "morph": {
+          "auxiliary": "werden",
+          "case": null,
+          "gender": null,
+          "mood": "Ind",
+          "number": "Plur",
+          "person": 3,
+          "pos": "AUX",
+          "separable": null,
+          "tense": "Past",
+          "verb_form": "Fin"
+        },
+        "sources": [
+          {
+            "artifact_sha256": "2e66f18a093e94b29b04733d0222625695a3d5ed199e700059193895490dfb19",
+            "attribution": "Wiktionary contributors; German entry: https://en.wiktionary.org/wiki/werden#German; normalized from Kaikki/Wiktextract.",
+            "dataset": "kaikki",
+            "license_id": "CC-BY-SA-4.0 OR GFDL-1.2-or-later",
+            "record_id": "12568:50",
+            "release": "Kaikki German extraction 2026-10-03; enwiktionary dump 2026-09-02; Wiktextract 1a05e46f9efbccda6a2b2f8e21b30a9c0c46513a; Wikitextprocessor e3d6d4edb77618f4d6680edc66e3f774bea59820",
+            "uri": "https://en.wiktionary.org/wiki/werden#German"
+          }
+        ],
+        "surface": "wurden"
+      }
+    ],
+    "constraint": {
+      "assessed_feature_names": [
+        "auxiliary",
+        "number",
+        "person"
+      ],
+      "auxiliary_license_id": "work-passive-ff086aac9505e1c8a5ae4279:constraint",
+      "constraint_id": "work-passive-ff086aac9505e1c8a5ae4279:constraint",
+      "construction": "process_passive",
+      "evidence_sources": [
+        {
+          "artifact_sha256": "2e66f18a093e94b29b04733d0222625695a3d5ed199e700059193895490dfb19",
+          "attribution": "Wiktionary contributors; German entry: https://en.wiktionary.org/wiki/schlie%C3%9Fen#German; normalized from Kaikki/Wiktextract.",
+          "dataset": "kaikki",
+          "license_id": "CC-BY-SA-4.0 OR GFDL-1.2-or-later",
+          "record_id": "29779:9",
+          "release": "Kaikki German extraction 2026-10-03; enwiktionary dump 2026-09-02; Wiktextract 1a05e46f9efbccda6a2b2f8e21b30a9c0c46513a; Wikitextprocessor e3d6d4edb77618f4d6680edc66e3f774bea59820",
+          "uri": "https://en.wiktionary.org/wiki/schlie%C3%9Fen#German"
+        },
+        {
+          "artifact_sha256": "145853d2dc2b438742b8ab4daec2f34f724c08592054b2bf28b14ae714da3394",
+          "attribution": "IDS grammis; authored narrow grammatical rule transcription.",
+          "dataset": "ids_grammis_rule",
+          "license_id": "authored-grammatical-rule",
+          "record_id": "process_passive",
+          "release": "construction_rules_v1",
+          "uri": "https://grammis.ids-mannheim.de/kontrastive-grammatik/3770"
+        },
+        {
+          "artifact_sha256": "2e66f18a093e94b29b04733d0222625695a3d5ed199e700059193895490dfb19",
+          "attribution": "Wiktionary contributors; German entry: https://en.wiktionary.org/wiki/werden#German; normalized from Kaikki/Wiktextract.",
+          "dataset": "kaikki",
+          "license_id": "CC-BY-SA-4.0 OR GFDL-1.2-or-later",
+          "record_id": "12568:50",
+          "release": "Kaikki German extraction 2026-10-03; enwiktionary dump 2026-09-02; Wiktextract 1a05e46f9efbccda6a2b2f8e21b30a9c0c46513a; Wikitextprocessor e3d6d4edb77618f4d6680edc66e3f774bea59820",
+          "uri": "https://en.wiktionary.org/wiki/werden#German"
+        }
+      ],
+      "expected_cells": [
+        "finite-aux-e83f616095a34f14eb831a28da684524f65a486172427542ff53a845a28703f5"
+      ],
+      "expected_morph": {
+        "auxiliary": "werden",
+        "case": null,
+        "gender": null,
+        "mood": "Ind",
+        "number": "Plur",
+        "person": 3,
+        "pos": "AUX",
+        "separable": null,
+        "tense": "Past",
+        "verb_form": "Fin"
+      },
+      "fixed_context_spans": [],
+      "government_rule_id": null,
+      "hard_context_morph": {
+        "auxiliary": null,
+        "case": null,
+        "gender": null,
+        "mood": "Ind",
+        "number": null,
+        "person": null,
+        "pos": "AUX",
+        "separable": null,
+        "tense": "Past",
+        "verb_form": "Fin"
+      },
+      "hard_context_source_ids": [
+        "12568:50",
+        "29779:9",
+        "process_passive"
+      ],
+      "kind": "process_passive_auxiliary",
+      "lookup_lemma_ids": [
+        "de:AUX:haben",
+        "de:AUX:sein",
+        "de:AUX:werden"
+      ],
+      "skill": "passive_aux",
+      "target_lemma_id": "de:VERB:schließen"
+    },
+    "dictionary_manifest_sha256": "5457fd7e146733b994edd51c8a7e878d250ecb1fc378349437365f719ca7c4c9",
+    "fixed_argument_facts": {
+      "auxiliary": "werden",
+      "number": "Plur",
+      "person": "3"
+    },
+    "required_surface": "wurden",
+    "target_id": "work-passive-ff086aac9505e1c8a5ae4279",
+    "topics": [
+      "work"
+    ],
+    "unit": {
+      "form": {
+        "auxiliary": "werden",
+        "case": null,
+        "gender": null,
+        "mood": null,
+        "number": null,
+        "person": null,
+        "pos": "VERB",
+        "separable": null,
+        "tense": null,
+        "verb_form": null
+      },
+      "form_id": "passive.aux.v1",
+      "language": "de",
+      "lemma": "schließen",
+      "lemma_id": "de:VERB:schließen",
+      "unit_id": "de:VERB:schließen|passive.aux.v1"
+    }
+  }
+]
