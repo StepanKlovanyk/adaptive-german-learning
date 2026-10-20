@@ -17,7 +17,7 @@ from tests.e2e.support import bundle
 WORK_COUNTS = {
     "noun_gender": 1,
     "partizip_ii": 4,
-    "passive_aux": 15,
+    "passive_aux": 26,
     "perfekt_aux": 3,
     "praesens_form": 4,
     "praeteritum_strong": 3,
@@ -31,7 +31,7 @@ def test_packaged_work_bank_matches_provenance_and_exports_unchanged(tmp_path):
     provenance = json.loads(files("delearn").joinpath("data/work-bank.provenance.json").read_text(encoding="utf-8"))
     assert sha256(raw).hexdigest() == provenance["bank_sha256"]
     work = BankBundle.model_validate_json(raw)
-    assert len(work.entries) == 33
+    assert len(work.entries) == 44
     assert Counter(e.item.target_skill for e in work.entries) == WORK_COUNTS == provenance["counts_by_skill"]
     assert all(e.item.topics == e.exercise.topics == ["work"] for e in work.entries)
     assert all(e.item.status == "ready" for e in work.entries)
@@ -53,7 +53,7 @@ def test_packaged_work_bank_combines_with_authenticated_general_bank(tmp_path):
     general = BankBundle.model_validate_json(general_path.read_bytes())
     output = tmp_path / "combined-bank.json"
     combined = export_bundle(output, general=general_path)
-    assert len(combined.entries) == lock["entries"] + 33 == 87
+    assert len(combined.entries) == lock["entries"] + 44 == 98
     assert combined.entries[:len(general.entries)] == general.entries
     assert BankBundle.model_validate_json(output.read_bytes()) == combined
 
