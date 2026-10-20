@@ -127,6 +127,8 @@ def test_wrong_unknown_and_dont_know_conservative_projections(tmp_path):
         assert result.status_code == 200, result.text
         result = result.json()
         assert result["verdict"] == expected
+        assert result["answer_kind"] == kind
+        assert client.get(f"/sessions/{sid}").json()["pending_feedback"] == result
         assert result["features"] == [{
             "feature": "форма дієслова", "expected": "Partizip II",
             "status": "error" if raw == "machen" else "unknown",

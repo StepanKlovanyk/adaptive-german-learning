@@ -162,6 +162,7 @@ class AppStore(Store):
             "answer_id": answer.answer_id,
             "item_id": answer.exercise_id,
             "verdict": diagnosis.outcome,
+            "answer_kind": answer.kind,
             "your_answer": diagnosis.raw_answer,
             "accepted": key.accepted_answers,
             "filled": key.canonical_answer,

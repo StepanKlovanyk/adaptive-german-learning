@@ -169,7 +169,8 @@ window.Views = (function () {
   // pos is optional: it adds the session strip, as on the exercise screen.
   function feedback(fb, item, explaining, pos) {
     var ok = fb.verdict === 'correct';
-    var uncertain = fb.verdict !== 'correct' && fb.verdict !== 'incorrect';
+    var dontKnow = fb.answer_kind === 'dont_know';
+    var uncertain = dontKnow || (fb.verdict !== 'correct' && fb.verdict !== 'incorrect');
     var compare = '<dl class="compare">' +
       '<div><dt>Ваша відповідь</dt><dd lang="de">' + esc(fb.your_answer) + '</dd></div>' +
       (ok ? '' : '<div><dt>Правильна форма</dt><dd lang="de">' + fb.accepted.map(esc).join(' / ') + '</dd></div>') +
@@ -196,8 +197,8 @@ window.Views = (function () {
         (item.instruction ? '<p class="instruction">' + esc(item.instruction) + '</p>' : '') +
         '<p class="prompt" lang="de">' + markedSentence(fb, item) + '</p>' +
         '<h1 class="verdict ' + (uncertain ? 'verdict--uncertain' : ok ? 'verdict--correct' : 'verdict--incorrect') + '" id="feedback-title" tabindex="-1">' +
-          (uncertain ? '<span class="icon icon--mark" aria-hidden="true">?</span>' : ok ? ICON.ok : ICON.no) + ' ' + (ok ? 'Правильно' : uncertain ? (fb.verdict === 'ambiguous' ? 'Неоднозначна відповідь' : 'Не вдалося визначити') : 'Неправильно') + '</h1>' +
-        (uncertain ? '<p class="note note--verdict">Це не означає, що відповідь неправильна.</p>' : '') +
+          (uncertain ? '<span class="icon icon--mark" aria-hidden="true">?</span>' : ok ? ICON.ok : ICON.no) + ' ' + (dontKnow ? 'Ви обрали «Не знаю»' : ok ? 'Правильно' : uncertain ? (fb.verdict === 'ambiguous' ? 'Неоднозначна відповідь' : 'Не вдалося визначити') : 'Неправильно') + '</h1>' +
+        (uncertain && !dontKnow ? '<p class="note note--verdict">Це не означає, що відповідь неправильна.</p>' : '') +
         compare + rail +
         (detail ? '<p class="explanation">' + esc(detail) + '</p>' : '') +
         '<p class="ledger skill-update">Оцінка навички «' + esc(fb.skill.label) + '»: було <span class="num">' + num(fb.skill.before) + '</span>, стало <span class="num">' + num(fb.skill.after) + '</span>.</p>' +
