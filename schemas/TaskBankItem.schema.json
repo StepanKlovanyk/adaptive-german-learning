@@ -197,6 +197,22 @@
           "title": "Construction",
           "type": "string"
         },
+        "contrasts": {
+          "additionalProperties": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "propertyNames": {
+            "enum": [
+              "case",
+              "gender"
+            ]
+          },
+          "title": "Contrasts",
+          "type": "object"
+        },
         "evidence_sources": {
           "items": {
             "$ref": "#/$defs/SourceRef"
