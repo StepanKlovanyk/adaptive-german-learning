@@ -1,5 +1,5 @@
 """The single, deterministic credit policy for explicitly assessed evidence."""
-from delearn.diagnosis.articles import ARTICLE_LEMMA_ID, feature_observable
+from delearn.diagnosis.articles import ARTICLE_LEMMA_ID, feature_observable, resolved_contrasts
 from delearn.domain.contracts import AnswerKey, Constraint, Diagnosis, EvidenceAtom, Exercise, LearnerAnswer, require
 from delearn.repro import digest
 
@@ -8,10 +8,11 @@ def assessed_features(constraints: list[Constraint]) -> dict[tuple[str, str], li
     """Only observable declared contrasts can support skill evidence."""
     assessed = {}
     for c in constraints:
+        contrasts = resolved_contrasts(c)
         for feature in c.assessed_feature_names:
             if feature == 'licensed_form':
                 continue
-            if ARTICLE_LEMMA_ID in c.lookup_lemma_ids and not feature_observable(c.expected_morph, feature, c.contrasts.get(feature)):
+            if ARTICLE_LEMMA_ID in c.lookup_lemma_ids and not feature_observable(c.expected_morph, feature, contrasts.get(feature)):
                 continue
             assessed.setdefault((c.skill, feature), []).append(c.constraint_id)
     return assessed

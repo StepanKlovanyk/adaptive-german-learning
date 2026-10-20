@@ -3,7 +3,9 @@ import pytest
 
 from delearn.domain.boundaries import contract_hash
 from delearn.domain.contracts import AnswerKey, Constraint
+from delearn.diagnosis.articles import MIT_SOURCE, resolved_contrasts
 from delearn.storage.probes import example
+from tests.diagnosis_cases import all_tasks
 from tests.unit.test_diagnosis_contracts import reseal
 
 
@@ -39,3 +41,35 @@ def test_invalid_or_unassessed_competitors_fail_fast(contrasts):
     c = example()[0].answer_key.tested_constraints[0]
     with pytest.raises(ValueError):
         Constraint.model_validate({**c.model_dump(), 'contrasts': contrasts})
+
+
+@pytest.mark.parametrize('case,construction,sourced,expected', [
+    ('Dat', 'prepositional', True, {'case': ['Acc', 'Nom']}),
+    ('Dat', 'prepositional', False, {}),
+    ('Gen', 'prepositional', True, {}),
+    ('Dat', 'nominal', True, {}),
+])
+def test_family_resolution_requires_matching_government_and_construction(case, construction, sourced, expected):
+    c = all_tasks()['prep_case'][6][0].tested_constraints[0]
+    c = Constraint.model_validate({**c.model_dump(), 'construction': construction,
+        'expected_morph': c.expected_morph.model_copy(update={'case': case}),
+        'evidence_sources': [MIT_SOURCE] if sourced else c.evidence_sources})
+    original = c.model_dump(mode='json')
+    assert resolved_contrasts(c) == expected
+    assert c.model_dump(mode='json') == original
+    assert 'contrasts' not in original
+
+
+def test_stored_contrast_overrides_the_family_declaration():
+    c = all_tasks()['prep_case'][6][0].tested_constraints[0]
+    c = Constraint.model_validate({**c.model_dump(), 'evidence_sources': [MIT_SOURCE],
+                                   'contrasts': {'case': ['Gen']}})
+    assert resolved_contrasts(c) == {'case': ['Gen']}
+
+
+def test_another_skill_does_not_inherit_the_preposition_case_family():
+    c = all_tasks()['noun_gender'][0][0].tested_constraints[0]
+    c = Constraint.model_validate({**c.model_dump(), 'construction': 'prepositional',
+        'expected_morph': c.expected_morph.model_copy(update={'case': 'Dat'}),
+        'government_rule_id': 'mit-license', 'evidence_sources': [MIT_SOURCE]})
+    assert resolved_contrasts(c) == {}

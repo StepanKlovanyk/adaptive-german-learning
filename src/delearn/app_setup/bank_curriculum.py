@@ -16,6 +16,8 @@ from delearn.diagnosis.articles import (
     ARTICLE_LEMMA_ID,
     ARTICLE_SOURCE,
     ARTICLE_TABLE,
+    MIT_CASE_CONTRASTS,
+    MIT_SOURCE as MIT,
     article_cells,
 )
 from delearn.diagnosis.resources import EnumerationCertificate, FrozenLexicon
@@ -103,11 +105,6 @@ def rule_source(name: str, uri: str, assertion: str) -> SourceRef:
     )
 
 
-MIT = rule_source(
-    "mit_dative",
-    "https://grammis.ids-mannheim.de/praepositionen/299660",
-    "mit governs an NP in Dativ",
-)
 AUX = rule_source(
     "perfect_auxiliary",
     "https://grammis.ids-mannheim.de/kontrastive-grammatik/4147",
@@ -473,7 +470,7 @@ def compile_curriculum(
                 target_lemma_id=unit.lemma_id,
                 lookup_lemma_ids=sorted({c.lemma_id for c in lookup}),
                 assessed_feature_names=assessed,
-                contrasts={"case": ["Acc", "Nom"]} if skill == "prep_case" else {},
+                contrasts=MIT_CASE_CONTRASTS if skill == "prep_case" else {},
                 expected_cells=[c.cell_id for c in chosen],
                 expected_morph=expected,
                 fixed_context_spans=[],

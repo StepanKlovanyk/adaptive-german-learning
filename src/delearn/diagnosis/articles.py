@@ -4,7 +4,7 @@ Reference: IDS grammis, 'Definiter Artikel', inflection table:
 https://grammis.ids-mannheim.de/kontrastive-grammatik/3979
 This is a small authored grammatical rule table, not an imported dictionary dump.
 """
-from delearn.domain.contracts import FormCell, Morph, SourceRef, require
+from delearn.domain.contracts import Constraint, FormCell, Morph, SourceRef, require
 from delearn.repro import digest
 
 ARTICLE_LEMMA_ID = 'de:DET:definite'
@@ -19,6 +19,23 @@ ARTICLE_SOURCE = SourceRef(dataset='ids_grammis_rule', release='definite_article
                            record_id='definite-article-inflection', artifact_sha256=ARTICLE_TABLE_SHA256,
                            license_id='authored-grammatical-rule', attribution='IDS grammis: Definiter Artikel; authored rule transcription.',
                            uri='https://grammis.ids-mannheim.de/kontrastive-grammatik/3979')
+
+MIT_URI = 'https://grammis.ids-mannheim.de/praepositionen/299660'
+MIT_SOURCE = SourceRef(dataset='ids_grammis_rule', release='construction_rules_v1', record_id='mit_dative',
+                       artifact_sha256=digest({'uri': MIT_URI, 'assertion': 'mit governs an NP in Dativ'}),
+                       license_id='authored-grammatical-rule',
+                       attribution='IDS grammis; authored narrow grammatical rule transcription.', uri=MIT_URI)
+MIT_CASE_CONTRASTS = {'case': ['Acc', 'Nom']}
+ARTICLE_FAMILY_CONTRASTS = {('prep_case', 'prepositional'): MIT_CASE_CONTRASTS}
+
+
+def resolved_contrasts(constraint: Constraint) -> dict[str, list[str]]:
+    """Stored declarations override sourced family defaults without editing keys."""
+    family = {}
+    if (constraint.expected_morph.case == 'Dat' and constraint.government_rule_id is not None
+            and MIT_SOURCE in constraint.evidence_sources):
+        family = ARTICLE_FAMILY_CONTRASTS.get((constraint.skill, constraint.construction), {})
+    return {**family, **constraint.contrasts}
 
 
 def article_cells() -> list[FormCell]:

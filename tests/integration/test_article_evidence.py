@@ -1,7 +1,7 @@
 """Real diagnosis, feature credit and learning updates agree on observability."""
 import pytest
 
-from delearn.diagnosis.articles import article_cells
+from delearn.diagnosis.articles import MIT_SOURCE, article_cells
 from delearn.diagnosis.engine import diagnose
 from delearn.domain.contracts import Constraint, Morph
 from delearn.domain.evidence import credit
@@ -101,7 +101,7 @@ def test_binary_forecast_uses_the_same_observable_feature_credit(gender, observa
 
 @pytest.mark.parametrize('case,competitors,observable', [
     ('Dat', ['Acc', 'Nom'], True), ('Dat', ['Gen'], False),
-    ('Dat', ['Nom', 'Gen'], False), ('Nom', ['Acc'], False), ('Dat', None, False),
+    ('Dat', ['Nom', 'Gen'], False), ('Nom', ['Acc'], False), ('Dat', None, True),
 ])
 @pytest.mark.parametrize('correct', [True, False])
 def test_declared_feminine_contrasts_control_credit_state_and_forecast(case, competitors, observable, correct):
@@ -111,6 +111,7 @@ def test_declared_feminine_contrasts_control_credit_state_and_forecast(case, com
     expected = next(cell for cell in cells if cell.morph == Morph(pos='DET', case=case, gender='Fem', number='Sing'))
     c = Constraint.model_validate({**original.tested_constraints[0].model_dump(),
         'expected_morph': expected.morph, 'expected_cells': [expected.cell_id],
+        'evidence_sources': original.tested_constraints[0].evidence_sources + ([MIT_SOURCE] if case == 'Dat' else []),
         'contrasts': {} if competitors is None else {'case': competitors}})
     key, lexicon = task(cells, c.expected_cells, c)
     wrong = 'die' if case == 'Dat' else 'der'
