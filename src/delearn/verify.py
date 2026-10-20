@@ -15,6 +15,12 @@ from delearn.data.fetch import REFERENCE_FILES
 from delearn.repro import ROOT, ResourceManifest, Run, config, digest, load_json, save_json, sha256, source_inventory, verify_run
 
 
+# Web font binaries shipped with the learner UI. They are compressed, so path and sequence patterns match by chance;
+# only key and credential patterns are checked in them, as raw bytes.
+BINARY_ASSET_SUFFIXES = {".woff2"}
+BINARY_PATTERN_LABELS = {"private key material", "credential assignment"}
+
+
 def public_scan() -> dict:
     inventory = source_inventory()
     findings = []
@@ -23,13 +29,16 @@ def public_scan() -> dict:
         if path.suffix in {".gz", ".zip", ".parquet", ".db", ".sqlite", ".npz"} or name.startswith(("data/", "runs/", "private/", ".env")) and name != ".env.example":
             findings.append({"file": name, "reason": "private or generated resource candidate"})
             continue
-        text = path.read_text(encoding="utf-8")
+        is_binary = path.suffix in BINARY_ASSET_SUFFIXES
+        text = path.read_bytes().decode("latin-1") if is_binary else path.read_text(encoding="utf-8")
         patterns = {
             "absolute machine path": r"(?i)\b[A-Z]:[\\/]",
             "private key material": r"-----BEGIN (?:RSA |OPENSSH |EC )?PRIVATE KEY-----",
             "credential assignment": r"(?i)(?:api_key|access_token|password)\s*[:=]\s*[\"'][A-Za-z0-9_\-]{24,}",
             "nonpublic sequence label": r"\bP(?:0\d|1[0-5])\b",
         }
+        if is_binary:
+            patterns = {label: pattern for label, pattern in patterns.items() if label in BINARY_PATTERN_LABELS}
         for label, pattern in patterns.items():
             if re.search(pattern, text):
                 findings.append({"file": name, "reason": label})
