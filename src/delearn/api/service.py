@@ -17,7 +17,7 @@ from delearn.api.models import (
     SessionInput,
 )
 from delearn.api.repository import AppStore, dump
-from delearn.api.summaries import checkpoint_at, save_skill_boundary
+from delearn.api.summaries import save_skill_boundary
 from delearn.diagnosis import diagnose
 from delearn.domain.contracts import Exercise, LearnerAnswer, TaskBankItem, require
 from delearn.domain.supporting import Presentation
@@ -382,11 +382,7 @@ class Application:
             cp = store.learning_checkpoint(db)
             now = max(self.clock(), cp.effective_at_ms)
             if now > session.horizon_at_ms:
-                db.execute(
-                    "UPDATE app_sessions SET status='expired',reason='session_expired' WHERE session_id=?",
-                    (session_id,),
-                )
-                save_skill_boundary(db, session_id, "end", checkpoint_at(store, db, session.horizon_at_ms), session.horizon_at_ms)
+                store.expire_session(db, session_id, closed_at_ms=now)
                 return 204, None
             if row["open_presentation_id"]:
                 p = db.execute(

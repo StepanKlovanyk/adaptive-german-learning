@@ -71,6 +71,9 @@ A backdated correction needs a complete, ordered import/replay; negative decay a
 future exposure clocks are rejected. Presentation snapshots preserve the exact
 committed sequence prefix even when submissions share a millisecond or arrive in
 reverse presentation order. A session cannot resume after its fixed value horizon.
+New feedback at or beyond that horizon cannot introduce a unit or reset exposure.
+Cancellation retains scored evidence and accounts already reported answer time;
+it does not append a learning event. Already committed feedback remains idempotent.
 
 In the application, skill/topic/unit filters restrict the initial review backlog
 before the new-material cap is calculated. Unrelated due units consume no review

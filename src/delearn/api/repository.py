@@ -6,6 +6,7 @@ import json
 
 from delearn.api.facts import feedback_facts, feedback_features
 from delearn.api.models import DIAGNOSIS_NOTES, SKILL_LABELS, Material
+from delearn.api.summaries import checkpoint_at, save_skill_boundary
 from delearn.domain.contracts import Exercise, require
 from delearn.domain.replay import replay as evidence_replay
 from delearn.knowledge.pfa import propensity
@@ -252,6 +253,32 @@ class AppStore(Store):
             "UPDATE app_sessions SET body=?,open_presentation_id=NULL,reason=NULL WHERE session_id=?",
             (encoded(completed), row[0]),
         )
+
+    def feedback_permitted(self, db, scored, recorded_at_ms):
+        row = db.execute(
+            "SELECT s.session_id,s.body,s.status,s.open_presentation_id,a.presentation_id,ps.status AS presentation_status "
+            "FROM answers a JOIN app_presentations ap USING(presentation_id) "
+            "JOIN app_sessions s USING(session_id) JOIN presentation_status ps USING(presentation_id) WHERE a.answer_id=?",
+            (scored.answer_id,),
+        ).fetchone()
+        require(row is not None, "Missing feedback session")
+        session = Session.model_validate_json(row["body"])
+        now = max(recorded_at_ms, self.learning_checkpoint(db).effective_at_ms)
+        if row["status"] != "completed" and now >= session.horizon_at_ms:
+            self.expire_session(db, row["session_id"], closed_at_ms=now)
+            return False
+        return (row["status"] == "active" and row["presentation_status"] == "answered"
+                and row["open_presentation_id"] == row["presentation_id"])
+
+    def expire_session(self, db, session_id, *, closed_at_ms):
+        row = db.execute("SELECT body,status,open_presentation_id FROM app_sessions WHERE session_id=?", (session_id,)).fetchone()
+        require(row is not None and row["status"] != "completed", "Cannot expire a completed or missing session")
+        session = Session.model_validate_json(row["body"])
+        if row["open_presentation_id"]:
+            self.cancel_action(db, row["open_presentation_id"], closed_at_ms=closed_at_ms, reason="session_expired")
+        db.execute("UPDATE app_sessions SET status='expired',reason='session_expired' WHERE session_id=?", (session_id,))
+        if db.execute("SELECT 1 FROM records WHERE family='AppSessionSkillEnd' AND record_id=?", (session_id,)).fetchone() is None:
+            save_skill_boundary(db, session_id, "end", checkpoint_at(self, db, session.horizon_at_ms), session.horizon_at_ms)
 
     def cancel_action(self, db, presentation_id, *, closed_at_ms, reason):
         """Release an action using only activity already reported at submission."""

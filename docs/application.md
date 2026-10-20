@@ -225,6 +225,11 @@ filters remain saved so that missing requested content can arrive later.
   No acknowledgement or exposure is created for the superseded key. Immutable
   answer evidence stays in the journal; progress lists only actionable pending
   feedback, excluding cancelled presentations.
+- An uncommitted acknowledgement at or beyond its session horizon is rejected
+  with 409 inside the acknowledgement transaction. Expiry cancels the pending
+  action and accounts only previously reported answer time, without a learning
+  event or exposure. Retrying an acknowledgement committed before expiry still
+  returns its original event, without applying it again.
 - Immutable results persist projection assessment/atom identities beside rich
   checkpoints, separate certain skill/primitive evidence and saved approved
   expected-target mappings. The binary

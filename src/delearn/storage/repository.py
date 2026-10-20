@@ -203,6 +203,10 @@ class Store:
     def feedback_committed(self, db: sqlite3.Connection, event: LearningEvent) -> None:
         """Optional application effects, inside the acknowledgement transaction."""
 
+    def feedback_permitted(self, db: sqlite3.Connection, scored: LearningEvent, recorded_at_ms: int) -> bool:
+        """Application may atomically cancel an unavailable action before feedback."""
+        return True
+
     def submit(self, answer: LearnerAnswer, diagnosis: Diagnosis, *, expected_contract_hash: str,
                model_policy_version: str, recorded_at_ms: int) -> tuple[LearnerAnswer, Diagnosis, LearningEvent]:
         """Diagnosis is computed before entry. No network/analyzer work inside the lock.
@@ -264,18 +268,23 @@ class Store:
             row = db.execute("SELECT body FROM events WHERE answer_id=? AND kind='answer_scored'", (answer_id,)).fetchone()
             require(row is not None, 'Unknown scored answer')
             scored = LearningEvent.model_validate_json(row[0])
-            self._require_available(db, scored.item_id, scored.item_revision)
-            require(received_at_ms >= scored.occurred_at_ms, 'Feedback predates answer')
-            require(not db.execute("SELECT 1 FROM events WHERE supersedes_event_id=?", (scored.event_id,)).fetchone(), 'Cannot acknowledge voided evidence')
-            # Unknown/ambiguous answers can receive verified-key feedback too.
-            item = TaskBankItem.model_validate_json(db.execute('SELECT body FROM items WHERE item_id=? AND revision=?', (scored.item_id, scored.item_revision)).fetchone()[0])
-            diagnosis = Diagnosis.model_validate_json(db.execute('SELECT body FROM diagnoses WHERE answer_id=?', (answer_id,)).fetchone()[0])
-            exposure = [] if diagnosis.outcome == 'invalid_item' else [u.unit_id for u in item.answer_key.target_units]
-            event = self._append(db, occurred_at_ms=received_at_ms, recorded_at_ms=recorded_at_ms, kind='feedback_received', answer_id=answer_id, diagnosis_id=scored.diagnosis_id,
-                                 item_id=scored.item_id, item_revision=scored.item_revision, format=scored.format, atoms=[],
-                                 exposure_unit_ids=exposure, supersedes_event_id=None, model_policy_version=scored.model_policy_version)
-            self.feedback_committed(db, event)
-            return event
+            event = None
+            if self.feedback_permitted(db, scored, recorded_at_ms):
+                self._require_available(db, scored.item_id, scored.item_revision)
+                require(received_at_ms >= scored.occurred_at_ms, 'Feedback predates answer')
+                require(not db.execute("SELECT 1 FROM events WHERE supersedes_event_id=?", (scored.event_id,)).fetchone(), 'Cannot acknowledge voided evidence')
+                # Unknown/ambiguous answers can receive verified-key feedback too.
+                item = TaskBankItem.model_validate_json(db.execute('SELECT body FROM items WHERE item_id=? AND revision=?', (scored.item_id, scored.item_revision)).fetchone()[0])
+                diagnosis = Diagnosis.model_validate_json(db.execute('SELECT body FROM diagnoses WHERE answer_id=?', (answer_id,)).fetchone()[0])
+                exposure = [] if diagnosis.outcome == 'invalid_item' else [u.unit_id for u in item.answer_key.target_units]
+                event = self._append(db, occurred_at_ms=received_at_ms, recorded_at_ms=recorded_at_ms, kind='feedback_received', answer_id=answer_id, diagnosis_id=scored.diagnosis_id,
+                                     item_id=scored.item_id, item_revision=scored.item_revision, format=scored.format, atoms=[],
+                                     exposure_unit_ids=exposure, supersedes_event_id=None, model_policy_version=scored.model_policy_version)
+                self.feedback_committed(db, event)
+        # A cancellation must commit before returning its conflict response.
+        if event is None:
+            raise StalePresentation('Feedback action is unavailable')
+        return event
 
     def void_evidence(self, event_id: str, *, occurred_at_ms: int, recorded_at_ms: int) -> LearningEvent:
         with self.connection() as db, transaction(db):
