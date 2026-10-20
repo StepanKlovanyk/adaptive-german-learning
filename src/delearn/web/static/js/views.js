@@ -156,9 +156,12 @@ window.Views = (function () {
 
   // The expected form and the skill name are already on screen (answer rows, score line), and the outcome sentence repeats
   // the verdict and the rail note, so only the facts that carry something else are kept. Older results without facts keep the whole text.
+  // When the rail shows per-feature cells, the expected features and the certain mismatches are already in it.
   function detailText(fb) {
     if (!Array.isArray(fb.facts)) return fb.explanation;
+    var railed = Array.isArray(fb.features) && fb.features.length > 0;
     return fb.facts.filter(function (f) {
+      if (railed && (f.fact_id === 'certain' || f.fact_id.indexOf('constraint-') === 0)) return false;
       return f.fact_id !== 'key' && f.fact_id !== 'target' && !(f.fact_id === 'outcome' && fb.verdict !== 'invalid_item');
     }).map(function (f) { return f.statement; }).join(' ');
   }
@@ -179,8 +182,9 @@ window.Views = (function () {
       var note = hasFeatures ? 'очікується: ' + d.expected : neutral && fb.verdict === 'incorrect' && fb.skill_scoreable === false ? 'Не зараховано: замало даних, помилку не зараховано' : d.note;
       var glyph = neutral ? '<span class="feature__mark" aria-hidden="true">?</span>' : good ? ICON.ok : ICON.no;
       var state = neutral ? 'Без оцінки:' : good ? 'Правильно:' : 'Помилка:';
+      var label = hasFeatures ? d.feature.charAt(0).toUpperCase() + d.feature.slice(1) : d.feature;
       return '<li class="feature ' + (neutral ? 'feature--neutral' : good ? 'feature--ok' : 'feature--error') + '" style="--i:' + i + '">' +
-        '<p class="feature__name">' + glyph + '<span class="visually-hidden">' + state + '</span>' + esc(d.feature) + '</p>' +
+        '<p class="feature__name">' + glyph + '<span class="visually-hidden">' + state + '</span>' + esc(label) + '</p>' +
         '<p class="feature__note">' + esc(note) + '</p></li>';
     }).join('') + '</ul>';
     var detail = detailText(fb);
