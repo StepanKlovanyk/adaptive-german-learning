@@ -20,6 +20,7 @@ class LocalParadigms:
     def __init__(self, path: Path, *, database_sha256: str, manifest_sha256: str):
         require(sha256(path) == database_sha256, 'Dictionary database hash mismatch')
         self.path, self.manifest_sha256 = path, manifest_sha256
+        self.database_sha256 = database_sha256
 
     def cells(self, lemma_id: str, surface: str) -> list[FormCell]:
         language, pos, lemma = lemma_id.split(':', 2)

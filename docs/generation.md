@@ -149,6 +149,37 @@ ledger stores prompt/response hashes and metadata, not credentials or prompt tex
 
 ## Evidence limits
 
+The analyzer also checks finite-verb lexical identity independently of the
+requested separability feature. A particle labelled `svp` prevents accepting its
+base verb. The local check also inspects potential particles governed by that
+finite verb, including particles across a parenthesis and before a trailing
+prepositional phrase (`nimmt ... mit ins Büro`). A preposition with its own
+direct nominal complement (`mit seinem Freund`, `mit dem Zug`) is exempt;
+`mit` also requires positive dative morphology on that complement.
+The noun governed by a second preposition cannot supply that evidence.
+
+Application bank builds pass the checksum-verified Wiktionary paradigm database
+to `SpacyAnalyzer(paradigms=LocalParadigms(...))`. A known compound lemma with a
+matching separated finite form (`mitnehmen`: `nimmt mit`) supplies contrary
+lexical evidence, recorded with cell IDs and resource hashes. No derived
+dictionary table is bundled. Standalone analyzers without that database still
+abstain on unresolved common particles; missing dictionary evidence never
+certifies the base lemma. Analyzer revision identifiers bind configured resource
+hashes. A declared compound still requires positive `svp` confirmation; an
+ambiguous `mo` analysis cannot be promoted to a pass.
+
+This is a conservative local filter, not a complete German lexical parser.
+Adverbial readings such as directional `mit` and lexical particles can remain
+ambiguous, so unresolved cases abstain. It can reject legitimate adverbs,
+elliptical prepositions and complex coordination. Incorrect nominal attachments,
+unlisted particles without dictionary evidence and incorrectly assigned finite
+governors remain coverage limits.
+Existing bank approvals are immutable and are not retroactively recertified by
+changing the analyzer; reuse/import of an older bank requires a separate review.
+E3 uses this analyzer: fresh E3 runs can change, while saved results retain their
+original code and analyzer provenance. E2 imports the unchanged morphology-name
+mapping from this module; its diagnosis algorithm is unchanged.
+
 Default tests use handcrafted transports, export-shaped tiny authored inputs and
 the real pinned analyzer on an authored sentence. They prove orchestration and
 accounting invariants, not linguistic accuracy, live latency, provider quality,
