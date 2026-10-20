@@ -588,6 +588,8 @@ h1.verdict {
     background: var(--color-bg);
     border-top: 1px solid var(--color-border-soft);
   }
+  /* Long feedback must remain readable above its action, including at scroll top. */
+  [aria-labelledby="feedback-title"] > .footer-row { position: static; }
   .footer-buttons { width: 100%; }
   .footer-row .btn { flex: 1 1 0; min-width: 0; }
   .footer-row .btn--primary,
@@ -595,6 +597,10 @@ h1.verdict {
   .footer-row--start .btn { flex: 1 1 auto; }
   .columns { grid-template-columns: 1fr; }
   .stats { gap: var(--space-2); }
+}
+
+@media (max-width: 359px) {
+  .stats { grid-template-columns: 1fr; }
 }
 
 /* Reduced motion: the bars, the strike and the underline show their final state at once; transitions are instant */

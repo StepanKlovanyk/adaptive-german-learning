@@ -887,7 +887,7 @@ def test_browser_gender_instruction_matches_both_controls(browser_app, format, c
     assert b.app.store().verify_replay()["equal"]
 
 
-def test_browser_ambiguous_is_neutral(browser_app, tmp_path):
+def _open_ambiguous_feedback(browser_app, tmp_path):
     from delearn.diagnosis.resources import FrozenLexicon, SlotLicense
     from delearn.domain.contracts import Constraint, Morph
     from delearn.repro import digest
@@ -945,6 +945,11 @@ def test_browser_ambiguous_is_neutral(browser_app, tmp_path):
     page.locator("#answer").fill("der")
     page.keyboard.press("Enter")
     expect(page.locator("#feedback-title")).to_contain_text("Неоднозначна відповідь")
+
+
+def test_browser_ambiguous_is_neutral(browser_app, tmp_path):
+    b, page = browser_app, browser_app.page
+    _open_ambiguous_feedback(b, tmp_path)
     b.snap("feedback-ambiguous")
     sid = page.evaluate(
         "JSON.parse(localStorage.getItem('delearn-local-action-v1')).sessionId"
@@ -953,6 +958,95 @@ def test_browser_ambiguous_is_neutral(browser_app, tmp_path):
     assert not result["projections"] and not result["skill_scoreable"]
     page.locator("#continue-btn").click()
     expect(page.locator("#continue-btn")).not_to_be_attached()
+    assert b.app.store().verify_replay()["equal"]
+
+
+LAYOUT_VIEWPORTS = [(320, 740), (390, 844), (600, 900), (1440, 900)]
+
+
+def _assert_horizontal_fit(page, selector):
+    measurements = page.locator(selector).evaluate_all("""elements => elements.map(el => {
+        const box = el.getBoundingClientRect();
+        return {element: el.id || el.className, client: el.clientWidth,
+                scroll: el.scrollWidth, left: box.left, right: box.right};
+    })""")
+    assert measurements, selector
+    viewport = page.evaluate("document.documentElement.clientWidth")
+    assert page.evaluate("document.documentElement.scrollWidth") <= viewport
+    for item in measurements:
+        assert item["scroll"] <= item["client"], item
+        assert 0 <= item["left"] <= item["right"] <= viewport, item
+
+
+@pytest.mark.parametrize(
+    "browser_app", LAYOUT_VIEWPORTS, indirect=True,
+    ids=["320x740", "390x844", "600x900", "1440x900"],
+)
+def test_browser_summary_layout_fits_viewport(browser_app):
+    b, page = browser_app, browser_app.page
+    b.login()
+    b.scoped("praeteritum_strong")
+    expect(page.locator("#answer")).to_be_focused()
+    page.locator("#answer").fill(b.surfaces["praeteritum_strong"][0])
+    page.keyboard.press("Enter")
+    expect(page.locator("#feedback-title")).to_have_text("Правильно")
+    expect(page.locator("#continue-btn")).to_be_focused()
+    page.keyboard.press("Enter")
+    expect(page.locator("#summary-title")).to_be_visible()
+    expect(page).to_have_url(re.compile(r"#/summary$"))
+    expect(page.locator(".stat-value")).to_have_text(["1", "1 з 1", "1"])
+    expect(page.locator(".actions > *")).to_have_count(2)
+    b.snap("summary-layout-" + str(page.viewport_size["width"]))
+    _assert_horizontal_fit(
+        page, "#main, #main > .screen, .stats, .stat-value, "
+        ".actions, .actions > *",
+    )
+
+
+@pytest.mark.parametrize(
+    "browser_app", LAYOUT_VIEWPORTS, indirect=True,
+    ids=["320x740", "390x844", "600x900", "1440x900"],
+)
+@pytest.mark.parametrize("verdict", ["wrong", "ambiguous"])
+def test_browser_feedback_layout_and_keyboard(browser_app, tmp_path, verdict):
+    b, page = browser_app, browser_app.page
+    if verdict == "ambiguous":
+        _open_ambiguous_feedback(b, tmp_path)
+    else:
+        b.login()
+        b.scoped("praeteritum_strong")
+        expect(page.locator("#answer")).to_be_focused()
+        page.locator("#answer").fill("fahre")
+        page.keyboard.press("Enter")
+        expect(page.locator("#feedback-title")).to_have_text("Неправильно")
+    expect(page.locator("#continue-btn")).to_be_focused()
+    expect(page.locator("#continue-btn")).to_be_in_viewport()
+    page.evaluate("window.scrollTo(0, 0)")
+    assert page.evaluate("window.scrollY") == 0
+    b.snap("feedback-layout-" + verdict + "-" + str(page.viewport_size["width"]))
+    _assert_horizontal_fit(
+        page, ".card, .diagnosis, .feature, .compare, .explanation, "
+        ".footer-row, #continue-btn",
+    )
+    # Check content below the fold too: hidden document overflow must not hide an overlap.
+    overlaps = page.locator(".card *").evaluate_all("""elements => {
+        const footer = document.querySelector('.footer-row').getBoundingClientRect();
+        return elements.filter(el => !el.closest('.visually-hidden')).filter(el => {
+            const box = el.getBoundingClientRect();
+            return box.width > 0 && box.height > 0 && box.left < footer.right &&
+                box.right > footer.left && box.top < footer.bottom && box.bottom > footer.top;
+        }).map(el => ({element: el.id || el.className, text: el.textContent,
+                      box: el.getBoundingClientRect().toJSON(), footer: footer.toJSON()}));
+    }""")
+    assert overlaps == []
+    # Return from the preceding control using Tab, then acknowledge using Enter.
+    page.locator("#flag-btn").focus()
+    page.keyboard.press("Tab")
+    expect(page.locator("#continue-btn")).to_be_focused()
+    expect(page.locator("#continue-btn")).to_be_in_viewport()
+    page.keyboard.press("Enter")
+    expect(page.locator("#continue-btn")).not_to_be_attached()
+    assert len(_acks(b)) == 1
     assert b.app.store().verify_replay()["equal"]
 
 
