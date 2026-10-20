@@ -256,7 +256,7 @@ def test_browser_session_keyboard_restart_ack_explanation_flag_summary(browser_a
         "очікується: однина", "очікується: 1-ша особа",
         "очікується: Präteritum", "очікується: особова форма",
     ])
-    expect(page.locator(".feature--error .feature__name")).to_contain_text("час")
+    expect(page.locator(".feature--error .feature__name")).to_contain_text("Час")
     expect(page.locator(".feature--ok")).to_have_count(3)
     b.snap("feedback-incorrect")
     assert "±" not in page.locator(".skill-update").inner_text()
