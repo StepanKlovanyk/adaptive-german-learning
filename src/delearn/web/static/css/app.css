@@ -382,6 +382,7 @@ kbd {
 
 /* Verdict: a glyph and one word, no fill */
 h1.verdict {
+  scroll-margin-top: var(--space-4);
   display: flex;
   align-items: center;
   gap: var(--space-2);

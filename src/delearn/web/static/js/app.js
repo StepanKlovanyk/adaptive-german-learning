@@ -114,7 +114,7 @@
   setInterval(function () { if (state.item && !state.acknowledged) saveTimer(); }, 1000);
   document.addEventListener('visibilitychange', function () { tick(); });
   window.addEventListener('pagehide', function () { if (state.item && !state.acknowledged) saveTimer(); });
-  function focus(id) { var el = document.getElementById(id); if (el) el.focus(); }
+  function focus(id, options) { var el = document.getElementById(id); if (el) el.focus(options); }
   function show(html, name, id) {
     main.innerHTML = html; screen = name;
     // A retry belongs only to its error screen, never to a later navigation state.
@@ -124,7 +124,7 @@
       main.insertAdjacentHTML('afterbegin', '<p class="pending-note" role="status">' + noticeText + '</p>');
       recoveryNote = false;
     }
-    if (id) focus(id);
+    if (id) focus(id, name === 'feedback' ? { preventScroll: true } : undefined);
   }
   function nav(section) {
     document.querySelectorAll('[data-nav]').forEach(function (a) {
@@ -207,6 +207,7 @@
     var savedExplanation = explanationResults[result.answer_id];
     var explanationPending = explaining !== null && explaining.answerId === result.answer_id;
     show(V.feedback(result, item, explanationPending || savedExplanation !== undefined, session ? position() : null), 'feedback', 'continue-btn');
+    document.getElementById('feedback-title').scrollIntoView({ block: 'start' });
     if (savedExplanation !== undefined) explanationStatus(savedExplanation);
     if (report && report.answerId === result.answer_id) reportForm();
   }

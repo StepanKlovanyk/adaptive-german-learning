@@ -74,8 +74,10 @@ Keyboard: Tab follows document order; options use a roving tab stop. Digits up t
 select existing options, arrows wrap, Enter submits. Typing uses the form's Enter
 handler. Umlaut buttons insert at the caret and return focus to the field. Empty
 input announces a field error. While submitting the form is locked and a focused
-status announces the pending request. Continue is focused on feedback; Enter
-acknowledges. The skip link focuses main without resetting the route.
+status announces the pending request. Continue is focused on feedback without
+scrolling to it; the viewport starts at the verdict and answer comparison,
+including after reload. Enter acknowledges. The skip link focuses main without
+resetting the route.
 
 ## Recovery and time accounting
 
