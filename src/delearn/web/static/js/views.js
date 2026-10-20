@@ -34,7 +34,7 @@ window.Views = (function () {
   function start(prefs, offline) {
     var budgets = M.start.budgets.map(function (b) {
       return '<label class="choice"><input type="radio" name="budget" value="' + b.min + '"' + (prefs.budget === b.min ? ' checked' : '') + '>' +
-        '<span class="choice-title">' + b.min + ' хв</span></label>';
+        '<span class="choice-title"><span class="choice-num">' + b.min + '</span> <span class="choice-unit">хв</span></span></label>';
     }).join('');
     var chips = M.start.situations.map(function (s) {
       return '<button type="button" class="chip" data-situation="' + esc(s) + '" aria-pressed="' + (prefs.situation === s) + '">' + esc(s) + '</button>';
@@ -69,7 +69,7 @@ window.Views = (function () {
 
   function footer(view, kind, count) {
     var canSubmit = kind === 'typed' ? !view.busy : (view.selected !== null && !view.busy);
-    var keys = kind === 'mc' ? '1–' + count + ' вибрати · Enter перевірити' : 'Enter перевірити';
+    var keys = kind === 'mc' ? '1–' + count + ' вибрати, Enter перевірити' : 'Enter перевірити';
     return '<div class="footer-row">' +
       '<p class="keys" aria-hidden="true">' + keys + '</p>' +
       '<button type="button" class="btn btn--secondary" id="dont-know"' + (view.busy ? ' disabled' : '') + '>Не знаю</button>' +
@@ -79,16 +79,18 @@ window.Views = (function () {
       (view.busy ? '<p class="pending-note" id="pending" tabindex="-1" role="status">Відповідь надіслано, зачекайте на результат.</p>' : '');
   }
 
-  function shell(item, view, pos, body) {
+  // The card holds the item; the footer sits below it and stays pinned on phones. Typed items wrap both in the answer form.
+  function shell(item, view, pos, body, footerHtml, typed) {
     var tags = '<div class="tags"><span class="tag">' + esc(item.kind) + '</span><span class="tag tag--muted">' + esc(item.skill.label) + '</span>' +
       (item.situation ? '<span class="tag tag--muted">' + esc(({ general: 'Загальне', appointments: 'Зустрічі', work: 'Робота', housing: 'Житло', shopping: 'Покупки', travel: 'Подорожі' })[item.situation] || item.situation) + '</span>' : '') + '</div>';
     var pct100 = Math.round(pos.used / pos.budget * 100);
+    var card = '<div class="card">' + tags + body + '</div>' + footerHtml;
     return '<section class="screen" aria-labelledby="exercise-title">' +
       '<h1 class="visually-hidden" id="exercise-title" tabindex="-1">Завдання</h1>' +
       '<div class="session-bar"><span>Завдання ' + (pos.index + 1) + '</span><span>Залишилось ' + pos.minutesLeft + ' хв</span></div>' +
       '<div class="track" role="progressbar" aria-label="Використаний час сесії" aria-valuemin="0" aria-valuemax="' + pos.budget + '" aria-valuenow="' + pos.used + '">' +
         '<div class="track-fill" style="width:' + pct100 + '%"></div></div>' +
-      '<div class="card">' + tags + body + '</div>' +
+      (typed ? '<form id="typed-form" class="typed" novalidate>' + card + '</form>' : card) +
     '</section>';
   }
 
@@ -103,9 +105,8 @@ window.Views = (function () {
     var body =
       '<p class="instruction" id="instruction">' + esc(item.instruction) + '</p>' +
       '<p class="prompt" lang="de">' + promptHtml(item) + '</p>' +
-      '<div class="options" role="radiogroup" aria-labelledby="instruction">' + options + '</div>' +
-      footer(view, 'mc', item.options.length);
-    return shell(item, view, pos, body);
+      '<div class="options" role="radiogroup" aria-labelledby="instruction">' + options + '</div>';
+    return shell(item, view, pos, body, footer(view, 'mc', item.options.length), false);
   }
 
   function exerciseTyped(item, view, pos) {
@@ -114,21 +115,18 @@ window.Views = (function () {
       '<p class="instruction" id="instruction">' + esc(item.instruction) + '</p>' +
       '<p class="prompt" lang="de">' + promptHtml(item) + '</p>' +
       (item.hint ? '<p class="hint">Підказка: <span lang="de">' + esc(item.hint) + '</span></p>' : '') +
-      '<form id="typed-form" class="typed" novalidate>' +
-        '<label class="label" for="answer">Форма слова</label>' +
-        '<input class="input input--german" id="answer" name="answer" type="text" lang="de" autocomplete="off" autocapitalize="none" spellcheck="false"' +
-          ' maxlength="' + ANSWER_MAX + '" value="' + esc(view.value) + '" aria-describedby="chars-hint' + (view.fieldError ? ' answer-error' : '') + '"' +
-          (view.fieldError ? ' aria-invalid="true"' : '') + (busy ? ' readonly' : '') + '>' +
-        '<div class="chars" role="group" aria-label="Символи німецької мови">' +
-          ['ä', 'ö', 'ü', 'ß'].map(function (c) {
-            return '<button type="button" class="char" data-char="' + c + '"' + (busy ? ' disabled' : '') + '>' + c + '</button>';
-          }).join('') +
-        '</div>' +
-        '<p class="hint" id="chars-hint">Літери ä, ö, ü, ß можна вставити кнопками вище.</p>' +
-        (view.fieldError ? '<p class="field-error" id="answer-error" role="alert">' + FIELD_MESSAGE[view.fieldError] + '</p>' : '') +
-        footer(view, 'typed') +
-      '</form>';
-    return shell(item, view, pos, body);
+      '<label class="label" for="answer">Форма слова</label>' +
+      '<input class="input input--german" id="answer" name="answer" type="text" lang="de" autocomplete="off" autocapitalize="none" spellcheck="false"' +
+        ' maxlength="' + ANSWER_MAX + '" value="' + esc(view.value) + '" aria-describedby="chars-hint' + (view.fieldError ? ' answer-error' : '') + '"' +
+        (view.fieldError ? ' aria-invalid="true"' : '') + (busy ? ' readonly' : '') + '>' +
+      '<div class="chars" role="group" aria-label="Символи німецької мови">' +
+        ['ä', 'ö', 'ü', 'ß'].map(function (c) {
+          return '<button type="button" class="char" data-char="' + c + '"' + (busy ? ' disabled' : '') + '>' + c + '</button>';
+        }).join('') +
+      '</div>' +
+      '<p class="hint" id="chars-hint">Кнопки ä, ö, ü, ß вставляють літеру в поле.</p>' +
+      (view.fieldError ? '<p class="field-error" id="answer-error" role="alert">' + FIELD_MESSAGE[view.fieldError] + '</p>' : '');
+    return shell(item, view, pos, body, footer(view, 'typed'), true);
   }
 
   function feedback(fb, item, explaining) {
@@ -139,21 +137,32 @@ window.Views = (function () {
       '<div><dt>Ваша відповідь</dt><dd lang="de"' + (ok || uncertain ? '' : ' class="is-wrong"') + '>' + esc(fb.your_answer) + '</dd></div>' +
       (ok ? '' : '<div><dt>Правильна форма</dt><dd lang="de" class="is-ok">' + fb.accepted.map(esc).join(' / ') + '</dd></div>') +
       '</dl>';
-    var diagnosis = '<h2 class="panel-title">Розбір відповіді</h2><ul class="diagnosis">' + fb.diagnosis.map(function (d) {
+    // One rail cell per feature the diagnosis returns; --i staggers the status bars.
+    var diagnosis = '<h2 class="panel-title">Розбір відповіді</h2><ul class="diagnosis">' + fb.diagnosis.map(function (d, i) {
       var good = d.status === 'ok', neutral = d.status === 'unknown';
-      var note = neutral && fb.verdict === 'incorrect' && fb.skill_scoreable === false ? 'помилку в навичці не оцінено' : d.note;
-      return '<li class="feature ' + (neutral ? 'feature--neutral' : good ? 'feature--ok' : 'feature--error') + '">' + (neutral ? '<span aria-hidden="true">?</span>' : good ? ICON.ok : ICON.no) +
-        '<span><strong>' + esc(d.feature) + ':</strong> ' + esc(note) + '</span></li>';
+      var note = neutral && fb.verdict === 'incorrect' && fb.skill_scoreable === false ? 'Не зараховано: замало даних, помилку не зараховано' : d.note;
+      var glyph = neutral ? '<span class="feature__mark" aria-hidden="true">?</span>' : good ? ICON.ok : ICON.no;
+      return '<li class="feature ' + (neutral ? 'feature--neutral' : good ? 'feature--ok' : 'feature--error') + '" style="--i:' + i + '">' +
+        '<span class="feature__head">' + glyph + '<strong>' + esc(d.feature) + ':</strong></span> ' +
+        '<span class="feature__note">' + esc(note) + '</span></li>';
     }).join('') + '</ul>';
     return '<section class="screen" aria-labelledby="feedback-title">' +
-      '<h1 class="verdict ' + (uncertain ? 'verdict--uncertain' : ok ? 'verdict--correct' : 'verdict--incorrect') + '" id="feedback-title" tabindex="-1">' +
-        (uncertain ? '<span aria-hidden="true">?</span>' : ok ? ICON.ok : ICON.no) + ' ' + (ok ? 'Правильно' : uncertain ? (fb.verdict === 'ambiguous' ? 'Неоднозначна відповідь' : 'Не вдалося визначити') : 'Неправильно') + '</h1>' +
-      sentence + compare + diagnosis +
-      '<p class="explanation">' + esc(fb.explanation) + '</p>' +
-      '<p class="skill-update">Оцінка навички «' + esc(fb.skill.label) + '»: було ' + num(fb.skill.before) + ', стало ' + num(fb.skill.after) + '.</p>' +
-      (uncertain ? '<p class="note">Щоб оцінити помилку, даних замало. Це не означає, що відповідь неправильна.</p>' : '') +
-      '<div class="actions"><button type="button" class="btn btn--secondary" id="explain-btn"' + (explaining ? ' disabled' : '') + '>Пояснити</button><button type="button" class="btn btn--secondary" id="flag-btn">Повідомити про помилку в завданні</button></div>' +
-      '<div id="explanation-status" role="status">' + (explaining ? 'Завантажуємо пояснення…' : '') + '</div><div id="report-container"></div>' +
+      '<div class="card">' +
+        '<h1 class="verdict ' + (uncertain ? 'verdict--uncertain' : ok ? 'verdict--correct' : 'verdict--incorrect') + '" id="feedback-title" tabindex="-1">' +
+          (uncertain ? '<span aria-hidden="true">?</span>' : ok ? ICON.ok : ICON.no) + ' ' + (ok ? 'Правильно' : uncertain ? (fb.verdict === 'ambiguous' ? 'Неоднозначна відповідь' : 'Не вдалося визначити') : 'Неправильно') + '</h1>' +
+        sentence + compare + diagnosis +
+        '<p class="explanation">' + esc(fb.explanation) + '</p>' +
+        '<div class="ledger">' +
+          '<p class="skill-update">Оцінка навички «' + esc(fb.skill.label) + '»: було ' + num(fb.skill.before) + ', стало ' + num(fb.skill.after) + '.</p>' +
+          '<div class="ledger__track" aria-hidden="true">' +
+            '<span class="ledger__mark ledger__mark--was" style="left:' + pct(fb.skill.before) + '%"></span>' +
+            '<span class="ledger__mark ledger__mark--now" style="left:' + pct(fb.skill.after) + '%"></span>' +
+          '</div>' +
+        '</div>' +
+        (uncertain ? '<p class="note">Щоб оцінити помилку, даних замало. Це не означає, що відповідь неправильна.</p>' : '') +
+        '<div class="actions"><button type="button" class="btn btn--secondary" id="explain-btn"' + (explaining ? ' disabled' : '') + '>Пояснити</button><button type="button" class="btn btn--secondary" id="flag-btn">Повідомити про помилку в завданні</button></div>' +
+        '<div id="explanation-status" role="status">' + (explaining ? 'Завантажуємо пояснення…' : '') + '</div><div id="report-container"></div>' +
+      '</div>' +
       '<div class="footer-row">' +
         '<p class="keys" aria-hidden="true">Enter далі</p>' +
         '<button type="button" class="btn btn--primary" id="continue-btn">Далі</button>' +
@@ -199,12 +208,12 @@ window.Views = (function () {
         '<div class="actions"><a class="btn btn--primary" href="#/start">Почати сесію</a></div>' +
       '</section>';
     }
+    // The bar shows only the computed mastery value; a dashed bar marks a prior estimate with no answers yet.
     var skills = p.skills.map(function (s) {
-
       return '<li class="skill-row">' +
         '<div><div class="skill-name">' + esc(s.label) + '</div><div class="skill-meta">' + (s.answered ? 'Оновлено за вашими відповідями' : 'Початкова оцінка: відповідей ще немає') + '</div></div>' +
-        '<div class="meter" aria-hidden="true">' +
-          '<span class="meter-mark" style="left:' + pct(s.mastery) + '%"></span>' +
+        '<div class="meter' + (s.answered ? '' : ' meter--prior') + '" aria-hidden="true">' +
+          '<span class="meter-fill" style="width:' + pct(s.mastery) + '%"></span>' +
         '</div>' +
         '<div class="skill-value">' + num(s.mastery) + '</div>' +
       '</li>';
@@ -216,6 +225,7 @@ window.Views = (function () {
       '<h1 id="progress-title" tabindex="-1">Прогрес</h1>' +
       '<p class="lead">Це оцінки моделі, а не тест чи рейтинг. Якщо відповідей на навичку ще немає, показано початкову оцінку.</p>' +
       '<h2 class="panel-title">Граматичні навички</h2>' +
+      '<p class="legend">Пунктирна — початкова оцінка</p>' +
       '<ul class="skills">' + skills + '</ul>' +
       '<h2 class="panel-title">Слова, з якими ви працювали</h2>' +
       '<table class="table">' +
@@ -251,6 +261,7 @@ window.Views = (function () {
     return '<section class="screen" aria-labelledby="loading-title">' +
       '<h1 class="visually-hidden" id="loading-title" tabindex="-1">Завантаження</h1>' +
       '<p class="status-line" role="status">' + SPIN + ' Завантажуємо дані…</p>' +
+      '<div class="skeleton" aria-hidden="true"><span class="skeleton__bar skeleton__bar--short"></span><span class="skeleton__bar skeleton__bar--prompt"></span><span class="skeleton__bar skeleton__bar--long"></span></div>' +
     '</section>';
   }
 

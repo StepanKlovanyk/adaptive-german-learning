@@ -197,7 +197,7 @@ def test_browser_session_keyboard_restart_ack_explanation_flag_summary(browser_a
     good = b.surfaces[item["skill"]["id"]][0]
     if item["type"] == "multiple_choice":
         expect(page.locator(".keys").first).to_have_text(
-            f"1–{len(item['options'])} вибрати · Enter перевірити"
+            f"1–{len(item['options'])} вибрати, Enter перевірити"
         )
         index = next(i for i, o in enumerate(item["options"]) if o["text"] == good)
         page.keyboard.press(str(index + 1))
@@ -797,7 +797,7 @@ def test_browser_dont_know_neutral_skill_note(browser_app, format, distracted):
     page.locator("#dont-know").click()
     expect(page.locator("#feedback-title")).to_have_text("Неправильно")
     expect(page.locator(".feature--neutral")).to_contain_text(
-        "помилку в навичці не оцінено"
+        "Не зараховано: замало даних, помилку не зараховано"
     )
     result = b.app.session_status(sid)["pending_feedback"]
     assert result["verdict"] == "incorrect" and result["unit_scoreable"]
@@ -819,11 +819,11 @@ def test_browser_dont_know_neutral_skill_note(browser_app, format, distracted):
         "fb => Views.feedback(fb, JSON.parse(localStorage.getItem('delearn-local-action-v1')).item)",
         historical,
     )
-    assert "помилку в навичці не оцінено" in rendered and "є помилка" not in rendered
+    assert "Не зараховано: замало даних, помилку не зараховано" in rendered and "є помилка" not in rendered
     b.restart()
     page.reload()
     expect(page.locator(".feature--neutral")).to_contain_text(
-        "помилку в навичці не оцінено"
+        "Не зараховано: замало даних, помилку не зараховано"
     )
     assert b.app.session_status(sid)["pending_feedback"] == result
     page.locator("#continue-btn").click()
