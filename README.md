@@ -494,6 +494,8 @@ single-user app, not provider latency, production-bank scale or human learning.
 
 ## Sources and licenses
 
+**Software:** the original code and documentation are released under the [MIT License](LICENSE). Third-party code, fonts, models and data keep their own licenses; the scope notice in [`LICENSE`](LICENSE) lists the material shipped here, including CC BY-SA 4.0 dictionary-derived records and two CC BY 2.0 FR Tatoeba sentences.
+
 **Duolingo learning traces:** Burr Settles, *Replication Data for: A Trainable Spaced Repetition Model for Language Learning*, Harvard Dataverse, version 1.0, [DOI 10.7910/DVN/N8XJME](https://doi.org/10.7910/DVN/N8XJME). Dataset terms: **[CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)**. Noncommercial research use; the dataset is not redistributed here. The metadata's terms of use govern the data, separately from the software license.
 
 **HLR source:** [duolingo/halflife-regression](https://github.com/duolingo/halflife-regression), commit `0041df0dcd436bf1b4aa7a17a020d9c670db70d8`, copyright © 2016 Duolingo Inc., **MIT**. Five unmodified software/documentation files are vendored under `vendor/hlr_reference/`, with the original license. The paper PDF is not vendored. This code is archival evidence; it is not imported into the Python 3 package or executed by the audit.

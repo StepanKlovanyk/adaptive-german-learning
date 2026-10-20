@@ -1,0 +1,54 @@
+MIT License
+
+Copyright (c) 2026 Stepan Klovanyk
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+Scope and third-party materials
+------------------------------
+
+The MIT license above applies to the original software and documentation
+whose rights are held by Stepan Klovanyk. Third-party software, fonts,
+models and data retain their respective copyrights and licenses and are
+not relicensed by the MIT grant above.
+
+- The vendored Duolingo reference retains Copyright (c) 2016 Duolingo Inc.
+  and its MIT license in vendor/hlr_reference/LICENSE.md.
+- The Literata and Golos Text fonts remain under the SIL Open Font License
+  1.1. Their copyright and license notices are in
+  src/delearn/web/static/fonts/OFL-Literata.txt and OFL-GolosText.txt.
+- Dictionary-derived material marked CC-BY-SA-4.0 in the resource records,
+  configuration and exercise bank is distributed under CC BY-SA 4.0:
+  https://creativecommons.org/licenses/by-sa/4.0/
+  Credit: Wiktionary contributors; extracted through Kaikki/Wiktextract.
+  The records identify the source entries and describe normalized material.
+  Preserve their attribution, source links and license information.
+- Tatoeba sentence 2699714 by al_ex_an_der and sentence 610589 by Dejo
+  retain the Creative Commons Attribution 2.0 France license:
+  https://creativecommons.org/licenses/by/2.0/fr/
+  Sources:
+  https://tatoeba.org/en/sentences/show/2699714
+  https://tatoeba.org/en/sentences/show/610589
+  Their source identifiers, attribution and license information are
+  preserved in src/delearn/data/work-bank.json.
+- Other dependencies, separately obtained models, servers and datasets
+  remain subject to their own licenses, including the notices supplied
+  with them and the resource provenance records.
+
