@@ -260,11 +260,16 @@ window.Views = (function () {
         details + reviewText +
         '<p>Нові завдання й повторення, строк яких настав, добираються за невід’ємної прогнозованої користі; інша практика — лише за додатної прогнозованої користі. Це не означає, що банк порожній або що всі навички опановано.</p>' +
         '<p>Спробуйте іншу навичку через «Нова сесія» або поверніться до цього фокусу пізніше.' + (review ? '' : ' Точний час доступності практики поки не визначено.') + '</p></section>' : '';
+    // An answer whose feedback was shown but not continued is not yet counted: time and completion are recorded on Continue.
+    var pendingAction = s.status === 'active' && s.pending_feedback ?
+      '<div id="summary-pending"><p class="pending-note" role="status">Останню відповідь збережено й перевірено. Щоб завершити завдання та врахувати його активний час, поверніться до результату й натисніть «Далі».</p>' +
+        '<div class="actions"><a class="btn btn--primary" href="#/exercise">Повернутися до результату</a></div></div>' : '';
     return '<section class="screen screen--wide" aria-labelledby="summary-title">' +
       '<h1 id="summary-title" tabindex="-1">' + title + '</h1>' +
       (expired ? '<p class="lead" id="summary-expiry">Час сесії вичерпано.' + (s.items_answered > 0 ? ' Надіслані відповіді збережено, навіть якщо їхні результати не було переглянуто.' : '') + '</p>' : '') +
       '<p class="lead" id="summary-time">Активний час — ' + Math.floor(active / 60) + ' хв ' + active % 60 + ' с. Обраний бюджет — ' + String(s.budget_min).replace('.', ',') + ' хв.</p>' +
       '<p class="note">Враховано активний час завершених завдань і перегляду результатів; перерви не включено.</p>' +
+      pendingAction +
       '<div class="stats">' +
         stat(s.items_answered, 'відповідей') +
         stat(s.items_correct + ' з ' + s.items_answered, 'правильних відповідей') +
