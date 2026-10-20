@@ -262,7 +262,7 @@ window.Views = (function () {
         '<p>Спробуйте іншу навичку через «Нова сесія» або поверніться до цього фокусу пізніше.' + (review ? '' : ' Точний час доступності практики поки не визначено.') + '</p></section>' : '';
     return '<section class="screen screen--wide" aria-labelledby="summary-title">' +
       '<h1 id="summary-title" tabindex="-1">' + title + '</h1>' +
-      (expired ? '<p class="lead" id="summary-expiry">Час сесії вичерпано' + (s.items_answered > 0 ? '; надіслані відповіді збережено й без підтвердження результатів.' : '.') + '</p>' : '') +
+      (expired ? '<p class="lead" id="summary-expiry">Час сесії вичерпано.' + (s.items_answered > 0 ? ' Надіслані відповіді збережено, навіть якщо їхні результати не було переглянуто.' : '') + '</p>' : '') +
       '<p class="lead" id="summary-time">Активний час — ' + Math.floor(active / 60) + ' хв ' + active % 60 + ' с. Обраний бюджет — ' + String(s.budget_min).replace('.', ',') + ' хв.</p>' +
       '<p class="note">Враховано активний час завершених завдань і перегляду результатів; перерви не включено.</p>' +
       '<div class="stats">' +

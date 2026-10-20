@@ -303,7 +303,7 @@ def test_browser_expired_summary_names_expiry_and_keeps_submitted_answers(browse
     page.reload()
     expect(page.locator("#summary-title")).to_have_text("Строк сесії минув")
     expect(page.locator("#summary-expiry")).to_have_text(
-        "Час сесії вичерпано; надіслані відповіді збережено й без підтвердження результатів."
+        "Час сесії вичерпано. Надіслані відповіді збережено, навіть якщо їхні результати не було переглянуто."
         if answered else "Час сесії вичерпано."
     )
     summary = next(
