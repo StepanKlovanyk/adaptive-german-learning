@@ -47,6 +47,11 @@ Commands run from the repository root. Downloaded data, environments, processed 
 
 ## Diagnosis and validation experiments
 
+Standalone [supplementary bounded analyses](docs/supplementary-bounded-analyses.md)
+recompute exploratory measurement, routing, missing-label, reachability, and
+calibration results from authenticated frozen inputs. They preserve the primary
+experiment classifications and do not change application behavior.
+
 [`docs/diagnosis-validation-experiments.md`](docs/diagnosis-validation-experiments.md)
 documents blind development/authorized-test runners, real dictionary/spaCy and
 normal/shadow cascade adapters, fixed-class cluster bootstrap metrics, explicit
