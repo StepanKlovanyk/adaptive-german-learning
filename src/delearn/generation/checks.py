@@ -38,6 +38,10 @@ def _particle_candidates(token):
         if other.dep_ == 'svp':
             yield other
             continue
+        # Infinitival "zu" belongs to its infinitive, not the finite ancestor.
+        if (other.text.casefold() == 'zu' and other.dep_ == 'pm'
+                and 'Inf' in other.head.morph.get('VerbForm')):
+            continue
         if other.pos_ not in {'ADP', 'ADV', 'PART'}:
             continue
         if other.pos_ == 'ADP' and other.dep_ != 'svp' and any(
@@ -49,7 +53,7 @@ def _particle_candidates(token):
 
 
 class SpacyAnalyzer:
-    revision = 'spacy-de-core-news-md-3.8.0-local-v5'
+    revision = 'spacy-de-core-news-md-3.8.0-local-v6'
 
     def __init__(self, nlp=None, *, paradigms: LocalParadigms | None = None):
         if nlp is None:

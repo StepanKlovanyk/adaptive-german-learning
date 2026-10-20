@@ -47,6 +47,20 @@ def target_key(sentence, lemma='nehmen', surface='nimmt', particle=None):
     return target, key
 
 
+@pytest.mark.parametrize('conjunction', ['um', 'ohne', 'anstatt'])
+@pytest.mark.parametrize('use_dictionary', [True, False])
+def test_infinitival_zu_does_not_change_matrix_verb_identity(nlp, paradigms, conjunction, use_dictionary):
+    sentence = f'Er kommt heute ins Büro, {conjunction} den Bericht zu lesen.'
+    marker = next(token for token in nlp(sentence) if token.text == 'zu')
+    assert marker.dep_ == 'pm'
+    assert marker.head.lemma_ == 'lesen'
+    assert marker.head.morph.get('VerbForm') == ['Inf']
+    target, key = target_key(sentence, 'kommen', 'kommt')
+    result = SpacyAnalyzer(nlp, paradigms=paradigms if use_dictionary else None)(target, key)
+    assert result.result == 'pass', result.model_dump()
+    assert result.reason_codes == []
+
+
 @pytest.mark.parametrize('sentence', [
     'Er nimmt heute seinen Arbeitsvertrag mit ins Büro.',
     'Er nimmt den Koffer mit.',
@@ -98,6 +112,8 @@ def test_prepositions_and_other_clauses_remain_eligible(nlp, paradigms, sentence
     ('ab', 'Sie nimmt den Hut ab.'),
 ])
 def test_declared_compound_needs_positive_particle_confirmation(nlp, paradigms, prefix, sentence):
+    verb = next(token for token in nlp(sentence) if token.text == 'nimmt')
+    assert [(token.text, token.dep_) for token in verb.children if token.dep_ == 'svp'] == [(prefix, 'svp')]
     target, key = target_key(sentence, prefix + 'nehmen', particle=prefix)
     assert SpacyAnalyzer(nlp, paradigms=paradigms)(target, key).result == 'pass'
 
