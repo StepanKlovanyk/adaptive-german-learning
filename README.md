@@ -448,6 +448,25 @@ Optionally set `UI_SCREENSHOT_DIR` to an output directory to capture desktop and
 mobile states and rendered contrast checks. Captures are generated outputs; do
 not commit them. Details and limits: [browser interface](docs/browser.md).
 
+## Local operational benchmark
+
+Measure process-cold readiness, warm next/answer/feedback HTTP latency, shared-
+SQLite throughput at 1/2/4/8 concurrent clients, isolated durable event submission,
+and repeated hard-exit recovery with one offline command:
+
+```powershell
+$env:APP_LLM_MODE = 'off'
+uv run python experiments/operations/benchmark.py --out runs/operations-local
+```
+
+The [benchmark protocol](docs/operations-benchmark.md) defines the fixed seed,
+three repetitions, seven-skill/two-format authored workload, timing boundaries,
+empirical p50/p95 and repetition spread. Results, raw databases, source commit
+and anonymous machine description, hashes and scaling/recovery plots go to the
+new **gitignored** `runs/operations-local/`; use a new directory for each run.
+No paid calls or external inputs are used. This measures a local fixture-backed
+single-user app, not provider latency, production-bank scale or human learning.
+
 ## Sources and licenses
 
 **Duolingo learning traces:** Burr Settles, *Replication Data for: A Trainable Spaced Repetition Model for Language Learning*, Harvard Dataverse, version 1.0, [DOI 10.7910/DVN/N8XJME](https://doi.org/10.7910/DVN/N8XJME). Dataset terms: **[CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)**. Noncommercial research use; the dataset is not redistributed here. The metadata's terms of use govern the data, separately from the software license.

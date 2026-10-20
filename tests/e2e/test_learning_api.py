@@ -1,5 +1,6 @@
 import json
 from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
 
 import pytest
 from fastapi.testclient import TestClient
@@ -200,6 +201,66 @@ def test_concurrent_duplicates_conflicts_and_no_key_in_feedback_pending(tmp_path
         ).status_code
         == 409
     )
+
+
+def test_concurrent_different_keys_score_one_presentation_once(tmp_path):
+    app, client, clock, _ = setup(tmp_path / "app.sqlite")
+    sid = session(client, "partizip_ii")
+    exercise = client.get(f"/sessions/{sid}/next").json()
+    body = {
+        "presentation_id": exercise["presentation_id"],
+        "exercise_id": exercise["exercise_id"],
+        "exercise_revision": exercise["revision"],
+        "kind": "text",
+        "raw_text": "gemacht",
+        "submitted_at_ms": clock.advance(),
+        "elapsed_ms": 1000,
+    }
+    workers = 8
+    barrier = Barrier(workers)
+
+    def answer(number):
+        barrier.wait(timeout=10)
+        return client.post(
+            "/answers", json=body, headers={"Idempotency-Key": f"request-{number}"}
+        )
+
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        responses = list(pool.map(answer, range(workers)))
+    assert sorted(r.status_code for r in responses) == [200] + [409] * (workers - 1)
+    winner = next(r.json() for r in responses if r.status_code == 200)
+    assert client.get(f"/sessions/{sid}").json()["pending_feedback"] == winner
+    with app.store().connection() as db:
+        for table in ("answers", "diagnoses", "events", "checkpoints",
+                      "app_checkpoints", "app_results", "app_requests"):
+            assert db.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0] == 1
+    assert ack(client, clock, winner).status_code == 200
+    assert len(app.store().events()) == 2
+    assert app.session_status(sid)["items_done"] == 1
+    assert app.store().verify_replay()["equal"]
+
+
+def test_concurrent_next_reserves_one_persisted_presentation(tmp_path):
+    app, client, _, _ = setup(tmp_path / "app.sqlite")
+    sid = session(client, "partizip_ii", "multiple_choice")
+    workers = 8
+    barrier = Barrier(workers)
+
+    def get_next(_):
+        barrier.wait(timeout=10)
+        return client.get(f"/sessions/{sid}/next")
+
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        responses = list(pool.map(get_next, range(workers)))
+    first = responses[0].json()
+    assert all(r.status_code == 200 and r.json() == first for r in responses)
+    assert app.session_status(sid)["presentation_id"] == first["presentation_id"]
+    with app.store().connection() as db:
+        for table in ("presentations", "presentation_status", "app_presentations",
+                      "scheduler_decisions"):
+            assert db.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0] == 1
+    assert not app.store().events()
+    assert app.store().verify_replay()["equal"]
 
 
 @pytest.mark.parametrize("method", ["GET", "HEAD", "OPTIONS"])
