@@ -132,3 +132,48 @@ def test_declared_feminine_contrasts_control_credit_state_and_forecast(case, com
         assert [(a.skill, a.assessed_feature_names, a.outcome) for a in events[0].event.atoms] == [
             (a.skill, a.assessed_feature_names, a.outcome) for a in atoms]
         assert next(s for s in forecast.model.skills if s.skill == 'prep_case').success_mass == float(observable)
+
+
+@pytest.mark.parametrize('skill,case,omitted', [
+    ('prep_case', 'Dat', ['gender']), ('prep_case', 'Dat', ['gender', 'number']),
+    ('noun_gender', 'Nom', ['case']), ('noun_gender', 'Nom', ['case', 'number']),
+])
+@pytest.mark.parametrize('correct', [True, False])
+def test_fixed_context_completes_article_reading_for_credit_and_forecast(skill, case, omitted, correct):
+    original, _, good, bad = next(row for row in TASKS[skill]
+        if row[0].tested_constraints[0].expected_morph == Morph(pos='DET', case=case, gender='Fem', number='Sing'))
+    c = original.tested_constraints[0]
+    c = Constraint.model_validate({**c.model_dump(),
+        'expected_morph': c.expected_morph.model_copy(update={f: None for f in omitted}),
+        'contrasts': {'case': ['Acc']} if skill == 'prep_case' else {}})
+    before_constraint = c.model_dump(mode='json')
+    key, lexicon = task(article_cells(), c.expected_cells, c)
+    answer = answer_for(key, good if correct else bad)
+    diagnosis = diagnose(key, answer, lexicon)
+    assert diagnosis.outcome == ('correct' if correct else 'incorrect')
+    atoms = credit(answer, diagnosis, key, public(key))
+    assert [(a.skill, a.outcome) for a in atoms if a.skill] == [(skill, 'success' if correct else 'failure')]
+    reducer, before, candidate = learning_context(key)
+    event = sealed_event(before, answer_id=answer.answer_id, item=candidate, at_ms=100,
+                         kind='answer_scored', atoms=atoms, exposures=[candidate.unit_id] if correct else [])
+    state = next(s for s in reducer.advance(before, event).model.skills if s.skill == skill)
+    assert state.success_mass == float(correct) and state.failure_mass == float(not correct)
+    forecast, _ = binary_events(reducer, before, candidate, True, 100, answer.answer_id)
+    assert next(s for s in forecast.model.skills if s.skill == skill).success_mass == 1.0
+    assert c.model_dump(mode='json') == before_constraint
+
+
+@pytest.mark.parametrize('missing,message', [('gender', 'gender/number'), ('number', 'case and number')])
+def test_unresolved_article_context_still_fails_fast(missing, message):
+    original, _, good, _ = next(row for row in TASKS['prep_case']
+        if row[0].tested_constraints[0].expected_morph == Morph(pos='DET', case='Dat', gender='Fem', number='Sing'))
+    c = original.tested_constraints[0]
+    c = Constraint.model_validate({**c.model_dump(), 'contrasts': {'case': ['Acc']},
+        'expected_morph': c.expected_morph.model_copy(update={missing: None}),
+        'hard_context_morph': c.hard_context_morph.model_copy(update={missing: None})})
+    key, lexicon = task(article_cells(), c.expected_cells, c)
+    answer = answer_for(key, good)
+    diagnosis = diagnose(key, answer, lexicon)
+    assert diagnosis.outcome == 'correct'
+    with pytest.raises(ValueError, match=message):
+        credit(answer, diagnosis, key, public(key))

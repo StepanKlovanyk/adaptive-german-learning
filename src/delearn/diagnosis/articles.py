@@ -38,6 +38,18 @@ def resolved_contrasts(constraint: Constraint) -> dict[str, list[str]]:
     return {**family, **constraint.contrasts}
 
 
+def resolved_reading(constraint: Constraint) -> Morph:
+    """Complete the expected reading with fixed, non-assessed context facts."""
+    values = constraint.expected_morph.model_dump()
+    if constraint.hard_context_morph is not None:
+        for feature, value in constraint.hard_context_morph.model_dump(exclude_none=True).items():
+            if feature == 'pos' or feature in constraint.assessed_feature_names:
+                continue
+            require(values[feature] is None or values[feature] == value, 'Conflicting fixed article facts')
+            values[feature] = value
+    return Morph.model_validate(values)
+
+
 def article_cells() -> list[FormCell]:
     cells = []
     for case, surfaces in ARTICLE_TABLE.items():
