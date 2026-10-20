@@ -224,7 +224,7 @@ def test_browser_session_keyboard_restart_ack_explanation_flag_summary(browser_a
     expect(page.locator("#feedback-title")).to_have_text("Правильно")
     expect(page.locator("#continue-btn")).to_be_focused()
     page.locator("#explain-btn").click()
-    expect(page.locator("#extra-status")).to_contain_text(
+    expect(page.locator("#explanation-status")).to_contain_text(
         "Додаткове пояснення недоступне"
     )
     b.snap("explanation-outage")
@@ -1011,7 +1011,7 @@ def test_browser_explanation_authored_record_then_protocol_replay(
     page.reload()
     expect(page.locator("#feedback-title")).to_have_text("Правильно")
     page.locator("#explain-btn").click()
-    expect(page.locator("#extra-status")).to_have_text(
+    expect(page.locator("#explanation-status")).to_have_text(
         "Очікувана форма — gemacht. Відповідь відповідає завданню."
     )
     b.snap("explanation-replay")
@@ -1021,3 +1021,381 @@ def test_browser_explanation_authored_record_then_protocol_replay(
             db.execute("SELECT record_json FROM generation_calls").fetchone()[0]
         )
     assert record["billing_kind"] == "replay" and record["accrued_usd"] == "0"
+
+
+def test_browser_typed_answer_limit_blocks_insertion_without_post(browser_app):
+    b, page = browser_app, browser_app.page
+    b.login()
+    b.scoped("partizip_ii")
+    field = page.locator("#answer")
+    expect(field).to_be_visible()
+    field.fill("x" * 255)
+    page.locator('.char[data-char="ä"]').click()
+    expect(field).to_have_value("x" * 255 + "ä")
+    expect(page.locator("#answer-error")).to_have_count(0)
+    field.fill("x" * 256)
+    page.locator('.char[data-char="ä"]').click()
+    expect(field).to_have_value("x" * 256)
+    expect(page.locator("#answer-error")).to_contain_text("не більше 256")
+    expect(field).to_be_focused()
+    b.snap("field-limit")
+    # Replacing a selected character keeps the answer at the limit.
+    field.evaluate("el => el.setSelectionRange(0, 1)")
+    page.locator('.char[data-char="ä"]').click()
+    expect(field).to_have_value("ä" + "x" * 255)
+    expect(page.locator("#answer-error")).to_have_count(0)
+    # A programmatic value bypasses maxlength; the submit guard still stops the request.
+    field.evaluate(
+        "el => { el.value = 'x'.repeat(257); el.dispatchEvent(new Event('input', { bubbles: true })); }"
+    )
+    page.keyboard.press("Enter")
+    expect(page.locator("#answer-error")).to_contain_text("не більше 256")
+    assert [r for r in b.requests if r[1] == "/answers"] == []
+    assert len(b.app.store().events()) == 0
+
+
+def test_browser_blank_answer_error_clears_on_typing(browser_app):
+    b, page = browser_app, browser_app.page
+    b.login()
+    b.scoped("partizip_ii")
+    field = page.locator("#answer")
+    expect(field).to_be_visible()
+    page.keyboard.press("Enter")
+    expect(field).to_have_attribute("aria-invalid", "true")
+    expect(page.locator("#answer-error")).to_be_visible()
+    b.snap("field-blank")
+    assert [r for r in b.requests if r[1] == "/answers"] == []
+    # Same node before and after each edit: no redraw while typing.
+    field.evaluate("el => { el.dataset.probe = 'kept'; }")
+    page.keyboard.type("g")
+    expect(page.locator("#answer-error")).to_have_count(0)
+    expect(page.locator("#answer[aria-invalid]")).to_have_count(0)
+    assert field.evaluate("el => [el.dataset.probe, el.selectionStart, el.value]") == [
+        "kept",
+        1,
+        "g",
+    ]
+
+
+def test_browser_blank_answer_error_clears_on_character_button(browser_app):
+    b, page = browser_app, browser_app.page
+    b.login()
+    b.scoped("partizip_ii")
+    field = page.locator("#answer")
+    expect(field).to_be_visible()
+    page.keyboard.press("Enter")
+    expect(page.locator("#answer-error")).to_be_visible()
+    field.evaluate("el => { el.dataset.probe = 'kept'; }")
+    page.locator('.char[data-char="ä"]').click()
+    expect(field).to_have_value("ä")
+    expect(page.locator("#answer-error")).to_have_count(0)
+    expect(page.locator("#answer[aria-invalid]")).to_have_count(0)
+    assert field.evaluate("el => el.dataset.probe") == "kept"
+
+
+def test_browser_spaced_correct_answer_is_sent_unchanged(browser_app):
+    b, page = browser_app, browser_app.page
+    b.login()
+    b.scoped("partizip_ii")
+    field = page.locator("#answer")
+    expect(field).to_be_visible()
+    field.fill("   ")
+    page.keyboard.press("Enter")
+    expect(page.locator("#answer-error")).to_be_visible()
+    field.fill("  gemacht  ")
+    expect(page.locator("#answer-error")).to_have_count(0)
+    expect(page.locator("#answer[aria-invalid]")).to_have_count(0)
+    page.keyboard.press("Enter")
+    expect(page.locator("#feedback-title")).to_be_visible()
+    posted = [json.loads(r[2]) for r in b.requests if r[1] == "/answers"]
+    assert [body["raw_text"] for body in posted] == ["  gemacht  "]
+    assert len(b.app.store().events()) == 1
+
+
+def _seed_rejected_answer(page, raw):
+    # Seeded by an init script: the old page's pagehide persist would overwrite a plain localStorage write.
+    page.add_init_script(
+        "if (!sessionStorage.getItem('rejected-seed')) {"
+        "const key = 'delearn-local-action-v1', saved = JSON.parse(localStorage.getItem(key) || 'null');"
+        "if (saved && saved.item) {"
+        "const it = saved.item;"
+        "saved.pending = { key: crypto.randomUUID(), body: { presentation_id: it.presentation_id,"
+        " exercise_id: it.exercise_id, exercise_revision: it.revision, kind: 'text', raw_text: "
+        + json.dumps(raw)
+        + ", choice_id: null, submitted_at_ms: Date.now(), elapsed_ms: 0, interruption_ms: 0 } };"
+        "localStorage.setItem(key, JSON.stringify(saved));"
+        "sessionStorage.setItem('rejected-seed', '1'); } }"
+    )
+
+
+def test_browser_rejected_saved_answer_is_restored_as_draft(browser_app):
+    b, page = browser_app, browser_app.page
+    b.login()
+    b.scoped("partizip_ii")
+    expect(page.locator("#answer")).to_be_visible()
+    raw = "x" * 256 + "ä"
+    _seed_rejected_answer(page, raw)
+    page.reload()
+    expect(page.locator("#answer-error")).to_contain_text("Сервер не прийняв цю відповідь")
+    expect(page.locator("#answer")).to_have_value(raw)
+    expect(page.locator("#retry-btn")).to_have_count(0)
+    b.snap("field-rejected-restored")
+    assert [status for path, status, _ in b.responses if path == "/answers"] == [422]
+    assert len(b.app.store().events()) == 0
+    assert (
+        page.evaluate("JSON.parse(localStorage.getItem('delearn-local-action-v1')).pending")
+        is None
+    )
+    page.locator("#answer").fill("gemacht")
+    page.keyboard.press("Enter")
+    expect(page.locator("#feedback-title")).to_have_text("Правильно")
+    assert json.loads([r for r in b.requests if r[1] == "/answers"][-1][2])["raw_text"] == "gemacht"
+    assert len(b.app.store().events()) == 1
+    page.locator("#continue-btn").click()
+    expect(page.locator("#continue-btn")).not_to_be_attached()
+    assert len(b.app.store().events()) == 2
+
+
+@pytest.mark.parametrize("phase", ["answer", "status"])
+def test_browser_late_rejected_draft_does_not_replace_newer_route(browser_app, phase):
+    b, page = browser_app, browser_app.page
+    b.login()
+    sid = b.scoped("partizip_ii")
+    expect(page.locator("#answer")).to_be_visible()
+    raw = "x" * 257
+    _seed_rejected_answer(page, raw)
+    b.hold_response = lambda path: path == "/answers"
+    page.reload()
+    _wait_held(b)
+    if phase == "status":
+        b.hold = lambda path: path == "/sessions/" + sid
+        b.release_responses()
+        for _ in range(200):
+            if b.waiting:
+                break
+            page.wait_for_timeout(25)
+        assert b.waiting, "The rejected-draft status recheck was not held"
+    page.evaluate("location.hash = '#/progress'")
+    expect(page.locator("#progress-title")).to_be_focused()
+    if phase == "status":
+        b.release()
+    else:
+        b.release_responses()
+    page.wait_for_timeout(200)
+    assert page.url.endswith("#/progress")
+    expect(page.locator("#progress-title")).to_be_focused()
+    expect(page.locator("#answer")).to_have_count(0)
+    expect(page.locator("#error-title")).to_have_count(0)
+    saved = "JSON.parse(localStorage.getItem('delearn-local-action-v1')).pending"
+    assert page.evaluate(saved)["body"]["raw_text"] == raw
+    assert len(b.app.store().events()) == 0
+    # Returning to the exercise restores the same rejected draft, rather than losing it to sanitization.
+    page.evaluate("location.hash = '#/exercise'")
+    expect(page.locator("#answer-error")).to_contain_text("Сервер не прийняв цю відповідь")
+    expect(page.locator("#answer")).to_have_value(raw)
+    assert page.evaluate(saved) is None
+    assert [status for path, status, _ in b.responses if path == "/answers"] == [422, 422]
+    page.locator("#answer").fill("gemacht")
+    page.keyboard.press("Enter")
+    expect(page.locator("#feedback-title")).to_have_text("Правильно")
+    assert len(b.app.store().events()) == 1
+    assert b.app.store().verify_replay()["equal"]
+
+
+def test_browser_late_report_response_does_not_replace_newer_route(browser_app):
+    b, page = browser_app, browser_app.page
+    b.login()
+    b.scoped("partizip_ii")
+    page.locator("#answer").fill("gemacht")
+    page.keyboard.press("Enter")
+    expect(page.locator("#feedback-title")).to_have_text("Правильно")
+    page.locator("#flag-btn").click()
+    page.locator("#flag-reason").fill("Перевірте форму слова")
+    b.hold_response = lambda path: path.endswith("/flag")
+    page.locator("#flag-form button").click()
+    _wait_held(b)
+    page.evaluate("location.hash = '#/progress'")
+    expect(page.locator("#progress-title")).to_be_focused()
+    b.release_responses()
+    page.wait_for_timeout(200)
+    assert page.url.endswith("#/progress")
+    expect(page.locator("#progress-title")).to_be_focused()
+    expect(page.locator("#flag-form")).to_have_count(0)
+    expect(page.locator("#feedback-title")).to_have_count(0)
+    assert len([r for r in b.requests if r[1].endswith("/flag")]) == 1
+    assert b.app.store().verify_replay()["equal"]
+
+
+@pytest.mark.parametrize("outcome", ["answered", "failed"])
+def test_browser_explanation_keeps_report_draft_and_focus(browser_app, outcome):
+    b, page = browser_app, browser_app.page
+    b.login()
+    b.scoped("praeteritum_strong")
+    expect(page.locator("#answer")).to_be_focused()
+    page.locator("#answer").fill("fahre")
+    page.keyboard.press("Enter")
+    expect(page.locator("#feedback-title")).to_have_text("Неправильно")
+    b.hold = lambda path: path.endswith("/explanation")
+    if outcome == "failed":
+        b.drop = lambda path: path.endswith("/explanation")
+    page.locator("#explain-btn").click()
+    expect(page.locator("#explanation-status")).to_have_text("Завантажуємо пояснення…")
+    page.locator("#flag-btn").click()
+    expect(page.locator("#flag-reason")).to_be_focused()
+    page.locator("#flag-reason").fill("Перевірте відмінювання")
+    b.release()
+    if outcome == "failed":
+        expect(page.locator("#explanation-status")).to_contain_text(
+            "Пояснення зараз недоступне"
+        )
+        expect(page.locator("#explain-btn")).to_be_enabled()
+    else:
+        expect(page.locator("#explanation-status")).to_contain_text(
+            "Додаткове пояснення недоступне"
+        )
+        expect(page.locator("#explain-btn")).to_be_disabled()
+    expect(page.locator("#flag-reason")).to_have_value("Перевірте відмінювання")
+    expect(page.locator("#flag-reason")).to_be_focused()
+    b.snap("report-draft-" + outcome)
+    assert len(b.app.store().events()) == 1
+
+
+def test_browser_optional_explanation_does_not_block_navigation_or_continue(
+    browser_app,
+):
+    b, page = browser_app, browser_app.page
+    b.login()
+    b.scoped("praeteritum_strong")
+    expect(page.locator("#answer")).to_be_focused()
+    page.locator("#answer").fill("fahre")
+    page.keyboard.press("Enter")
+    expect(page.locator("#feedback-title")).to_have_text("Неправильно")
+    b.hold = lambda path: path.endswith("/explanation")
+    page.evaluate(
+        "(() => { const b = document.getElementById('explain-btn'); b.click(); b.click(); })()"
+    )
+    expect(page.locator("#explain-btn")).to_be_disabled()
+    expect(page.locator("#explanation-status")).to_have_text("Завантажуємо пояснення…")
+    assert len([r for r in b.requests if r[1].endswith("/explanation")]) == 1
+    # Header navigation works while the explanation is held: mouse, then keyboard.
+    page.get_by_role("link", name="Прогрес", exact=True).click()
+    expect(page.locator("#progress-title")).to_have_text("Прогрес")
+    assert page.url.endswith("#/progress")
+    page.go_back()
+    expect(page.locator("#feedback-title")).to_have_text("Неправильно")
+    expect(page.locator("#explain-btn")).to_be_disabled()
+    page.get_by_role("link", name="Прогрес", exact=True).focus()
+    page.keyboard.press("Enter")
+    expect(page.locator("#progress-title")).to_have_text("Прогрес")
+    page.go_back()
+    expect(page.locator("#feedback-title")).to_have_text("Неправильно")
+    # Continue completes once while the explanation is still held.
+    page.locator("#continue-btn").click()
+    expect(page.locator("#continue-btn")).to_have_count(0)
+    assert sum(1 for r in b.requests if r[1].endswith("/ack")) == 1
+    assert len(b.app.store().events()) == 2
+    b.release()
+    page.wait_for_timeout(200)
+    assert page.locator("#explanation-status").count() == 0
+    assert page.locator("#feedback-title").count() == 0
+    assert sum(1 for r in b.requests if r[1].endswith("/ack")) == 1
+    assert len(b.app.store().events()) == 2
+
+
+def test_browser_route_headings_keep_visible_keyboard_focus(browser_app):
+    b, page = browser_app, browser_app.page
+
+    def assert_visible_focus(selector):
+        expect(page.locator(selector)).to_be_focused()
+        ring = page.eval_on_selector(
+            selector,
+            "el => { const s = getComputedStyle(el); "
+            "return [el.matches(':focus-visible'), s.outlineStyle, s.outlineWidth]; }",
+        )
+        assert ring == [True, "solid", "3px"], (selector, ring)
+
+    b.login()
+    b.scoped("partizip_ii")
+    expect(page.locator("#answer")).to_be_focused()
+    page.locator(".skip-link").focus()
+    page.keyboard.press("Enter")
+    assert_visible_focus("#main")
+    page.get_by_role("link", name="Прогрес", exact=True).focus()
+    page.keyboard.press("Enter")
+    assert_visible_focus("#progress-title")
+    b.snap("focus-progress")
+    page.get_by_role("link", name="Сесія", exact=True).focus()
+    page.keyboard.press("Enter")
+    expect(page.locator("#start-title")).to_be_visible()
+    b.drop = lambda path: path == "/progress"
+    page.get_by_role("link", name="Прогрес", exact=True).focus()
+    page.keyboard.press("Enter")
+    assert_visible_focus("#error-title")
+    b.snap("focus-error")
+    page.locator("#end-btn").focus()
+    page.keyboard.press("Enter")
+    assert_visible_focus("#summary-title")
+    b.snap("focus-summary")
+
+
+def test_browser_failed_progress_names_the_request_and_retries(browser_app):
+    b, page = browser_app, browser_app.page
+    b.login()
+    b.drop = lambda path: path == "/progress"
+    page.get_by_role("link", name="Прогрес", exact=True).click()
+    expect(page.locator("#error-title")).to_have_text("Не вдалося виконати запит")
+    b.snap("progress-error")
+    page.locator("#retry-btn").click()
+    expect(page.locator("#progress-title")).to_have_text("Ще немає даних")
+
+
+def test_browser_failed_next_exercise_names_the_request_and_retries(browser_app):
+    b, page = browser_app, browser_app.page
+    b.login()
+    b.drop = lambda path: path.endswith("/next")
+    b.scoped("partizip_ii")
+    expect(page.locator("#error-title")).to_have_text("Не вдалося виконати запит")
+    page.locator("#retry-btn").click()
+    expect(page.locator("#answer")).to_be_visible()
+
+
+def test_browser_failed_answer_names_the_request(browser_app):
+    b, page = browser_app, browser_app.page
+    b.login()
+    b.scoped("partizip_ii")
+    expect(page.locator("#answer")).to_be_visible()
+    page.locator("#answer").fill("gemacht")
+    b.drop = lambda path: path == "/answers"
+    page.keyboard.press("Enter")
+    expect(page.locator("#error-title")).to_have_text("Не вдалося виконати запит")
+    # The server stored the answer before the response was dropped.
+    assert len(b.app.store().events()) == 1
+
+
+def test_browser_failed_ack_names_the_request_and_retries(browser_app):
+    b, page = browser_app, browser_app.page
+    b.login()
+    b.scoped("partizip_ii")
+    expect(page.locator("#answer")).to_be_visible()
+    page.locator("#answer").fill("gemacht")
+    page.keyboard.press("Enter")
+    expect(page.locator("#feedback-title")).to_have_text("Правильно")
+    b.drop = lambda path: path.endswith("/ack")
+    page.locator("#continue-btn").click()
+    expect(page.locator("#error-title")).to_have_text("Не вдалося виконати запит")
+    assert len(b.app.store().events()) == 2
+    page.locator("#retry-btn").click()
+    expect(page.locator("#error-title")).to_have_count(0)
+    assert len(b.app.store().events()) == 2
+
+
+def test_browser_progress_loader_does_not_mention_the_next_task(browser_app):
+    b, page = browser_app, browser_app.page
+    b.login()
+    b.hold = lambda path: path == "/progress"
+    page.get_by_role("link", name="Прогрес", exact=True).click()
+    loader = page.locator(".status-line")
+    expect(loader).to_contain_text("Завантажуємо дані…")
+    assert "наступне" not in loader.inner_text()
+    b.release()
+    expect(page.locator("#progress-title")).to_have_text("Ще немає даних")

@@ -23,6 +23,14 @@ window.Views = (function () {
   };
   var SPIN = '<span class="spinner" aria-hidden="true"></span>';
 
+  // Shared with the server's raw_text limit (counted in code points) and the field's maxlength.
+  var ANSWER_MAX = 256;
+  var FIELD_MESSAGE = {
+    blank: 'Спершу введіть форму слова.',
+    tooLong: 'Відповідь задовга: можна ввести не більше ' + ANSWER_MAX + ' символів.',
+    rejected: 'Сервер не прийняв цю відповідь. Перевірте текст і надішліть ще раз.'
+  };
+
   function start(prefs, offline) {
     var budgets = M.start.budgets.map(function (b) {
       return '<label class="choice"><input type="radio" name="budget" value="' + b.min + '"' + (prefs.budget === b.min ? ' checked' : '') + '>' +
@@ -109,7 +117,7 @@ window.Views = (function () {
       '<form id="typed-form" class="typed" novalidate>' +
         '<label class="label" for="answer">Форма слова</label>' +
         '<input class="input input--german" id="answer" name="answer" type="text" lang="de" autocomplete="off" autocapitalize="none" spellcheck="false"' +
-          ' maxlength="256" value="' + esc(view.value) + '" aria-describedby="chars-hint' + (view.fieldError ? ' answer-error' : '') + '"' +
+          ' maxlength="' + ANSWER_MAX + '" value="' + esc(view.value) + '" aria-describedby="chars-hint' + (view.fieldError ? ' answer-error' : '') + '"' +
           (view.fieldError ? ' aria-invalid="true"' : '') + (busy ? ' readonly' : '') + '>' +
         '<div class="chars" role="group" aria-label="Символи німецької мови">' +
           ['ä', 'ö', 'ü', 'ß'].map(function (c) {
@@ -117,13 +125,13 @@ window.Views = (function () {
           }).join('') +
         '</div>' +
         '<p class="hint" id="chars-hint">Літери ä, ö, ü, ß можна вставити кнопками вище.</p>' +
-        (view.fieldError ? '<p class="field-error" id="answer-error" role="alert">Спершу введіть форму слова.</p>' : '') +
+        (view.fieldError ? '<p class="field-error" id="answer-error" role="alert">' + FIELD_MESSAGE[view.fieldError] + '</p>' : '') +
         footer(view, 'typed') +
       '</form>';
     return shell(item, view, pos, body);
   }
 
-  function feedback(fb, item) {
+  function feedback(fb, item, explaining) {
     var ok = fb.verdict === 'correct';
     var uncertain = fb.verdict !== 'correct' && fb.verdict !== 'incorrect';
     var sentence = '<p class="prompt" lang="de">' + promptHtml(item, '<span class="gap gap--ok" lang="de">' + esc(fb.filled) + '</span>') + '</p>';
@@ -144,7 +152,8 @@ window.Views = (function () {
       '<p class="explanation">' + esc(fb.explanation) + '</p>' +
       '<p class="skill-update">Оцінка навички «' + esc(fb.skill.label) + '»: було ' + num(fb.skill.before) + ', стало ' + num(fb.skill.after) + '.</p>' +
       (uncertain ? '<p class="note">Щоб оцінити помилку, даних замало. Це не означає, що відповідь неправильна.</p>' : '') +
-      '<div class="actions"><button type="button" class="btn btn--secondary" id="explain-btn">Пояснити</button><button type="button" class="btn btn--secondary" id="flag-btn">Повідомити про помилку в завданні</button></div><div id="extra-status" role="status"></div>' +
+      '<div class="actions"><button type="button" class="btn btn--secondary" id="explain-btn"' + (explaining ? ' disabled' : '') + '>Пояснити</button><button type="button" class="btn btn--secondary" id="flag-btn">Повідомити про помилку в завданні</button></div>' +
+      '<div id="explanation-status" role="status">' + (explaining ? 'Завантажуємо пояснення…' : '') + '</div><div id="report-container"></div>' +
       '<div class="footer-row">' +
         '<p class="keys" aria-hidden="true">Enter далі</p>' +
         '<button type="button" class="btn btn--primary" id="continue-btn">Далі</button>' +
@@ -229,7 +238,7 @@ window.Views = (function () {
 
   function error(message) {
     return '<section class="screen state-panel state-panel--error" aria-labelledby="error-title" role="alert">' +
-      '<h1 id="error-title" tabindex="-1">Не вдалося завантажити завдання</h1>' +
+      '<h1 id="error-title" tabindex="-1">Не вдалося виконати запит</h1>' +
       '<p>' + esc(message || 'Сервер не відповів. Збережені відповіді не втрачено, а повторна спроба надішле той самий запит.') + '</p>' +
       '<div class="actions">' +
         '<button type="button" class="btn btn--primary" id="retry-btn">Спробувати ще раз</button>' +
@@ -241,7 +250,7 @@ window.Views = (function () {
   function loading() {
     return '<section class="screen" aria-labelledby="loading-title">' +
       '<h1 class="visually-hidden" id="loading-title" tabindex="-1">Завантаження</h1>' +
-      '<p class="status-line" role="status">' + SPIN + ' Завантажуємо наступне завдання…</p>' +
+      '<p class="status-line" role="status">' + SPIN + ' Завантажуємо дані…</p>' +
     '</section>';
   }
 
@@ -257,6 +266,8 @@ window.Views = (function () {
   }
 
   return {
+    answerMax: ANSWER_MAX,
+    fieldMessage: function (code) { return FIELD_MESSAGE[code]; },
     login: login,
     missing: missing,
     pending: pending,

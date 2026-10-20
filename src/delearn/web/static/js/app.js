@@ -10,6 +10,8 @@
   var state = readRecord(), session = null, view = null, feedback = null;
   var prefs = { budget: 10, situation: null, focus: '' };
   var screen = '', busy = false, epoch = 0, retryAction = null, reconnect = null;
+  // explaining: the optional explanation in flight, {answerId, failed}; report: the open report form, {answerId, text}.
+  var explaining = null, report = null;
   var tickAt = performance.now(), wasHidden = document.hidden;
   var timer = state.timer || { active: 0, interrupted: 0 };
   function tick() {
@@ -28,10 +30,11 @@
     return own.length === keys.length && keys.every(function (key) { return own.includes(key); });
   }
   function validAnswer(body) {
+    // Keep structurally valid older drafts, including oversized text, for explicit server rejection and editable recovery.
     return isObject(body) && hasKeys(body, answerKeys) && isText(body.presentation_id) && isText(body.exercise_id) &&
       Number.isInteger(body.exercise_revision) && body.exercise_revision >= 1 &&
       ['text', 'choice', 'dont_know'].includes(body.kind) &&
-      (body.raw_text === null || (typeof body.raw_text === 'string' && body.raw_text.length <= 256)) &&
+      (body.raw_text === null || typeof body.raw_text === 'string') &&
       (body.choice_id === null || isText(body.choice_id)) &&
       isCount(body.submitted_at_ms) && isCount(body.elapsed_ms) && isCount(body.interruption_ms);
   }
@@ -163,11 +166,12 @@
     }
     finally { busy = false; }
   }
+  function newView(item) {
+    return { itemId: item.presentation_id, kind: item.type === 'multiple_choice' ? 'mc' : 'typed', selected: null, value: '', busy: false, fieldError: false };
+  }
   function drawExercise() {
     var item = state.item;
-    if (!view || view.itemId !== item.presentation_id) {
-      view = { itemId: item.presentation_id, kind: item.type === 'multiple_choice' ? 'mc' : 'typed', selected: null, value: '', busy: false, fieldError: false };
-    }
+    if (!view || view.itemId !== item.presentation_id) view = newView(item);
     var pos = { index: session.items_done, minutesLeft: Math.ceil(session.remaining_seconds / 60), budget: session.budget_seconds, used: Math.max(0, session.budget_seconds - session.remaining_seconds) };
     show(view.kind === 'mc' ? V.exerciseMc(item, view, pos) : V.exerciseTyped(item, view, pos), 'exercise');
     if (view.busy) focus('pending');
@@ -179,7 +183,8 @@
     timer.active = Math.max(timer.active, result.elapsed_ms);
     timer.interrupted = Math.max(timer.interrupted, result.interruption_ms);
     var item = state.item || { before: '', after: '' };
-    show(V.feedback(result, item), 'feedback', 'continue-btn');
+    show(V.feedback(result, item, explaining !== null && explaining.answerId === result.answer_id), 'feedback', 'continue-btn');
+    if (report && report.answerId === result.answer_id) reportForm();
   }
   async function exercise() {
     var ticket = epoch;
@@ -213,12 +218,61 @@
     if (state.pending) { await sendAnswer(); return; }
     drawExercise();
   }
+  // The server limits raw_text in code points; the field's maxlength counts UTF-16 units. Both must hold.
+  function overLimit(text) {
+    return Array.from(text).length > V.answerMax || text.length > V.answerMax;
+  }
+  function fieldCode(text) {
+    return !text.trim() ? 'blank' : overLimit(text) ? 'tooLong' : null;
+  }
+  // Updates the typed field's error state in place, so the caret and focus survive each keystroke.
+  function renderFieldError(input) {
+    var note = document.getElementById("answer-error");
+    if (!view.fieldError) {
+      input.removeAttribute('aria-invalid');
+      input.setAttribute('aria-describedby', 'chars-hint');
+      if (note) note.remove();
+      return;
+    }
+    input.setAttribute('aria-invalid', 'true');
+    input.setAttribute('aria-describedby', 'chars-hint answer-error');
+    var message = V.fieldMessage(view.fieldError);
+    if (note) { note.textContent = message; return; }
+    note = document.createElement("p");
+    note.className = "field-error"; note.id = "answer-error"; note.setAttribute("role", "alert");
+    note.textContent = message;
+    document.getElementById("chars-hint").after(note);
+  }
+  function insertChar(char) {
+    var input = document.getElementById('answer'), at = input.selectionStart, end = input.selectionEnd;
+    var next = input.value.slice(0, at) + char + input.value.slice(end);
+    if (overLimit(next)) {
+      view.fieldError = 'tooLong'; renderFieldError(input); input.focus(); return;
+    }
+    input.value = next; input.setSelectionRange(at + 1, at + 1); view.value = next;
+    if (view.fieldError) { view.fieldError = fieldCode(next); renderFieldError(input); }
+    input.focus();
+  }
+  // A definitive rejection (422) stores nothing. If this presentation is still open with no saved feedback,
+  // drop the rejected identity and restore the raw text as an editable draft. A new key comes with the next submit.
+  async function restoreRejected(pending, ticket) {
+    if (pending.body.kind !== 'text' || ticket !== epoch) return false;
+    var status = await sessionGet('/sessions/' + encodeURIComponent(state.sessionId));
+    if (ticket !== epoch || state.pending !== pending || status.pending_feedback || status.presentation_id !== pending.body.presentation_id) return false;
+    state.pending = null; retryAction = null;
+    if (!view || view.itemId !== pending.body.presentation_id) view = newView(state.item);
+    view.busy = false; view.value = pending.body.raw_text; view.fieldError = 'rejected';
+    await persist();
+    if (ticket === epoch) drawExercise();
+    return true;
+  }
   async function sendAnswer() {
     var ticket = epoch;
     if (view) { view.busy = true; drawExercise(); }
     var pending = state.pending, result;
     try { result = await Api.post('/answers', pending.body, pending.key); }
     catch (error) {
+      if (error.status === 422 && await restoreRejected(pending, ticket)) return;
       if (error.code !== 'stale_presentation') throw error;
       // The presentation is already closed: the rejected request is never replayed. Its scored result is adopted, or the request is dropped.
       var current = await sessionGet('/sessions/' + encodeURIComponent(state.sessionId));
@@ -236,9 +290,10 @@
   async function submit(kind) {
     if (busy || screen !== 'exercise' || !view || view.busy) return;
     if (kind !== 'dont_know' && view.kind === 'mc' && view.selected === null) return;
-    if (kind !== 'dont_know' && view.kind === 'typed' && !view.value.trim()) {
-      view.fieldError = true; drawExercise(); return;
+    if (kind !== 'dont_know' && view.kind === 'typed' && fieldCode(view.value)) {
+      view.fieldError = fieldCode(view.value); drawExercise(); return;
     }
+    view.fieldError = false;
     await action(async function () {
       if (state.pending) { await sendAnswer(); return; }
       tick();
@@ -268,7 +323,7 @@
     // A reconcile during the request replaced the record; the acknowledgement is then recovered from the authoritative session.
     if (ticket !== epoch) return;
     state.acknowledged = true; state.ack = null; state.pending = null; await persist();
-    feedback = null; view = null;
+    feedback = null; view = null; report = null;
     if (ticket === epoch) await exercise();
   }
   async function start() {
@@ -333,23 +388,47 @@
     if (busy || !view || view.busy || screen !== 'exercise') return;
     view.selected = id; drawExercise();
   }
+  // Optional explanation: no global lock. It writes only to its own status region, and only while the same
+  // answer is still on screen. The Explain button stays disabled while the request is in flight.
+  function explanationStatus(text) {
+    document.getElementById('explanation-status').textContent = text;
+  }
   async function explain() {
-    var button = document.getElementById('explain-btn'); button.disabled = true;
-    var extra = document.getElementById('extra-status'); extra.textContent = 'Завантажуємо пояснення…';
+    var answerId = feedback.answer_id;
+    if (explaining && explaining.answerId === answerId) return;
+    var request = { answerId: answerId, failed: false };
+    explaining = request;
+    document.getElementById('explain-btn').disabled = true;
+    explanationStatus('Завантажуємо пояснення…');
+    var text;
     try {
-      var r = await Api.post('/answers/' + encodeURIComponent(feedback.answer_id) + '/explanation');
-      extra.textContent = r.explanation_uk || 'Додаткове пояснення недоступне. Усе, що вдалося перевірити за словником, показано вище.';
-    } catch (_) { extra.textContent = 'Пояснення зараз недоступне. Результат перевірки й оцінка не змінилися.'; button.disabled = false; }
+      var r = await Api.post('/answers/' + encodeURIComponent(answerId) + '/explanation');
+      text = r.explanation_uk || 'Додаткове пояснення недоступне. Усе, що вдалося перевірити за словником, показано вище.';
+    } catch (_) {
+      request.failed = true;
+      text = 'Пояснення зараз недоступне. Результат перевірки й оцінка не змінилися.';
+    } finally {
+      if (explaining === request) explaining = null;
+    }
+    if (screen !== 'feedback' || !feedback || feedback.answer_id !== answerId) return;
+    explanationStatus(text);
+    document.getElementById('explain-btn').disabled = !request.failed;
+  }
+  // The report draft belongs to one answer: it survives explanation updates and same-answer re-renders.
+  function reportForm() {
+    document.getElementById('report-container').innerHTML = '<form id="flag-form"><label class="label" for="flag-reason">Що не так із завданням?</label><input class="input" id="flag-reason" required maxlength="500" value="' + V.esc(report.text) + '"><div class="actions"><button class="btn btn--secondary">Надіслати повідомлення</button></div></form>';
   }
   function flagForm() {
-    var extra = document.getElementById('extra-status');
-    extra.innerHTML = '<form id="flag-form"><label class="label" for="flag-reason">Що не так із завданням?</label><input class="input" id="flag-reason" required maxlength="500"><div class="actions"><button class="btn btn--secondary">Надіслати повідомлення</button></div></form>';
+    if (!report || report.answerId !== feedback.answer_id) report = { answerId: feedback.answer_id, text: '' };
+    reportForm();
     focus('flag-reason');
   }
   async function flag() {
     var reason = document.getElementById('flag-reason').value.trim(); if (!reason) return;
     var ticket = epoch;
     await Api.post('/bank/' + encodeURIComponent(feedback.item_id) + '/flag', { revision: state.item.revision, reason: reason, void_evidence: false });
+    if (ticket !== epoch) return;
+    report = null;
     state.acknowledged = true; state.pending = null; state.ack = null; await persist(); feedback = null;
     if (ticket === epoch) await exercise();
   }
@@ -364,16 +443,17 @@
       catch (error) { show(V.login(error.message), 'login', 'secret'); }
     });
   });
-  main.addEventListener('input', function (e) { if (e.target.id === 'answer' && view) view.value = e.target.value; });
+  main.addEventListener('input', function (e) {
+    if (e.target.id === 'flag-reason') { report.text = e.target.value; return; }
+    if (e.target.id !== 'answer' || !view) return;
+    view.value = e.target.value;
+    if (view.fieldError) { view.fieldError = fieldCode(view.value); renderFieldError(e.target); }
+  });
   main.addEventListener('click', function (e) {
     var t = e.target, option = t.closest('.option');
     if (option) { select(option.dataset.option); return; }
     var ch = t.closest('.char');
-    if (ch && view && !busy) {
-      var input = document.getElementById('answer'), at = input.selectionStart;
-      input.value = input.value.slice(0, at) + ch.dataset.char + input.value.slice(input.selectionEnd);
-      input.setSelectionRange(at + 1, at + 1); view.value = input.value; input.focus(); return;
-    }
+    if (ch && view && !busy) { insertChar(ch.dataset.char); return; }
     var chip = t.closest('.chip');
     if (chip) {
       prefs.situation = chip.getAttribute('aria-pressed') === 'true' ? null : chip.dataset.situation;
@@ -382,7 +462,7 @@
     if (t.closest('#submit-btn') && !t.closest('#typed-form')) submit();
     if (t.closest('#dont-know')) submit('dont_know');
     if (t.closest('#continue-btn')) action(acknowledge);
-    if (t.closest('#explain-btn')) action(explain);
+    if (t.closest('#explain-btn')) explain();
     if (t.closest('#flag-btn')) flagForm();
     if (t.closest('#retry-btn')) action(retryAction || exercise);
     if (t.closest('#end-btn')) go('summary');
