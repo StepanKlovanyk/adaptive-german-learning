@@ -1,50 +1,70 @@
-/* Design tokens. Browser tests verify WCAG contrast; keep names stable. */
+/* Design tokens for the learner interface. Names are stable; browser tests read the colour tokens for WCAG contrast.
+   Fonts are self-hosted WOFF2 subsets (Latin and Cyrillic), licences in ../fonts/. */
+
+@font-face {
+  font-family: "Literata";
+  src: url("../fonts/Literata-VF.woff2") format("woff2");
+  font-weight: 200 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Golos Text";
+  src: url("../fonts/GolosText-VF.woff2") format("woff2");
+  font-weight: 400 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
-  /* Surfaces and ink */
-  --color-bg: #F6F5F1;
+  /* Colour. Ink is text. Accent is for actions, focus and selection only.
+     Green, oxblood and ochre are for verdicts and uncertain states only, and always come with a glyph and a word. */
+  --color-bg: #F3F5F7;
   --color-surface: #FFFFFF;
-  --color-ink: #1B1A17;
-  --color-muted: #55524B;
-  --color-placeholder: #6E6A61;
-
-  /* Lines. --color-border identifies controls (non-text, 3:1). --color-border-soft is decorative only. */
-  --color-border: #8D897F;
-  --color-border-soft: #DEDBD3;
-
-  /* Accent: primary action, focus, selection, progress */
-  --color-accent: #1D4E7A;
-  --color-accent-tint: #E7EEF5;
+  --color-hover: #EDF1F6;
+  --color-pressed: #E0E6EE;
+  --color-ink: #1A2129;
+  --color-muted: #4A5361;
+  --color-placeholder: #5B6572;
+  --color-border: #7D8794;
+  --color-border-soft: #DCE1E7;
+  --color-accent: #2B4C8C;
+  --color-accent-strong: #1F3A6E;
+  --color-accent-tint: #E7EDF8;
   --color-on-accent: #FFFFFF;
-  --color-focus: #1D4E7A;
-  --color-band: #6F8DA8;
+  --color-focus: #2B4C8C;
+  --color-band: #5B7399;
+  --color-correct: #1E6B3A;
+  --color-correct-tint: #E4F1E8;
+  --color-incorrect: #9B2C2C;
+  --color-incorrect-tint: #F8E6E4;
+  --color-warn: #6E4A00;
+  --color-warn-tint: #FBF1DC;
+  --color-disabled-bg: #E3E7EC;
+  --color-disabled-ink: #5A6472;
 
-  /* State colors carry meaning only */
-  --color-correct: #1F6B34;
-  --color-correct-tint: #E5F2E8;
-  --color-incorrect: #9A2F1E;
-  --color-incorrect-tint: #F9E6E1;
-  --color-warn: #7A4E00;
-  --color-warn-tint: #FBF0D9;
+  /* Elevation: one level, used only by the exercise sheet. Shadow hue = ink (tinted, light from above). */
+  --shadow-sheet: 0 1px 2px rgba(26, 33, 41, 0.06), 0 12px 32px -20px rgba(26, 33, 41, 0.28);
 
-  /* Disabled controls are exempt from contrast rules but stay legible */
-  --color-disabled-bg: #E6E3DC;
-  --color-disabled-ink: #5F5C55;
-
-  /* System stack: Segoe UI covers Cyrillic and German umlauts/eszett. Self-host a font before release. */
-  --font-sans: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
-
-  --text-xs: 0.8125rem;
+  /* Type. Literata (serif) carries German text and display type: page titles, the exercise sentence, budget numerals.
+     Golos Text carries all Ukrainian UI text. Numbers in the UI use tabular figures. */
+  --font-serif: "Literata", Georgia, "Times New Roman", serif;
+  --font-sans: "Golos Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --text-xs: 0.875rem;
   --text-sm: 0.9375rem;
-  --text-base: 1.0625rem;
+  --text-base: 1rem;
+  --text-md: 1.0625rem;
   --text-lg: 1.25rem;
-  --text-xl: 1.5rem;
-  --text-2xl: 1.875rem;
-  --text-exercise: 1.75rem;
-
+  --text-xl: 1.75rem;
+  --text-num: 2.5rem;
+  --text-exercise: 2rem;
+  --text-exercise-sm: 1.625rem;
   --leading-tight: 1.2;
   --leading-body: 1.55;
   --leading-exercise: 1.5;
+  --tracking-title: -0.01em;
 
+  /* Space: 4 px grid */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -54,11 +74,27 @@
   --space-7: 48px;
   --space-8: 64px;
 
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
+  /* Shape and touch target */
+  --radius-sm: 3px;
+  --radius-md: 6px;
+  --radius-lg: 12px;
   --radius-pill: 999px;
+  --hit: 44px;
+  --hit-comfortable: 52px;
 
-  --measure: 40rem;
-  --wrap: 60rem;
+  /* Layout: one column for every screen, centred on desktop */
+  --column: 44rem;
+  --measure: 36rem;
+  --gutter: 1rem;
+
+  /* Motion. Under prefers-reduced-motion every duration is 0 (app.css). */
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+  --duration-reveal: 240ms;
+  --stagger: 60ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+
+  /* Focus: 3 px accent ring, 2 px offset. Visible on white, page grey and every tint. */
+  --focus-width: 3px;
+  --focus-offset: 2px;
 }
