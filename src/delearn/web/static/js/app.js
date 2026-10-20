@@ -186,11 +186,11 @@
     show(V.feedback(result, item, explaining !== null && explaining.answerId === result.answer_id), 'feedback', 'continue-btn');
     if (report && report.answerId === result.answer_id) reportForm();
   }
-  async function exercise() {
+  async function exercise(statusSnapshot) {
     var ticket = epoch;
     if (!state.sessionId) { go('start'); return; }
     show(V.loading(), 'loading', 'loading-title');
-    session = await sessionGet('/sessions/' + encodeURIComponent(state.sessionId));
+    session = statusSnapshot || await sessionGet('/sessions/' + encodeURIComponent(state.sessionId));
     if (ticket !== epoch) return;
     if (session.pending_feedback) { drawFeedback(session.pending_feedback); return; }
     if (session.status !== 'active') { go('summary'); return; }
@@ -253,17 +253,43 @@
     if (view.fieldError) { view.fieldError = fieldCode(next); renderFieldError(input); }
     input.focus();
   }
-  // A definitive rejection (422) stores nothing. If this presentation is still open with no saved feedback,
-  // drop the rejected identity and restore the raw text as an editable draft. A new key comes with the next submit.
+  // Only a server-rejected overlength text needs reconciliation when its presentation has moved.
+  // Other 422 responses keep the prior same-presentation draft recovery and retry behavior.
   async function restoreRejected(pending, ticket) {
-    if (pending.body.kind !== 'text' || ticket !== epoch) return false;
-    var status = await sessionGet('/sessions/' + encodeURIComponent(state.sessionId));
-    if (ticket !== epoch || state.pending !== pending || status.pending_feedback || status.presentation_id !== pending.body.presentation_id) return false;
+    if (pending.body.kind !== 'text') return false;
+    var rawText = pending.body.raw_text;
+    if (typeof rawText !== 'string' || Array.from(rawText).length <= V.answerMax) {
+      if (ticket !== epoch) return false;
+      var current = await sessionGet('/sessions/' + encodeURIComponent(state.sessionId));
+      if (ticket !== epoch || state.pending !== pending || current.pending_feedback ||
+          current.presentation_id !== pending.body.presentation_id) return false;
+      state.pending = null; retryAction = null;
+      if (!view || view.itemId !== pending.body.presentation_id) view = newView(state.item);
+      view.busy = false; view.value = rawText; view.fieldError = 'rejected';
+      await persist();
+      if (ticket === epoch) drawExercise();
+      return true;
+    }
+    if (state.pending !== pending) return true;
+    var sessionId = state.sessionId;
     state.pending = null; retryAction = null;
-    if (!view || view.itemId !== pending.body.presentation_id) view = newView(state.item);
-    view.busy = false; view.value = pending.body.raw_text; view.fieldError = 'rejected';
+    if ((!view || view.itemId !== pending.body.presentation_id) && state.item &&
+        state.item.presentation_id === pending.body.presentation_id) view = newView(state.item);
+    if (view && view.itemId === pending.body.presentation_id) {
+      view.busy = false; view.value = rawText; view.fieldError = 'rejected';
+    }
     await persist();
-    if (ticket === epoch) drawExercise();
+    try {
+      var status = await sessionGet('/sessions/' + encodeURIComponent(sessionId));
+      if (state.sessionId !== sessionId || ticket !== epoch) return true;
+      await exercise(status);
+    } catch (error) {
+      if (ticket === epoch && state.sessionId === sessionId) {
+        if (error.stale) reconcile();
+        else if (error.missing) showMissing();
+        else fail(error, exercise);
+      }
+    }
     return true;
   }
   async function sendAnswer() {

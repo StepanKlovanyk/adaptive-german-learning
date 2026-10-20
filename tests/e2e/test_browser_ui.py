@@ -1128,6 +1128,87 @@ def _seed_rejected_answer(page, raw):
     )
 
 
+@pytest.mark.parametrize("server_state", ["feedback", "next"])
+def test_browser_rejected_text_reconciles_after_server_state_changes(
+    browser_app, server_state
+):
+    b, page = browser_app, browser_app.page
+    b.login()
+    sid = b.scoped(None)
+    page.evaluate("Views.answerMax = 1000")
+    field = page.locator("#answer")
+    raw = "x" * 257
+    field.evaluate(
+        "(el, value) => { el.value = value; el.dispatchEvent(new Event('input', { bubbles: true })); }",
+        raw,
+    )
+    b.hold_response = lambda path: path == "/answers"
+    page.keyboard.press("Enter")
+    _wait_held(b)
+    assert [status for path, status, _ in b.responses if path == "/answers"] == [422]
+    page.evaluate("Views.answerMax = 256")
+    item = page.evaluate(
+        "JSON.parse(localStorage.getItem('delearn-local-action-v1')).item"
+    )
+    with TestClient(
+        create_app(b.app, SECRET), headers={"Authorization": "Bearer " + SECRET}
+    ) as other:
+        accepted = other.post(
+            "/answers",
+            json={
+                "presentation_id": item["presentation_id"],
+                "exercise_id": item["exercise_id"],
+                "exercise_revision": item["revision"],
+                "kind": "text",
+                "raw_text": "gemacht",
+                "choice_id": None,
+                "submitted_at_ms": int(page.evaluate("Date.now()")),
+                "elapsed_ms": 0,
+                "interruption_ms": 0,
+            },
+            headers={"Idempotency-Key": "separate-answer"},
+        )
+        assert accepted.status_code == 200
+        if server_state == "next":
+            result = accepted.json()
+            acknowledged = other.post(
+                "/feedback/" + result["answer_id"] + "/ack",
+                json={
+                    "received_at_ms": int(page.evaluate("Date.now()")),
+                    "elapsed_ms": 0,
+                    "interruption_ms": 0,
+                },
+            )
+            assert acknowledged.status_code == 200
+            advanced = other.get("/sessions/" + sid + "/next")
+            assert advanced.status_code == 200
+            assert advanced.json()["presentation_id"] != item["presentation_id"]
+    b.release_responses()
+    if server_state == "feedback":
+        expect(page.locator("#feedback-title")).to_be_visible()
+    else:
+        page.wait_for_function(
+            "presentationId => "
+            "JSON.parse(localStorage.getItem('delearn-local-action-v1')).item.presentation_id !== presentationId",
+            arg=item["presentation_id"],
+        )
+        expect(page.locator("#answer")).to_be_editable()
+        current_id = page.evaluate(
+            "JSON.parse(localStorage.getItem('delearn-local-action-v1')).item.presentation_id"
+        )
+        relevant = [
+            (method, path)
+            for method, path, _ in b.requests
+            if path.startswith("/sessions/") or path == "/answers"
+        ]
+        assert current_id != item["presentation_id"], (relevant, current_id)
+    expect(page.locator("#error-title")).to_have_count(0)
+    assert page.evaluate(
+        "JSON.parse(localStorage.getItem('delearn-local-action-v1')).pending"
+    ) is None
+    assert len([r for r in b.requests if r[1] == "/answers"]) == 1
+
+
 def test_browser_rejected_saved_answer_is_restored_as_draft(browser_app):
     b, page = browser_app, browser_app.page
     b.login()
@@ -1187,14 +1268,14 @@ def test_browser_late_rejected_draft_does_not_replace_newer_route(browser_app, p
     expect(page.locator("#answer")).to_have_count(0)
     expect(page.locator("#error-title")).to_have_count(0)
     saved = "JSON.parse(localStorage.getItem('delearn-local-action-v1')).pending"
-    assert page.evaluate(saved)["body"]["raw_text"] == raw
+    assert page.evaluate(saved) is None
     assert len(b.app.store().events()) == 0
-    # Returning to the exercise restores the same rejected draft, rather than losing it to sanitization.
+    # Returning to the exercise restores the rejected draft without replaying its invalid identity.
     page.evaluate("location.hash = '#/exercise'")
     expect(page.locator("#answer-error")).to_contain_text("Сервер не прийняв цю відповідь")
     expect(page.locator("#answer")).to_have_value(raw)
     assert page.evaluate(saved) is None
-    assert [status for path, status, _ in b.responses if path == "/answers"] == [422, 422]
+    assert [status for path, status, _ in b.responses if path == "/answers"] == [422]
     page.locator("#answer").fill("gemacht")
     page.keyboard.press("Enter")
     expect(page.locator("#feedback-title")).to_have_text("Правильно")
