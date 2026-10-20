@@ -17,7 +17,7 @@ from delearn.api.models import (
     SessionInput,
 )
 from delearn.api.repository import AppStore, dump
-from delearn.api.summaries import save_skill_boundary
+from delearn.api.summaries import save_skill_boundary, selection_availability
 from delearn.diagnosis import diagnose
 from delearn.domain.contracts import Exercise, LearnerAnswer, TaskBankItem, require
 from delearn.domain.supporting import Presentation
@@ -466,6 +466,10 @@ class Application:
                 db.execute(
                     "UPDATE app_sessions SET status='completed',reason=? WHERE session_id=?",
                     (reason, session_id),
+                )
+                db.execute(
+                    "INSERT INTO records VALUES ('AppSessionAvailability',?,?)",
+                    (session_id, dump(selection_availability(selection, cp, self.predictor, candidates, now))),
                 )
                 save_skill_boundary(db, session_id, "end", cp, now)
                 return 204, None

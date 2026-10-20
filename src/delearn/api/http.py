@@ -208,6 +208,9 @@ def create_app(application: Application, secret: str, *, allowed_origins=()):
                 )
             ]
             changes = skill_changes(store, db, session_id, status["status"], application.clock())
+            availability = db.execute(
+                "SELECT body FROM records WHERE family='AppSessionAvailability' AND record_id=?", (session_id,)
+            ).fetchone()
         return {
             **status,
             "budget_min": status["budget_seconds"] / 60,
@@ -215,6 +218,7 @@ def create_app(application: Application, secret: str, *, allowed_origins=()):
             "items_correct": sum(r["verdict"] == "correct" for r in results),
             **changes,
             "next_review": None,
+            "availability": json.loads(availability[0]) if availability else None,
         }
 
     @app.get("/jobs/{job_id}")

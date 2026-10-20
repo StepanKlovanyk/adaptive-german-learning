@@ -233,11 +233,28 @@ window.Views = (function () {
     }
     var active = Math.floor(s.active_seconds);
     var title = s.status === 'active' ? 'Підсумок сесії' : s.items_answered === 0 && s.items_done === 0 ? 'Сесія без завдань' : 'Сесію завершено';
+    var availability = s.availability;
+    var reasons = {
+      gain_threshold: 'Модель не прогнозує достатньої користі від додаткової практики зараз; для дострокової практики потрібна додатна прогнозована користь.',
+      time_infeasible: 'Залишку часу недостатньо для доступних завдань. Спробуйте нову сесію з більшим бюджетом.',
+      budget_exhausted: 'Обраний бюджет часу вичерпано.',
+      new_dose_cap: 'Ліміт нового матеріалу в цій сесії вичерпано.',
+      review_reservation: 'Час зарезервовано для повторень, тому нове завдання зараз не добирається.',
+      unit_cap: 'Досягнуто обмеження кількості повторень однієї одиниці в цій сесії.',
+      lemma_cap: 'Досягнуто обмеження кількості завдань на одне слово в цій сесії.',
+      repeat_time_spacing: 'Перед повторенням потрібна пауза щонайменше дві хвилини.',
+      repeat_exercise_spacing: 'Перед повторенням потрібні щонайменше п’ять інших завдань.',
+      format_unavailable: 'У вибраному форматі немає готових завдань. Спробуйте інший формат або зверніться до оператора.'
+    };
+    var details = availability ? availability.constraints.map(function (reason) { return '<p>' + esc(reasons[reason]) + '</p>'; }).join('') : '';
+    var review = s.reason === 'no_eligible_item' && availability && availability.next_review_at_ms !== null ? new Date(availability.next_review_at_ms) : null;
+    var reviewText = review ? '<p>Найближчий строк повторення за моделлю: <time id="model-review-time" datetime="' + review.toISOString() + '">' + esc(review.toLocaleString('uk-UA')) + '</time>. Перевірте добір, почавши нову сесію після цього часу. Це орієнтир за моделлю, а не гарантія доступності: інші умови добору зберігаються.</p>' : '';
     var stop = s.reason === 'no_eligible_item' ?
       '<section class="next-review" id="summary-reason" role="status"><h2 class="panel-title">Чому добір зупинено</h2>' +
         '<p>Зараз немає завдання, що відповідає умовам добору: обраному фокусу, доступному часу й формату та обмеженням повторення.</p>' +
+        details + reviewText +
         '<p>Нові завдання й повторення, строк яких настав, добираються за невід’ємної прогнозованої користі; інша практика — лише за додатної прогнозованої користі. Це не означає, що банк порожній або що всі навички опановано.</p>' +
-        '<p>Спробуйте іншу навичку через «Нова сесія» або поверніться до цього фокусу пізніше. Точний час наступного повторення поки не показується.</p></section>' : '';
+        '<p>Спробуйте іншу навичку через «Нова сесія» або поверніться до цього фокусу пізніше.' + (review ? '' : ' Точний час доступності практики поки не визначено.') + '</p></section>' : '';
     return '<section class="screen screen--wide" aria-labelledby="summary-title">' +
       '<h1 id="summary-title" tabindex="-1">' + title + '</h1>' +
       '<p class="lead" id="summary-time">Активний час — ' + Math.floor(active / 60) + ' хв ' + active % 60 + ' с. Обраний бюджет — ' + String(s.budget_min).replace('.', ',') + ' хв.</p>' +
@@ -251,7 +268,7 @@ window.Views = (function () {
         '<section><h2 class="panel-title">Що покращилось</h2><ul class="delta-list">' + deltas(s.strengthened) + '</ul></section>' +
         '<section><h2 class="panel-title">Що варто повторити</h2><ul class="delta-list">' + deltas(s.weakened) + '</ul></section>' +
       '</div>' +
-      '<section class="next-review"><h2 class="panel-title">Наступне повторення</h2><p>Коли повторювати наступного разу, поки не розраховано. Поточні оцінки — у розділі «Прогрес».</p></section>' +
+      '<section class="next-review"><h2 class="panel-title">Наступне повторення</h2><p>' + (review ? 'Найближчий строк за моделлю наведено вище; доступність завдань залежить також від інших умов добору.' : 'Коли повторювати наступного разу, поки не розраховано.') + ' Поточні оцінки — у розділі «Прогрес».</p></section>' +
       '<p class="note">Це оцінки моделі, а не тест чи підсумкова оцінка. Наскільки вони точні, поки не розраховується.</p>' +
       '<div class="actions">' +
         '<button type="button" class="btn btn--primary" id="new-session">Нова сесія</button>' +

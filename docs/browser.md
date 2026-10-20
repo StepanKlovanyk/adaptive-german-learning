@@ -53,7 +53,10 @@ forms and vocabulary remain German. No answer is evaluated in JavaScript.
 
 The UI displays no invented task total, confidence intervals, forecasts,
 translations, answer counts per skill, task-count estimates, due-skill count or
-next-review time. Null estimates remain explicitly unmeasured, not zero. Session
+guaranteed practice-availability time. For a stopped selection, the summary can
+show the earliest model review time and the recorded selection constraints; this
+is a model-based retry guide, not a promise of eligibility. Null estimates remain
+explicitly unmeasured, not zero. Session
 progress tracks consumed backend budget, not a preplanned exercise queue. Number
 badges index the visible choices; submissions send their opaque public aliases,
 not badge numbers. Input preserves exact raw text; normalization and grading

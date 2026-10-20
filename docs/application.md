@@ -106,7 +106,7 @@ integer UTC milliseconds.
 | `POST /sessions` | `{budget_seconds:600,skills:[],topics:[],unit_ids:[],format:"auto"}` | 201: `{id,status,reason,budget_seconds,remaining_seconds,horizon_at_ms,items_done,presentation_id,pending_feedback}` |
 | `GET /sessions/{id}` | none | same session status; pending feedback survives restart |
 | `GET /sessions/{id}/next` | none | 200 public exercise; 202 `{code:"content_pending",job_id,job_status,reason,message}`; 204 with reason in session status; 409 `feedback_pending` |
-| `GET /sessions/{id}/summary` | none | session status plus `budget_min,items_answered,items_correct,strengthened,weakened,next_review:null` |
+| `GET /sessions/{id}/summary` | none | session status plus `budget_min,items_answered,items_correct,strengthened,weakened,next_review:null,availability` |
 | `POST /answers` | `Idempotency-Key` header; answer body below | immutable feedback result below |
 | `GET /answers/{id}` | none | original immutable feedback result |
 | `POST /feedback/{answer_id}/ack` | `{received_at_ms,elapsed_ms,interruption_ms:0}` | `{answer_id,feedback_acknowledged:true,event_sequence}` |
@@ -203,6 +203,11 @@ matching the requested skills, topics and units. The original catalog scope and
 filters remain saved so that missing requested content can arrive later.
 Completed sessions retain their terminal status, reason and summary after the
 fixed horizon. Expiry applies only to sessions that have not completed.
+Stopped sessions save an `availability` receipt with the selection constraints
+and earliest future model review time among matching ready units (or null).
+The summary explains the applicable gate and when to check a new session. A
+model due time does not guarantee an eligible task: format, budget, spacing and
+gain rules still apply. Older sessions without a receipt return null.
 
 The local content analyzer uses an explicitly annotated, confirmed `svp` particle
 as positive separability evidence in joint morphology checks. It abstains when

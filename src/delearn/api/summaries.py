@@ -1,6 +1,7 @@
 """Presentation-only session skill boundaries; immutable grading stays untouched."""
 
 import json
+import math
 from decimal import ROUND_HALF_UP, Decimal
 
 from delearn.api.models import SKILL_LABELS
@@ -8,6 +9,23 @@ from delearn.knowledge.pfa import propensity
 from delearn.learning.policy import Session
 from delearn.learning.state import Checkpoint, initial
 from delearn.repro import canonical
+
+
+def selection_availability(selection, checkpoint, predictor, candidates, now_ms):
+    """Explain a frozen stop without changing the scheduler's eligibility rules."""
+    decision = selection.decision
+    if decision.candidate_item_ids:
+        constraints = ["gain_threshold"]
+    else:
+        known = {"time_infeasible", "new_dose_cap", "review_reservation", "unit_cap", "lemma_cap",
+                 "repeat_time_spacing", "repeat_exercise_spacing", "budget_exhausted"}
+        constraints = sorted({reason.rsplit(":", 1)[-1] for reason in decision.constraint_reasons} & known)
+        if not constraints and any(reason.endswith(":format_policy") for reason in decision.constraint_reasons):
+            constraints = ["format_unavailable"]
+    units = {c.unit_id for c in candidates if selection.session.format_scope in {"auto", c.format}}
+    future = [predictor.due_at_ms(checkpoint.model, unit) for unit in units]
+    future = [due for due in future if math.isfinite(due) and due > now_ms]
+    return {"constraints": constraints, "next_review_at_ms": math.ceil(min(future)) if future else None}
 
 
 def _values(checkpoint, at_ms):
