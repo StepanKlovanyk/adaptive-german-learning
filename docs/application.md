@@ -256,7 +256,9 @@ that evidence is missing; absence of a particle does not prove inseparability.
   with 409 inside the acknowledgement transaction. Expiry cancels the pending
   action and accounts only previously reported answer time, without a learning
   event or exposure. Retrying an acknowledgement committed before expiry still
-  returns its original event, without applying it again.
+  returns its original event, without applying it again. Status and progress reads
+  project the same expiry state using the effective clock without writing to the
+  database; expired feedback is no longer actionable in these views.
 - Immutable results persist projection assessment/atom identities beside rich
   checkpoints, separate certain skill/primitive evidence and saved approved
   expected-target mappings. The binary

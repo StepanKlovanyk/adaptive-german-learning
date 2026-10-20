@@ -74,8 +74,9 @@ def test_large_due_backlog_blocks_new_dose():
 def test_blocked_due_bank_releases_reservation_without_increasing_cap():
     reducer, items = fixture(8)
     state = warm(reducer, items, 2)
-    scheduler = Scheduler(reducer, items[2:])
+    scheduler = Scheduler(reducer, items)
     session = scheduler.start(state, session_id='blocked', now_ms=DAY_MS, budget_seconds=600.)
+    scheduler = Scheduler(reducer, items[2:])
     selected = scheduler.choose(session, state, DAY_MS)
     assert selected.session.review_reservation == 0.
     assert len(selected.session.released_reasons) == 2

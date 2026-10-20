@@ -283,15 +283,32 @@ class AppStore(Store):
     def cancel_action(self, db, presentation_id, *, closed_at_ms, reason):
         """Release an action using only activity already reported at submission."""
         row = db.execute(
-            "SELECT s.session_id,s.body,ap.selection,r.body AS result "
-            "FROM app_sessions s JOIN app_presentations ap ON ap.presentation_id=s.open_presentation_id "
-            "LEFT JOIN answers a USING(presentation_id) LEFT JOIN app_results r USING(answer_id) "
-            "WHERE ap.presentation_id=?",
+            "SELECT session_id,body FROM app_sessions WHERE open_presentation_id=?",
             (presentation_id,),
         ).fetchone()
         if row is None:
             return
-        session = Session.model_validate_json(row["body"])
+        session = self.cancelled_session(
+            db, Session.model_validate_json(row["body"]), presentation_id, closed_at_ms=closed_at_ms,
+        )
+        db.execute(
+            "UPDATE presentation_status SET status='invalidated',accepted_answer_id=NULL,closed_at_ms=? WHERE presentation_id=?",
+            (closed_at_ms, presentation_id),
+        )
+        db.execute(
+            "UPDATE app_sessions SET body=?,open_presentation_id=NULL,reason=? WHERE session_id=?",
+            (encoded(session), reason, row["session_id"]),
+        )
+
+    def cancelled_session(self, db, session, presentation_id, *, closed_at_ms):
+        """Project cancellation accounting without acknowledging feedback or writing."""
+        row = db.execute(
+            "SELECT ap.selection,r.body AS result FROM app_presentations ap "
+            "LEFT JOIN answers a USING(presentation_id) LEFT JOIN app_results r USING(answer_id) "
+            "WHERE ap.presentation_id=?",
+            (presentation_id,),
+        ).fetchone()
+        require(row is not None, "Missing action accounting")
         if row["result"] is not None:
             selection = Selection.model_validate_json(row["selection"])
             require(session == selection.session, "Session accounting changed during the open action")
@@ -302,22 +319,17 @@ class AppStore(Store):
                 actual_active_seconds=result["elapsed_ms"] / 1000,
                 interrupted_seconds=result["interruption_ms"] / 1000,
             )
-        db.execute(
-            "UPDATE presentation_status SET status='invalidated',accepted_answer_id=NULL,closed_at_ms=? WHERE presentation_id=?",
-            (closed_at_ms, presentation_id),
-        )
-        db.execute(
-            "UPDATE app_sessions SET body=?,open_presentation_id=NULL,reason=? WHERE session_id=?",
-            (encoded(session), reason, row["session_id"]),
-        )
+        return session
 
-    def pending_feedback_answer_ids(self, db):
+    def pending_feedback_answer_ids(self, db, now_ms):
         # The evidence checkpoint retains unacknowledged historical outcomes;
         # only attached, answered presentations remain actionable in the app.
         return [row[0] for row in db.execute(
             "SELECT a.answer_id FROM answers a JOIN presentation_status ps USING(presentation_id) "
             "JOIN app_sessions s ON s.open_presentation_id=a.presentation_id "
-            "WHERE ps.status='answered' ORDER BY a.answer_id"
+            "WHERE ps.status='answered' AND s.status='active' "
+            "AND json_extract(s.body,'$.horizon_at_ms')>? ORDER BY a.answer_id",
+            (now_ms,),
         )]
 
     def result(self, answer_id):
