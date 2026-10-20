@@ -136,7 +136,8 @@ def source_dictionary(tmp_path):
         encoding="utf-8",
     )
     cfg = SimpleNamespace(
-        dictionary=SimpleNamespace(database_sha256="a" * 64, manifest_sha256="b" * 64)
+        dictionary=SimpleNamespace(database_sha256="a" * 64, manifest_sha256="b" * 64),
+        topics=["general"],
     )
     return cfg, {"dictionary_database": path, "curriculum": curriculum}
 
@@ -371,3 +372,11 @@ def test_ambiguous_case_observation_does_not_prove_fixed_context(
     result = SpacyAnalyzer(observed)(target, item.answer_key)
     assert result.result == "abstain"
     assert result.reason_codes == ["hard_context_ambiguous"]
+
+
+def test_topic_config_reaches_every_compiled_target(source_dictionary):
+    cfg, paths = source_dictionary
+    cfg.topics = ["work"]
+    targets, _, _ = compile_curriculum(cfg, paths)
+    assert targets
+    assert all(target.topics == ["work"] for target in targets)

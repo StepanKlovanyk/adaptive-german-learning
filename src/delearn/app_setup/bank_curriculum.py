@@ -492,7 +492,7 @@ def compile_curriculum(
                 cells=chosen,
                 required_surface=chosen[0].surface,
                 dictionary_manifest_sha256=manifest,
-                topics=["general"],
+                topics=list(config.topics),
                 fixed_argument_facts=facts,
             )
             # Compiler does not assert coverage for the imported dictionary.

@@ -9,7 +9,7 @@ from typing import Annotated, Literal
 
 from pydantic import Field, model_validator
 
-from delearn.domain.contracts import ID, Digest, Strict, require
+from delearn.domain.contracts import ID, Digest, Strict, Topic, require
 from delearn.repro import ROOT
 
 
@@ -41,6 +41,9 @@ class BankBuildConfig(Strict):
     corpus: CorpusInput
     runtime_config: str
     curriculum: str | None = None
+    topics: Annotated[list[Topic], Field(min_length=1)] = Field(
+        default_factory=lambda: ["general"]
+    )
     minimum_contexts_per_skill: Annotated[int, Field(ge=1, le=100)] = 5
 
     @model_validator(mode="after")
