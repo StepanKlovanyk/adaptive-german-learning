@@ -233,7 +233,8 @@ window.Views = (function () {
       }).join('');
     }
     var active = Math.floor(s.active_seconds);
-    var title = s.status === 'active' ? 'Підсумок сесії' : s.items_answered === 0 && s.items_done === 0 ? 'Сесія без завдань' : 'Сесію завершено';
+    var expired = s.status === 'expired';
+    var title = expired ? 'Строк сесії минув' : s.status === 'active' ? 'Підсумок сесії' : s.items_answered === 0 && s.items_done === 0 ? 'Сесія без завдань' : 'Сесію завершено';
     var availability = s.availability;
     var reasons = {
       gain_threshold: 'Модель не прогнозує достатньої користі від додаткової практики зараз; для дострокової практики потрібна додатна прогнозована користь.',
@@ -261,6 +262,7 @@ window.Views = (function () {
         '<p>Спробуйте іншу навичку через «Нова сесія» або поверніться до цього фокусу пізніше.' + (review ? '' : ' Точний час доступності практики поки не визначено.') + '</p></section>' : '';
     return '<section class="screen screen--wide" aria-labelledby="summary-title">' +
       '<h1 id="summary-title" tabindex="-1">' + title + '</h1>' +
+      (expired ? '<p class="lead" id="summary-expiry">Час сесії вичерпано.' + (s.items_answered > 0 ? ' Надіслані відповіді збережено, навіть якщо їхні результати не було переглянуто.' : '') + '</p>' : '') +
       '<p class="lead" id="summary-time">Активний час — ' + Math.floor(active / 60) + ' хв ' + active % 60 + ' с. Обраний бюджет — ' + String(s.budget_min).replace('.', ',') + ' хв.</p>' +
       '<p class="note">Враховано активний час завершених завдань і перегляду результатів; перерви не включено.</p>' +
       '<div class="stats">' +
