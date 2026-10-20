@@ -1020,7 +1020,10 @@ def test_browser_feedback_layout_and_keyboard(browser_app, tmp_path, verdict):
         page.keyboard.press("Enter")
         expect(page.locator("#feedback-title")).to_have_text("Неправильно")
     expect(page.locator("#continue-btn")).to_be_focused()
-    expect(page.locator("#continue-btn")).to_be_in_viewport()
+    # Initial feedback shows its meaning first; keyboard focus must not pull
+    # the viewport down to Continue before the verdict and key are read.
+    expect(page.locator("#feedback-title")).to_be_in_viewport()
+    expect(page.locator(".compare")).to_be_in_viewport()
     page.evaluate("window.scrollTo(0, 0)")
     assert page.evaluate("window.scrollY") == 0
     b.snap("feedback-layout-" + verdict + "-" + str(page.viewport_size["width"]))
