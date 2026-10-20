@@ -11,8 +11,9 @@ uv run dlab app serve --port 8000
 
 Open `http://127.0.0.1:8000/`. Assets are packaged under `delearn.web/static` and
 mounted by FastAPI. There is no Node.js dependency, compilation, proxy, CDN,
-remote font or external media. The UI uses a system font stack. The supported
-control environment is Chromium on Windows; other engines/platform fonts and
+remote font or external media. The UI self-hosts Golos Text for body text and
+Literata for headings as WOFF2 fonts, with system sans-serif and serif fallbacks.
+The supported control environment is Chromium on Windows; other engines/platform fonts and
 assistive technologies have not been certified.
 
 The password field is for `APP_SECRET`, **not** a provider credential. Login
