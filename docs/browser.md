@@ -64,7 +64,8 @@ belong to the frozen backend contract. The progress table shows all introduced
 units and separately states the backend's due count.
 
 At start, a previous session can be resumed. Pending feedback must be confirmed
-before creating another session. If the summary is opened while the backend
+before creating another session. Exercise and feedback screens have a visible
+"Переглянути підсумок" link. If the summary is opened while the backend
 session is active, its heading says summary, not that the session was closed:
 there is no backend close-session endpoint. The backend decides exhaustion or
 expiry. Merely visiting a summary does not manufacture a completion.

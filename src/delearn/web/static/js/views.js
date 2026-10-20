@@ -94,7 +94,8 @@ window.Views = (function () {
     var pct100 = Math.round(pos.used / pos.budget * 100);
     return '<div class="session-bar"><span class="session-count">Завдання ' + (pos.index + 1) + '</span><span>Залишилось ' + pos.minutesLeft + ' хв</span></div>' +
       '<div class="track" role="progressbar" aria-label="Використаний час сесії" aria-valuemin="0" aria-valuemax="' + pos.budget + '" aria-valuenow="' + pos.used + '">' +
-        '<div class="track-fill" style="width:' + pct100 + '%"></div></div>';
+        '<div class="track-fill" style="width:' + pct100 + '%"></div></div>' +
+      '<a class="btn btn--quiet session-summary" id="view-summary" href="#/summary">Переглянути підсумок</a>';
   }
 
   function tagsHtml(item) {
