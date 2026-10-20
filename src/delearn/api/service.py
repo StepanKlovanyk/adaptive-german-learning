@@ -17,6 +17,7 @@ from delearn.api.models import (
     SessionInput,
 )
 from delearn.api.repository import AppStore, dump
+from delearn.api.summaries import checkpoint_at, save_skill_boundary
 from delearn.diagnosis import diagnose
 from delearn.domain.contracts import Exercise, LearnerAnswer, TaskBankItem, require
 from delearn.domain.supporting import Presentation
@@ -282,6 +283,7 @@ class Application:
                 "INSERT INTO records VALUES ('AppScope',?,?)",
                 (session.id, encoded(request)),
             )
+            save_skill_boundary(db, session.id, "start", checkpoint, now)
         return self.session_status(session.id)
 
     def session_status(self, session_id):
@@ -358,6 +360,7 @@ class Application:
                     "UPDATE app_sessions SET status='expired',reason='session_expired' WHERE session_id=?",
                     (session_id,),
                 )
+                save_skill_boundary(db, session_id, "end", checkpoint_at(store, db, session.horizon_at_ms), session.horizon_at_ms)
                 return 204, None
             if row["open_presentation_id"]:
                 p = db.execute(
@@ -451,6 +454,7 @@ class Application:
                     "UPDATE app_sessions SET status='completed',reason=? WHERE session_id=?",
                     (reason, session_id),
                 )
+                save_skill_boundary(db, session_id, "end", cp, now)
                 return 204, None
             item, exercise, material = templates[selection.action.candidate.identity]
             presentation = Presentation(

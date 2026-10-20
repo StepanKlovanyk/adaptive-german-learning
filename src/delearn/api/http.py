@@ -23,6 +23,7 @@ from delearn.api.models import (
     SessionInput,
 )
 from delearn.api.service import Application
+from delearn.api.summaries import skill_changes
 from delearn.domain.contracts import require
 from delearn.learning.predictor import FrozenHLR
 from delearn.storage.repository import Conflict, StalePresentation
@@ -194,7 +195,8 @@ def create_app(application: Application, secret: str, *, allowed_origins=()):
     @app.get("/sessions/{session_id}/summary")
     def summary(session_id: str):
         status = application.session_status(session_id)
-        with application.store().connection() as db:
+        store = application.store()
+        with store.connection() as db:
             import json
 
             results = [
@@ -204,21 +206,13 @@ def create_app(application: Application, secret: str, *, allowed_origins=()):
                     (session_id,),
                 )
             ]
+            changes = skill_changes(store, db, session_id, status["status"], application.clock())
         return {
             **status,
             "budget_min": status["budget_seconds"] / 60,
             "items_answered": len(results),
             "items_correct": sum(r["verdict"] == "correct" for r in results),
-            "strengthened": [
-                r["skill"]
-                for r in results
-                if r["skill"]["after"] > r["skill"]["before"]
-            ],
-            "weakened": [
-                r["skill"]
-                for r in results
-                if r["skill"]["after"] < r["skill"]["before"]
-            ],
+            **changes,
             "next_review": None,
         }
 
