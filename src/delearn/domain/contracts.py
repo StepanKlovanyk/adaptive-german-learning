@@ -1,7 +1,7 @@
 """Versioned domain contracts; linguistic licensing remains a resource-bound check."""
 from __future__ import annotations
 from functools import lru_cache
-from typing import Annotated, Literal, get_args, get_origin
+from typing import Annotated, Literal, TypedDict, get_args, get_origin
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 import unicodedata
 
@@ -26,6 +26,8 @@ Topic = Literal["general", "appointments", "work", "housing", "shopping", "trave
 SKILLS = get_args(Skill)
 Feature = Literal['case', 'gender', 'number', 'person', 'tense', 'mood', 'verb_form', 'auxiliary', 'separable']
 Assessment = Literal['case', 'gender', 'number', 'person', 'tense', 'mood', 'verb_form', 'auxiliary', 'separable', 'licensed_form']
+Case = Literal['Nom', 'Acc', 'Dat', 'Gen']
+Gender = Literal['Masc', 'Fem', 'Neut']
 
 
 def require(condition: bool, message: str) -> None:
@@ -73,8 +75,8 @@ class SourceRef(Strict):
 
 class Morph(Strict):
     pos: Literal["NOUN", "VERB", "AUX", "DET", "ADJ", "OTHER"]
-    case: Literal["Nom", "Acc", "Dat", "Gen"] | None = None
-    gender: Literal["Masc", "Fem", "Neut"] | None = None
+    case: Case | None = None
+    gender: Gender | None = None
     number: Literal["Sing", "Plur"] | None = None
     person: Literal[1, 2, 3] | None = None
     tense: Literal["Pres", "Past"] | None = None
@@ -118,6 +120,12 @@ class Span(Strict):
         return self
 
 
+class Contrasts(TypedDict, total=False):
+    __pydantic_config__ = ConfigDict(extra='forbid', strict=True)
+    case: Annotated[list[Case], Field(min_length=1, json_schema_extra={'uniqueItems': True})]
+    gender: Annotated[list[Gender], Field(min_length=1, json_schema_extra={'uniqueItems': True})]
+
+
 class Constraint(Strict):
     constraint_id: ID
     skill: Skill
@@ -140,7 +148,7 @@ class Constraint(Strict):
     evidence_sources: list[SourceRef]
     hard_context_morph: Morph | None = None
     hard_context_source_ids: list[ID] = Field(default_factory=list)
-    contrasts: dict[Literal['case', 'gender'], list[str]] = Field(default_factory=dict, exclude_if=lambda value: not value)
+    contrasts: Contrasts = Field(default_factory=dict, exclude_if=lambda value: not value)
 
     @model_validator(mode='after')
     def licensed_structure(self):
@@ -151,12 +159,9 @@ class Constraint(Strict):
         require(bool(self.expected_cells) and bool(self.lookup_lemma_ids), 'Expected cells and lookup lemmas required')
         require(bool(self.assessed_feature_names), 'Explicit assessed features required')
         require(all(f == 'licensed_form' or getattr(self.expected_morph, f) is not None for f in self.assessed_feature_names), 'Assessed expected values must be known')
-        contrast_values = {'case': {'Nom', 'Acc', 'Dat', 'Gen'}, 'gender': {'Masc', 'Fem', 'Neut'}}
         for feature, competitors in self.contrasts.items():
             require(feature in self.assessed_feature_names, 'Contrast feature must be assessed')
-            require(bool(competitors), 'Contrast requires competing values')
             require(len(competitors) == len(set(competitors)), 'Duplicate contrast value')
-            require(set(competitors) <= contrast_values[feature], 'Invalid contrast value')
             require(getattr(self.expected_morph, feature) not in competitors, 'Contrast cannot include expected value')
         object.__setattr__(self, 'contrasts', {feature: sorted(values) for feature, values in self.contrasts.items()})
         if self.hard_context_morph is not None:

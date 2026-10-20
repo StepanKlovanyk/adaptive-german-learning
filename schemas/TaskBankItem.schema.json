@@ -198,20 +198,7 @@
           "type": "string"
         },
         "contrasts": {
-          "additionalProperties": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          },
-          "propertyNames": {
-            "enum": [
-              "case",
-              "gender"
-            ]
-          },
-          "title": "Contrasts",
-          "type": "object"
+          "$ref": "#/$defs/Contrasts"
         },
         "evidence_sources": {
           "items": {
@@ -327,6 +314,42 @@
         "evidence_sources"
       ],
       "title": "Constraint",
+      "type": "object"
+    },
+    "Contrasts": {
+      "additionalProperties": false,
+      "properties": {
+        "case": {
+          "items": {
+            "enum": [
+              "Nom",
+              "Acc",
+              "Dat",
+              "Gen"
+            ],
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Case",
+          "type": "array",
+          "uniqueItems": true
+        },
+        "gender": {
+          "items": {
+            "enum": [
+              "Masc",
+              "Fem",
+              "Neut"
+            ],
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Gender",
+          "type": "array",
+          "uniqueItems": true
+        }
+      },
+      "title": "Contrasts",
       "type": "object"
     },
     "Morph": {
