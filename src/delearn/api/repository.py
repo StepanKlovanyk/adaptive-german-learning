@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 
-from delearn.api.facts import feedback_facts
+from delearn.api.facts import feedback_facts, feedback_features
 from delearn.api.models import DIAGNOSIS_NOTES, SKILL_LABELS, Material
 from delearn.domain.contracts import Exercise, require
 from delearn.domain.replay import replay as evidence_replay
@@ -181,6 +181,7 @@ class AppStore(Store):
                     ),
                 }
             ],
+            "features": feedback_features(key, diagnosis),
             "certain_features": diagnosis.certain_features,
             "certain_skills": diagnosis.certain_skills,
             "unit_scoreable": diagnosis.unit_scoreable,

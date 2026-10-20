@@ -167,10 +167,22 @@ The answer result preserves prototype-oriented fields `item_id,verdict,your_answ
 accepted,filled,diagnosis:[{feature,status,note}],explanation,skill:{id,label,before,
 after,ci:null}` and adds `answer_id,diagnosis_id,certain_features,certain_skills,
 unit_scoreable,skill_scoreable,task_compatibility,grammaticality,facts,
-feedback_acknowledged:false,state_revision,elapsed_ms,interruption_ms,
+features:[{feature,expected,status}],feedback_acknowledged:false,state_revision,elapsed_ms,interruption_ms,
 reserved_seconds,projections`. Accepted forms are disclosed **only after scoring**.
 The saved response is immutable, so a replay still says `feedback_acknowledged:false`;
 use the acknowledgement response/session state for the later lifecycle status.
+
+`features` contains one entry per assessed constraint feature, excluding
+`licensed_form`. `feature` and `expected` are Ukrainian display labels (German
+grammatical terms and word forms are retained). `status` is `error` only for a
+member of `certain_features`; `ok` requires a correct outcome or unanimous,
+non-missing matching observations saved in an exhaustively enumerated dictionary
+violation for that constraint; otherwise it is `unknown`. Absence of a certified
+error is not agreement. Unknown, ambiguous, invalid and explicit don't-know
+responses do not fabricate feature errors. The skill-level `diagnosis` list is
+unchanged. The browser uses it as a fallback for historical results with no
+non-empty `features` list. Expected values are disclosed only after submission,
+never in a public exercise.
 
 The prototype's fake confidence intervals, forecasts, glosses, fixed due counts,
 precomputed right/wrong state changes, case-insensitive grading and public keys

@@ -251,6 +251,13 @@ def test_browser_session_keyboard_restart_ack_explanation_flag_summary(browser_a
     page.locator("#answer").fill("fahre")
     page.keyboard.press("Enter")
     expect(page.locator("#feedback-title")).to_have_text("Неправильно")
+    expect(page.locator(".diagnosis .feature")).to_have_count(4)
+    expect(page.locator(".feature__note")).to_have_text([
+        "очікується: однина", "очікується: 1-ша особа",
+        "очікується: Präteritum", "очікується: особова форма",
+    ])
+    expect(page.locator(".feature--error .feature__name")).to_contain_text("час")
+    expect(page.locator(".feature--ok")).to_have_count(3)
     b.snap("feedback-incorrect")
     assert "±" not in page.locator(".skill-update").inner_text()
     page.locator("#flag-btn").click()
@@ -796,9 +803,7 @@ def test_browser_dont_know_neutral_skill_note(browser_app, format, distracted):
             page.locator(".option").first.click()
     page.locator("#dont-know").click()
     expect(page.locator("#feedback-title")).to_have_text("Неправильно")
-    expect(page.locator(".feature--neutral")).to_contain_text(
-        "Не зараховано: замало даних, помилку не зараховано"
-    )
+    expect(page.locator(".feature--neutral")).to_contain_text("очікується: Partizip II")
     result = b.app.session_status(sid)["pending_feedback"]
     assert result["verdict"] == "incorrect" and result["unit_scoreable"]
     assert not result["skill_scoreable"]
@@ -814,17 +819,22 @@ def test_browser_dont_know_neutral_skill_note(browser_app, format, distracted):
     assert bodies[0]["kind"] == "dont_know"
     assert bodies[0]["raw_text"] is None and bodies[0]["choice_id"] is None
     # Render a historical note without mutating immutable stored results.
-    historical = {**result, "diagnosis": [{**result["diagnosis"][0], "note": "є помилка"}]}
+    historical = {k: v for k, v in result.items() if k != "features"}
+    historical["diagnosis"] = [{**result["diagnosis"][0], "note": "є помилка"}]
     rendered = page.evaluate(
         "fb => Views.feedback(fb, JSON.parse(localStorage.getItem('delearn-local-action-v1')).item)",
         historical,
     )
     assert "Не зараховано: замало даних, помилку не зараховано" in rendered and "є помилка" not in rendered
+    # An empty list has the same legacy fallback as an absent field.
+    historical["features"] = []
+    assert page.evaluate(
+        "fb => Views.feedback(fb, JSON.parse(localStorage.getItem('delearn-local-action-v1')).item)",
+        historical,
+    ) == rendered
     b.restart()
     page.reload()
-    expect(page.locator(".feature--neutral")).to_contain_text(
-        "Не зараховано: замало даних, помилку не зараховано"
-    )
+    expect(page.locator(".feature--neutral")).to_contain_text("очікується: Partizip II")
     assert b.app.session_status(sid)["pending_feedback"] == result
     page.locator("#continue-btn").click()
     expect(page.locator("#continue-btn")).not_to_be_attached()

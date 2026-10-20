@@ -29,6 +29,10 @@ VALUES = {
     "Past": "Präteritum",
     "Part": "Partizip II",
     "Inf": "інфінітив",
+    "Fin": "особова форма",
+    1: "1-ша особа",
+    2: "2-га особа",
+    3: "3-тя особа",
     "Ind": "дійсний спосіб",
     "Sub": "кон'юнктив (Konjunktiv)",
     "Imp": "наказовий спосіб",
@@ -38,6 +42,45 @@ RULES = {
     "participle_affix": "хибно утворено форму Partizip II",
     "present_ending": "хибно утворено форму Präsens",
 }
+
+
+def feature_value(value):
+    return "так" if value is True else "ні" if value is False else str(VALUES.get(value, value))
+
+
+def feedback_features(key, diagnosis):
+    """Project only certified disagreements and positively supported agreements."""
+    features = []
+    for constraint in key.tested_constraints:
+        observations = []
+        if (
+            diagnosis.outcome == "incorrect"
+            and diagnosis.evidence_kind in {"dictionary", "distractor_tag"}
+            and diagnosis.enumeration_status == "enumerated"
+        ):
+            # Dictionary violations save every viable reading for this constraint.
+            observations = [
+                morph
+                for violation in diagnosis.violations
+                if violation.constraint_id == constraint.constraint_id
+                for morph in violation.observed_candidates
+            ]
+        for feature in constraint.assessed_feature_names:
+            if feature == "licensed_form":
+                continue
+            expected = getattr(constraint.expected_morph, feature)
+            status = "unknown"
+            if feature in diagnosis.certain_features:
+                status = "error"
+            elif diagnosis.outcome == "correct" or (
+                observations
+                and all(getattr(morph, feature) == expected for morph in observations)
+            ):
+                status = "ok"
+            features.append(
+                {"feature": FEATURES[feature], "expected": feature_value(expected), "status": status}
+            )
+    return features
 
 
 def feedback_facts(key, diagnosis, material):
@@ -67,13 +110,7 @@ def feedback_facts(key, diagnosis, material):
                 expected.append(
                     FEATURES[feature]
                     + " — "
-                    + (
-                        "так"
-                        if value is True
-                        else "ні"
-                        if value is False
-                        else str(VALUES.get(value, value))
-                    )
+                    + feature_value(value)
                 )
         if expected or dictionary_form:
             facts.append(

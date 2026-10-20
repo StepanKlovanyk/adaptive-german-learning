@@ -31,6 +31,8 @@ def test_seven_skills_both_formats_restart_feedback_replay(tmp_path, skill, form
         "correct_option_id",
         "distractors",
         "certificates",
+        "features",
+        "expected_morph",
     } & set(exercise)
     assert all(
         "certificate" not in json.dumps(option) for option in exercise["options"]
@@ -48,6 +50,8 @@ def test_seven_skills_both_formats_restart_feedback_replay(tmp_path, skill, form
     assert result.status_code == 200, result.text
     result = result.json()
     assert result["verdict"] == "correct"
+    assert result["features"] and all(f["status"] == "ok" for f in result["features"])
+    assert all(set(f) == {"feature", "expected", "status"} for f in result["features"])
     assert result["skill"]["ci"] is None
     assert any(
         f["fact_id"].startswith("constraint-") and f["source_cell_ids"]
@@ -123,6 +127,10 @@ def test_wrong_unknown_and_dont_know_conservative_projections(tmp_path):
         assert result.status_code == 200, result.text
         result = result.json()
         assert result["verdict"] == expected
+        assert result["features"] == [{
+            "feature": "форма дієслова", "expected": "Partizip II",
+            "status": "error" if raw == "machen" else "unknown",
+        }]
         if kind == "dont_know":
             assert {p["namespace"] for p in result["projections"]} == {"unit", "lemma"}
             assert result["diagnosis"][0]["status"] == "unknown"

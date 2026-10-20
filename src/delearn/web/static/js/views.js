@@ -172,9 +172,11 @@ window.Views = (function () {
       (ok ? '' : '<div><dt>Правильна форма</dt><dd lang="de">' + fb.accepted.map(esc).join(' / ') + '</dd></div>') +
       '</dl>';
     // Feature rail: one cell per feature the diagnosis returns; --i staggers the status bars.
-    var rail = '<h2 class="visually-hidden">Розбір відповіді</h2><ul class="diagnosis" style="--cols:' + Math.max(2, Math.min(fb.diagnosis.length, 4)) + '">' + fb.diagnosis.map(function (d, i) {
+    var hasFeatures = Array.isArray(fb.features) && fb.features.length > 0;
+    var cells = hasFeatures ? fb.features : fb.diagnosis;
+    var rail = '<h2 class="visually-hidden">Розбір відповіді</h2><ul class="diagnosis" style="--cols:' + Math.max(2, Math.min(cells.length, 4)) + '">' + cells.map(function (d, i) {
       var good = d.status === 'ok', neutral = d.status === 'unknown';
-      var note = neutral && fb.verdict === 'incorrect' && fb.skill_scoreable === false ? 'Не зараховано: замало даних, помилку не зараховано' : d.note;
+      var note = hasFeatures ? 'очікується: ' + d.expected : neutral && fb.verdict === 'incorrect' && fb.skill_scoreable === false ? 'Не зараховано: замало даних, помилку не зараховано' : d.note;
       var glyph = neutral ? '<span class="feature__mark" aria-hidden="true">?</span>' : good ? ICON.ok : ICON.no;
       var state = neutral ? 'Без оцінки:' : good ? 'Правильно:' : 'Помилка:';
       return '<li class="feature ' + (neutral ? 'feature--neutral' : good ? 'feature--ok' : 'feature--error') + '" style="--i:' + i + '">' +
