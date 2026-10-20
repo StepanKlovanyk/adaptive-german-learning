@@ -1,7 +1,7 @@
 """Narrow-viewport layout: long answers stay inside the feedback card, the exercise
-footer does not cover the answer controls, and summary captions stay inside
-their statistic boxes. Geometry is measured from rendered text, not from the
-document width alone."""
+footer does not cover the answer controls, and summary captions wrap between
+words inside their statistic boxes. Geometry is measured from rendered text,
+not from the document width alone."""
 
 import pytest
 from playwright.sync_api import expect
@@ -37,8 +37,8 @@ COMPARE_CELLS = """() => {
   return {inner, cells, documentWidth: document.documentElement.scrollWidth, viewport: innerWidth};
 }"""
 
-# Text rectangles of every statistic caption, measured against its card's content box.
-STAT_CAPTIONS = """() => Array.from(document.querySelectorAll('.stat')).map(stat => {
+# Caption and word rectangles detect both overflow and breaks inside a word.
+STAT_CAPTIONS = r"""() => Array.from(document.querySelectorAll('.stat')).map(stat => {
   const label = stat.querySelector('.stat-label');
   const style = getComputedStyle(stat);
   const box = stat.getBoundingClientRect();
@@ -48,8 +48,15 @@ STAT_CAPTIONS = """() => Array.from(document.querySelectorAll('.stat')).map(stat
   };
   const range = document.createRange();
   range.selectNodeContents(label);
-  return {text: label.textContent, inner,
-          rects: Array.from(range.getClientRects()).map(r => ({left: r.left, right: r.right}))};
+  const rects = Array.from(range.getClientRects()).map(r => ({left: r.left, right: r.right}));
+  const words = Array.from(label.textContent.matchAll(/\S+/gu), match => {
+    range.setStart(label.firstChild, match.index);
+    range.setEnd(label.firstChild, match.index + match[0].length);
+    return {text: match[0], rects: Array.from(range.getClientRects())
+      .filter(r => r.width > 0 && r.height > 0)
+      .map(r => ({left: r.left, right: r.right, top: r.top}))};
+  });
+  return {text: label.textContent, inner, rects, words};
 })"""
 
 # A control is unobscured when it is inside the viewport, the action row does not cover it
@@ -243,4 +250,10 @@ def test_summary_stat_captions_stay_inside_their_boxes(browser_app):
     assert len(captions) == 3, captions
     for caption in captions:
         _assert_rects_inside([caption], caption["inner"], "caption " + size)
+        for word in caption["words"]:
+            # Browsers exposing word rectangles must place the whole word on one line.
+            for rect in word["rects"][1:]:
+                assert abs(rect["top"] - word["rects"][0]["top"]) <= TOLERANCE_PX, (
+                    "word split across lines " + size, word,
+                )
     b.snap(f"summary-captions-{size}")
