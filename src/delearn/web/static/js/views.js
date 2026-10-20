@@ -28,6 +28,8 @@ window.Views = (function () {
 
   // Shared with the server's raw_text limit (counted in code points) and the field's maxlength.
   var ANSWER_MAX = 256;
+  // ScopeInput.text is limited by the server in Unicode code points.
+  var FOCUS_MAX = 1000;
   var FIELD_MESSAGE = {
     blank: 'Спершу введіть форму слова.',
     tooLong: 'Відповідь задовга: можна ввести не більше ' + ANSWER_MAX + ' символів.',
@@ -54,7 +56,7 @@ window.Views = (function () {
           '<div class="field">' +
             '<label class="label" for="focus-input">На чому зосередитись <span class="optional">(необов\'язково)</span></label>' +
             '<input class="input" id="focus-input" type="text" placeholder="Наприклад: Jobcenter" autocomplete="off" value="' + esc(prefs.focus) + '" aria-describedby="focus-hint">' +
-            '<p class="hint" id="focus-hint">Розпізнаються лише відомі теми й навички. Якщо запит не розпізнано, сесія піде без фокусу.</p>' +
+            '<p class="hint" id="focus-hint">Введіть назву навички з розділу «Прогрес» або відому тему. Нерозпізнаний запит потрібно виправити або очистити перед початком сесії.</p>' +
           '</div>' +
           '<fieldset class="field"><legend>Ситуація <span class="optional">(демо)</span></legend><div class="chips">' + chips + '</div></fieldset>' +
         '</div>' +
@@ -169,7 +171,8 @@ window.Views = (function () {
   // pos is optional: it adds the session strip, as on the exercise screen.
   function feedback(fb, item, explaining, pos) {
     var ok = fb.verdict === 'correct';
-    var uncertain = fb.verdict !== 'correct' && fb.verdict !== 'incorrect';
+    var dontKnow = fb.answer_kind === 'dont_know';
+    var uncertain = dontKnow || (fb.verdict !== 'correct' && fb.verdict !== 'incorrect');
     var compare = '<dl class="compare">' +
       '<div><dt>Ваша відповідь</dt><dd lang="de">' + esc(fb.your_answer) + '</dd></div>' +
       (ok ? '' : '<div><dt>Правильна форма</dt><dd lang="de">' + fb.accepted.map(esc).join(' / ') + '</dd></div>') +
@@ -196,8 +199,8 @@ window.Views = (function () {
         (item.instruction ? '<p class="instruction">' + esc(item.instruction) + '</p>' : '') +
         '<p class="prompt" lang="de">' + markedSentence(fb, item) + '</p>' +
         '<h1 class="verdict ' + (uncertain ? 'verdict--uncertain' : ok ? 'verdict--correct' : 'verdict--incorrect') + '" id="feedback-title" tabindex="-1">' +
-          (uncertain ? '<span class="icon icon--mark" aria-hidden="true">?</span>' : ok ? ICON.ok : ICON.no) + ' ' + (ok ? 'Правильно' : uncertain ? (fb.verdict === 'ambiguous' ? 'Неоднозначна відповідь' : 'Не вдалося визначити') : 'Неправильно') + '</h1>' +
-        (uncertain ? '<p class="note note--verdict">Це не означає, що відповідь неправильна.</p>' : '') +
+          (uncertain ? '<span class="icon icon--mark" aria-hidden="true">?</span>' : ok ? ICON.ok : ICON.no) + ' ' + (dontKnow ? 'Ви обрали «Не знаю»' : ok ? 'Правильно' : uncertain ? (fb.verdict === 'ambiguous' ? 'Неоднозначна відповідь' : 'Не вдалося визначити') : 'Неправильно') + '</h1>' +
+        (uncertain && !dontKnow ? '<p class="note note--verdict">Це не означає, що відповідь неправильна.</p>' : '') +
         compare + rail +
         (detail ? '<p class="explanation">' + esc(detail) + '</p>' : '') +
         '<p class="ledger skill-update">Оцінка навички «' + esc(fb.skill.label) + '»: було <span class="num">' + num(fb.skill.before) + '</span>, стало <span class="num">' + num(fb.skill.after) + '</span>.</p>' +
@@ -228,14 +231,22 @@ window.Views = (function () {
         return '<li><span>' + esc(r.label) + '</span><span class="delta">' + num(r.before) + ' → ' + num(r.after) + '</span></li>';
       }).join('');
     }
+    var active = Math.floor(s.active_seconds);
+    var title = s.status === 'active' ? 'Підсумок сесії' : s.items_answered === 0 && s.items_done === 0 ? 'Сесія без завдань' : 'Сесію завершено';
+    var stop = s.reason === 'no_eligible_item' ?
+      '<section class="next-review" id="summary-reason" role="status"><h2 class="panel-title">Чому добір зупинено</h2>' +
+        '<p>Зараз немає завдання, що відповідає умовам добору: обраному фокусу, доступному часу й формату та обмеженням повторення.</p>' +
+        '<p>Нові завдання й повторення, строк яких настав, добираються за невід’ємної прогнозованої користі; інша практика — лише за додатної прогнозованої користі. Це не означає, що банк порожній або що всі навички опановано.</p>' +
+        '<p>Спробуйте іншу навичку через «Нова сесія» або поверніться до цього фокусу пізніше. Точний час наступного повторення поки не показується.</p></section>' : '';
     return '<section class="screen screen--wide" aria-labelledby="summary-title">' +
-      '<h1 id="summary-title" tabindex="-1">' + (s.status === 'active' ? 'Підсумок сесії' : 'Сесію завершено') + '</h1>' +
-      '<p class="lead">Тривалість сесії — ' + s.budget_min + ' хв. Нижче видно, як змінилися оцінки навичок.</p>' +
+      '<h1 id="summary-title" tabindex="-1">' + title + '</h1>' +
+      '<p class="lead" id="summary-time">Активний час — ' + Math.floor(active / 60) + ' хв ' + active % 60 + ' с. Обраний бюджет — ' + String(s.budget_min).replace('.', ',') + ' хв.</p>' +
+      '<p class="note">Враховано активний час завершених завдань і перегляду результатів; перерви не включено.</p>' +
       '<div class="stats">' +
         stat(s.items_answered, 'відповідей') +
         stat(s.items_correct + ' з ' + s.items_answered, 'правильних відповідей') +
         stat(s.items_done, 'завдань завершено') +
-      '</div>' +
+      '</div>' + stop +
       '<div class="columns">' +
         '<section><h2 class="panel-title">Що покращилось</h2><ul class="delta-list">' + deltas(s.strengthened) + '</ul></section>' +
         '<section><h2 class="panel-title">Що варто повторити</h2><ul class="delta-list">' + deltas(s.weakened) + '</ul></section>' +
@@ -298,6 +309,14 @@ window.Views = (function () {
     return '<section class="screen state-panel"><h1 id="content-title" tabindex="-1">' + (empty ? 'Банк завдань порожній' : 'Очікуємо перевірений матеріал') + '</h1><p class="lead">' + esc(p.message || 'Готового завдання для цього фокусу поки немає.') + '</p><p class="pending-note" role="status">' + (p.job_status === 'pending' ? 'Сервіс генерації недоступний, або запит чекає на перевірку оператором. Неперевірені завдання ми не показуємо.' : 'Запит збережено. Кнопка «Оновити стан» не запускає нову генерацію.') + '</p><div class="actions"><button class="btn btn--primary" id="retry-btn">Оновити стан</button><button class="btn btn--secondary" id="end-btn">Підсумок сесії</button></div></section>';
   }
 
+  function answeredElsewhere() {
+    return '<section class="screen state-panel" aria-labelledby="conflict-title" role="status">' +
+      '<h1 id="conflict-title" tabindex="-1">Відповідь уже надіслано з іншої вкладки</h1>' +
+      '<p>Повторно відповідати не потрібно. Завантажте поточний стан, щоб продовжити сесію.</p>' +
+      '<div class="actions"><button type="button" class="btn btn--primary" id="retry-btn">Завантажити поточний стан</button></div>' +
+      '</section>';
+  }
+
   function error(message) {
     return '<section class="screen state-panel state-panel--error" aria-labelledby="error-title" role="alert">' +
       '<h1 id="error-title" tabindex="-1">Не вдалося виконати запит</h1>' +
@@ -330,6 +349,7 @@ window.Views = (function () {
 
   return {
     answerMax: ANSWER_MAX,
+    focusMax: FOCUS_MAX,
     fieldMessage: function (code) { return FIELD_MESSAGE[code]; },
     login: login,
     missing: missing,
@@ -342,6 +362,7 @@ window.Views = (function () {
     summary: summary,
     progress: progress,
     error: error,
+    answeredElsewhere: answeredElsewhere,
     loading: loading
   };
 })();

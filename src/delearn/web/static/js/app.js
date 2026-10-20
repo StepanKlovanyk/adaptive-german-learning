@@ -112,6 +112,8 @@
   function focus(id) { var el = document.getElementById(id); if (el) el.focus(); }
   function show(html, name, id) {
     main.innerHTML = html; screen = name;
+    // A retry belongs only to its error screen, never to a later navigation state.
+    if (name !== 'error') retryAction = null;
     // The notice waits for the first screen that is not the loading placeholder, so it is not lost behind it.
     if (recoveryNote && name !== 'loading') {
       main.insertAdjacentHTML('afterbegin', '<p class="pending-note" role="status">' + noticeText + '</p>');
@@ -153,6 +155,9 @@
   function fail(error, retry) {
     retryAction = retry;
     if (error.status === 401) { show(V.login(), 'login', 'secret'); return; }
+    if (error.code === 'feedback_pending' || error.code === 'stale_presentation') {
+      show(V.answeredElsewhere(), 'conflict', 'conflict-title'); return;
+    }
     show(V.error(error.message), 'error', 'error-title');
   }
   async function action(fn) {
@@ -339,7 +344,6 @@
         submitted_at_ms: Date.now(), elapsed_ms: Math.floor(timer.active), interruption_ms: Math.floor(timer.interrupted)
       } };
       await persist();
-      retryAction = sendAnswer;
       await sendAnswer();
     });
   }
@@ -359,8 +363,31 @@
     feedback = null; view = null; report = null;
     if (ticket === epoch) await exercise();
   }
+  function focusText() {
+    return [document.getElementById('focus-input').value, prefs.situation].filter(Boolean).join(' ');
+  }
+  function renderFocusError(message) {
+    var input = document.getElementById('focus-input'), note = document.getElementById('focus-error');
+    if (!message) {
+      input.removeAttribute('aria-invalid'); input.setAttribute('aria-describedby', 'focus-hint');
+      if (note) note.remove();
+      return;
+    }
+    input.setAttribute('aria-invalid', 'true'); input.setAttribute('aria-describedby', 'focus-hint focus-error');
+    if (!note) {
+      note = document.createElement('p'); note.id = 'focus-error'; note.className = 'field-error'; note.setAttribute('role', 'alert');
+      document.getElementById('focus-hint').after(note);
+    }
+    note.textContent = message;
+  }
+  function validateFocus() {
+    var tooLong = Array.from(focusText()).length > V.focusMax;
+    renderFocusError(tooLong ? 'Запит задовгий: не більше ' + V.focusMax + ' символів.' : null);
+    return !tooLong;
+  }
   async function start() {
-    var ticket = epoch, rev = state.rev;
+    if (!validateFocus()) { focus('focus-input'); return; }
+    var ticket = epoch, rev = state.rev, text = focusText();
     prefs.budget = Number(document.querySelector('input[name="budget"]:checked').value);
     prefs.focus = document.getElementById('focus-input').value;
     // Pending feedback of the saved session must be shown before any new session is created.
@@ -368,7 +395,12 @@
       var recheck = await sessionGet('/sessions/' + encodeURIComponent(state.sessionId));
       if (recheck.pending_feedback) { go('exercise'); return; }
     }
-    var parsed = await Api.post('/scope/parse', { text: prefs.focus + ' ' + (prefs.situation || '') });
+    var parsed = await Api.post('/scope/parse', { text: text });
+    if (ticket !== epoch) return;
+    if (parsed.unresolved) {
+      renderFocusError('Запит не розпізнано. Виправте або очистіть поле. Відомі навички: ' + Object.values(parsed.skill_labels).join('; ') + '.');
+      focus('focus-input'); return;
+    }
     session = await Api.post('/sessions', { budget_seconds: prefs.budget * 60, topics: parsed.topics, skills: parsed.skills, format: 'auto' });
     // The revision seen before the request: a tab that was overtaken must not write the new session pointer.
     state = { sessionId: session.id, rev: rev }; timer = { active: 0, interrupted: 0 }; view = null; feedback = null; await persist();
@@ -485,6 +517,7 @@
   });
   main.addEventListener('input', function (e) {
     if (e.target.id === 'flag-reason') { report.text = e.target.value; return; }
+    if (e.target.id === 'focus-input') { if (document.getElementById('focus-error')) validateFocus(); return; }
     if (e.target.id !== 'answer' || !view) return;
     view.value = e.target.value;
     if (view.fieldError) { view.fieldError = fieldCode(view.value); renderFieldError(e.target); }
@@ -497,14 +530,16 @@
     var chip = t.closest('.chip');
     if (chip) {
       prefs.situation = chip.getAttribute('aria-pressed') === 'true' ? null : chip.dataset.situation;
-      main.querySelectorAll('.chip').forEach(function (c) { c.setAttribute('aria-pressed', String(c.dataset.situation === prefs.situation)); }); return;
+      main.querySelectorAll('.chip').forEach(function (c) { c.setAttribute('aria-pressed', String(c.dataset.situation === prefs.situation)); });
+      if (document.getElementById('focus-error')) validateFocus();
+      return;
     }
     if (t.closest('#submit-btn') && !t.closest('#typed-form')) submit();
     if (t.closest('#dont-know')) submit('dont_know');
     if (t.closest('#continue-btn')) action(acknowledge);
     if (t.closest('#explain-btn')) explain();
     if (t.closest('#flag-btn')) flagForm();
-    if (t.closest('#retry-btn')) action(retryAction || exercise);
+    if (t.closest('#retry-btn')) action(screen === 'content' ? exercise : retryAction || exercise);
     if (t.closest('#end-btn')) go('summary');
     if (t.closest('#new-session')) go('start');
     if (t.closest('#resume-btn')) go('exercise');

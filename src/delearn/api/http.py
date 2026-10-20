@@ -23,6 +23,7 @@ from delearn.api.models import (
     SessionInput,
 )
 from delearn.api.service import Application
+from delearn.api.summaries import skill_changes
 from delearn.domain.contracts import require
 from delearn.learning.predictor import FrozenHLR
 from delearn.storage.repository import Conflict, StalePresentation
@@ -194,7 +195,8 @@ def create_app(application: Application, secret: str, *, allowed_origins=()):
     @app.get("/sessions/{session_id}/summary")
     def summary(session_id: str):
         status = application.session_status(session_id)
-        with application.store().connection() as db:
+        store = application.store()
+        with store.connection() as db:
             import json
 
             results = [
@@ -204,21 +206,13 @@ def create_app(application: Application, secret: str, *, allowed_origins=()):
                     (session_id,),
                 )
             ]
+            changes = skill_changes(store, db, session_id, status["status"], application.clock())
         return {
             **status,
             "budget_min": status["budget_seconds"] / 60,
             "items_answered": len(results),
             "items_correct": sum(r["verdict"] == "correct" for r in results),
-            "strengthened": [
-                r["skill"]
-                for r in results
-                if r["skill"]["after"] > r["skill"]["before"]
-            ],
-            "weakened": [
-                r["skill"]
-                for r in results
-                if r["skill"]["after"] < r["skill"]["before"]
-            ],
+            **changes,
             "next_review": None,
         }
 
@@ -269,7 +263,7 @@ def create_app(application: Application, secret: str, *, allowed_origins=()):
     @app.post("/scope/parse")
     def scope(body: ScopeInput):
         # Thin deterministic catalog demo; no inferred unseen item or arbitrary tag.
-        text = body.text.casefold()
+        text = " ".join(body.text.casefold().split())
         aliases = {
             "jobcenter": "work",
             "arzt": "appointments",
@@ -278,11 +272,14 @@ def create_app(application: Application, secret: str, *, allowed_origins=()):
             "подорож": "travel",
         }
         topics = sorted({topic for word, topic in aliases.items() if word in text})
-        skills = sorted(skill for skill in SKILL_LABELS if skill in text)
+        skills = sorted(
+            skill for skill, label in SKILL_LABELS.items()
+            if skill in text or " " + " ".join(label.casefold().split()) + " " in " " + text + " "
+        )
         return {
             "topics": topics,
             "skills": skills,
-            "unresolved": not (topics or skills),
+            "unresolved": bool(text) and not (topics or skills),
             "allowed_topics": [
                 "general",
                 "appointments",
@@ -292,6 +289,7 @@ def create_app(application: Application, secret: str, *, allowed_origins=()):
                 "travel",
             ],
             "allowed_skills": list(SKILL_LABELS),
+            "skill_labels": SKILL_LABELS,
         }
 
     @app.get("/progress")

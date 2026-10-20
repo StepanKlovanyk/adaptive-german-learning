@@ -781,7 +781,9 @@ def test_browser_multiple_choice_and_explicit_unknown(browser_app):
     b.scoped("noun_gender", "multiple_choice")
     expect(page.locator(".option").first).to_be_visible()
     page.locator("#dont-know").click()
-    expect(page.locator("#feedback-title")).to_have_text("Неправильно")
+    expect(page.locator("#feedback-title")).to_contain_text('Ви обрали «Не знаю»')
+    expect(page.locator("#feedback-title .icon--mark")).to_have_text("?")
+    expect(page.locator("#feedback-title svg")).to_have_count(0)
     expect(page.locator(".feature--neutral")).to_be_visible()
     b.snap("feedback-dont-know")
     assert b.app.store().verify_replay()["equal"]
@@ -802,7 +804,9 @@ def test_browser_dont_know_neutral_skill_note(browser_app, format, distracted):
         if distracted:
             page.locator(".option").first.click()
     page.locator("#dont-know").click()
-    expect(page.locator("#feedback-title")).to_have_text("Неправильно")
+    expect(page.locator("#feedback-title")).to_contain_text('Ви обрали «Не знаю»')
+    expect(page.locator("#feedback-title .icon--mark")).to_have_text("?")
+    expect(page.locator("#feedback-title svg")).to_have_count(0)
     expect(page.locator(".feature--neutral")).to_contain_text("очікується: Partizip II")
     result = b.app.session_status(sid)["pending_feedback"]
     assert result["verdict"] == "incorrect" and result["unit_scoreable"]
@@ -848,7 +852,7 @@ def test_browser_gender_instruction_matches_both_controls(browser_app, format, c
     b, page = browser_app, browser_app.page
     b.login()
     sid = b.scoped("noun_gender", format)
-    instruction = "Укажіть артикль за родом іменника."
+    instruction = "Укажіть означений артикль за родом іменника. Умови: відмінок — називний; число — однина."
     expect(page.locator("#instruction")).to_have_text(instruction)
     if format == "type_form":
         expect(page.locator("#answer")).to_be_focused()

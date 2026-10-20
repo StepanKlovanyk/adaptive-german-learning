@@ -7,8 +7,8 @@ import time
 from pathlib import Path
 from uuid import uuid4
 
+from delearn.api.instructions import instruction
 from delearn.api.models import (
-    INSTRUCTIONS,
     SKILL_LABELS,
     AckInput,
     AnswerInput,
@@ -17,6 +17,7 @@ from delearn.api.models import (
     SessionInput,
 )
 from delearn.api.repository import AppStore, dump
+from delearn.api.summaries import checkpoint_at, save_skill_boundary
 from delearn.diagnosis import diagnose
 from delearn.domain.contracts import Exercise, LearnerAnswer, TaskBankItem, require
 from delearn.domain.supporting import Presentation
@@ -282,6 +283,7 @@ class Application:
                 "INSERT INTO records VALUES ('AppScope',?,?)",
                 (session.id, encoded(request)),
             )
+            save_skill_boundary(db, session.id, "start", checkpoint, now)
         return self.session_status(session.id)
 
     def session_status(self, session_id):
@@ -309,6 +311,7 @@ class Application:
                 "status": status,
                 "reason": "session_expired" if status == "expired" else row["reason"],
                 "budget_seconds": session.budget_seconds,
+                "active_seconds": session.accounted_active_seconds,
                 "remaining_seconds": session.remaining_seconds,
                 "horizon_at_ms": session.horizon_at_ms,
                 "items_done": len(session.completed),
@@ -316,7 +319,7 @@ class Application:
                 "pending_feedback": pending,
             }
 
-    def _public(self, exercise, snapshot_data, selection):
+    def _public(self, exercise, snapshot_data, selection, key):
         before, after = exercise.sentence_with_marker.split("{gap}")
         skill = selection.action.candidate.target_skill
         return {
@@ -330,7 +333,7 @@ class Application:
             "before": before,
             "after": after,
             "hint": exercise.target_lemma,
-            "instruction": INSTRUCTIONS[exercise.instruction_code],
+            "instruction": instruction(key),
             "options": [{"id": c.choice_id, "text": c.text} for c in exercise.choices],
             "skill": {
                 "id": skill,
@@ -357,6 +360,7 @@ class Application:
                     "UPDATE app_sessions SET status='expired',reason='session_expired' WHERE session_id=?",
                     (session_id,),
                 )
+                save_skill_boundary(db, session_id, "end", checkpoint_at(store, db, session.horizon_at_ms), session.horizon_at_ms)
                 return 204, None
             if row["open_presentation_id"]:
                 p = db.execute(
@@ -364,10 +368,12 @@ class Application:
                     (row["open_presentation_id"],),
                 ).fetchone()
                 if p["status"] == "open":
+                    public = Exercise.model_validate_json(p["exercise"])
                     return 200, self._public(
-                        Exercise.model_validate_json(p["exercise"]),
+                        public,
                         json.loads(p["snapshot"]),
                         Selection.model_validate_json(p["selection"]),
+                        store.reducer.keys[(public.exercise_id, public.revision)],
                     )
                 if p["status"] == "answered":
                     return 409, {
@@ -448,6 +454,7 @@ class Application:
                     "UPDATE app_sessions SET status='completed',reason=? WHERE session_id=?",
                     (reason, session_id),
                 )
+                save_skill_boundary(db, session_id, "end", cp, now)
                 return 204, None
             item, exercise, material = templates[selection.action.candidate.identity]
             presentation = Presentation(
@@ -516,7 +523,7 @@ class Application:
                 "UPDATE app_sessions SET open_presentation_id=?,reason=NULL WHERE session_id=?",
                 (presentation.id, session_id),
             )
-            return 200, self._public(public, prediction, selection)
+            return 200, self._public(public, prediction, selection, item.answer_key)
 
     def submit(self, request: AnswerInput, request_key: str):
         request_hash = digest(request.model_dump(mode="json"))
