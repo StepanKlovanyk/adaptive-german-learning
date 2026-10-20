@@ -10,9 +10,10 @@ import polars as pl
 from scipy import sparse
 
 from delearn.experiments.checks import causality_checks, numerical_checks
+from delearn.experiments.optimization import optimize
 from delearn.experiments.features import checked_run_id, load_feature_split, verify_original_outputs
 from delearn.knowledge.artifacts import ModelArtifact
-from delearn.knowledge.fitting import acceptance_controls, make_start_plan, multistart_fit, saturation
+from delearn.knowledge.fitting import acceptance_controls, make_start_plan, saturation
 from delearn.knowledge.history import family_indices
 from delearn.knowledge.hlr import EPS, H_MAX, H_MIN, Objective, log_losses, predict_z, retention
 from delearn.reference.runner import Measurement
@@ -33,12 +34,6 @@ def selection_boundary(regularization: float, grid: list[float]) -> dict:
         raise ValueError("Boundary reporting requires a selected member of the ordered registered grid")
     edge = "lower" if regularization == grid[0] else "upper" if regularization == grid[-1] else "interior"
     return {"is_boundary_selection": edge != "interior", "edge": edge, "selected_lambda": regularization, "smallest_registered_lambda": grid[0], "largest_registered_lambda": grid[-1], "registered_grid": grid, "grid_extended": False}
-
-
-def optimize(x, rows, regularization: float, loss: str, settings: dict, *, start_plan: dict | None = None) -> tuple[np.ndarray, dict]:
-    if "split" in rows.columns and "test" in rows["split"].unique().to_list():
-        raise PermissionError("Optimizer cannot access the test split")
-    return multistart_fit(x, rows["delta_days"].to_numpy(), rows["y"].to_numpy(), rows["weight"].to_numpy(), regularization, loss, settings, start_plan)
 
 
 def row_feature_hashes(x: sparse.csr_matrix) -> list[str]:

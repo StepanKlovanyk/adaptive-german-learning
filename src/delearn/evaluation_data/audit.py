@@ -3,6 +3,7 @@ from collections import Counter
 
 from .common import digest, jsonl, save
 from .policy import RULE_VERSION
+from .reconstruction import reconstruct
 
 
 def export_audit(output, complete, docs, texts, doc_units, all_units, exclusions, retained, index):
@@ -106,6 +107,4 @@ def export_audit(output, complete, docs, texts, doc_units, all_units, exclusions
 
 
 def reconstruct_text(raw, nodes):
-    # Static local import avoids an import cycle; no evaluated method is loaded.
-    from .merlin import reconstruct
     return reconstruct(raw, 0, len(raw), nodes)

@@ -8,7 +8,7 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from delearn.data.fetch import download
+from delearn.data.download import download
 from delearn.repro import ROOT, ResourceManifest, Run, load_json, save_json, sha256
 
 RESOURCE_NAMES = ("kaikki", "tatoeba", "spacy", "languagetool")

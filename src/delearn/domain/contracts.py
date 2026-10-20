@@ -140,6 +140,7 @@ class Constraint(Strict):
     evidence_sources: list[SourceRef]
     hard_context_morph: Morph | None = None
     hard_context_source_ids: list[ID] = Field(default_factory=list)
+    contrasts: dict[Literal['case', 'gender'], list[str]] = Field(default_factory=dict, exclude_if=lambda value: not value)
 
     @model_validator(mode='after')
     def licensed_structure(self):
@@ -150,6 +151,14 @@ class Constraint(Strict):
         require(bool(self.expected_cells) and bool(self.lookup_lemma_ids), 'Expected cells and lookup lemmas required')
         require(bool(self.assessed_feature_names), 'Explicit assessed features required')
         require(all(f == 'licensed_form' or getattr(self.expected_morph, f) is not None for f in self.assessed_feature_names), 'Assessed expected values must be known')
+        contrast_values = {'case': {'Nom', 'Acc', 'Dat', 'Gen'}, 'gender': {'Masc', 'Fem', 'Neut'}}
+        for feature, competitors in self.contrasts.items():
+            require(feature in self.assessed_feature_names, 'Contrast feature must be assessed')
+            require(bool(competitors), 'Contrast requires competing values')
+            require(len(competitors) == len(set(competitors)), 'Duplicate contrast value')
+            require(set(competitors) <= contrast_values[feature], 'Invalid contrast value')
+            require(getattr(self.expected_morph, feature) not in competitors, 'Contrast cannot include expected value')
+        object.__setattr__(self, 'contrasts', {feature: sorted(values) for feature, values in self.contrasts.items()})
         if self.hard_context_morph is not None:
             require(bool(self.hard_context_source_ids), 'Hard context needs sourced facts')
             require(all(getattr(self.hard_context_morph, f) is None for f in self.assessed_feature_names if f != 'licensed_form'), 'Assessed facts cannot be hard filters')

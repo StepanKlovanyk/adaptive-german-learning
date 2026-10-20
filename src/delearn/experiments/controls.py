@@ -5,7 +5,7 @@ import numpy as np
 import polars as pl
 from scipy import sparse
 
-from delearn.experiments.fit import optimize
+from delearn.experiments.optimization import optimize
 from delearn.experiments.metrics import paired_user_resamples, trial_auc
 from delearn.knowledge.history import family_indices
 from delearn.knowledge.hlr import log_losses, predict_z

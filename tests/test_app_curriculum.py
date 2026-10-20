@@ -172,6 +172,7 @@ def test_seven_source_bound_targets_and_only_article_enumeration(source_dictiona
             target.constraint.skill in {"noun_gender", "prep_case"}
         )
         assert all(c.sources for c in target.cells)
+        assert target.constraint.contrasts == ({"case": ["Acc", "Nom"]} if target.constraint.skill == "prep_case" else {})
         if target.constraint.skill == "praeteritum_strong":
             assert target.constraint.expected_morph.person == 1
             assert report["retrieval_hints"][target.target_id]["required_tokens"] == [

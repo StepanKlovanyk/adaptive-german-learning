@@ -216,6 +216,28 @@ def test_duration_kind_strata_latest_two_hundred_and_linear_quantile():
         history.add(last.model_copy(update={'active_seconds': 2.}))
 
 
+def test_scheduler_prefers_gain_per_second_over_absolute_gain():
+    reducer, items = fixture(2)
+    state = initial(reducer.predictor)
+    for index, item in enumerate(items):
+        state, _ = binary_events(reducer, state, item, True, 1000, f'ranking-{index}')
+    costs = {items[0].identity: 20., items[1].identity: 90.}
+    scheduler = Scheduler(reducer, items)
+    session = scheduler.start(state, session_id='ranking', now_ms=DAY_MS,
+                              budget_seconds=600., known_costs=costs)
+    _, feasible, _ = scheduler.feasible(session, state, DAY_MS, costs)
+    assert len(feasible) == 2
+    assert all(action.was_due and action.action_kind == 'review' for action in feasible)
+    assert {action.cost_seconds for action in feasible} == {20., 90.}
+    # Independent objective oracle: do not use the scheduler's priority or sort key.
+    best_rate = max(feasible, key=lambda action: action.gain / action.cost_seconds)
+    best_gain = max(feasible, key=lambda action: action.gain)
+    assert best_rate.candidate.identity != best_gain.candidate.identity
+    selected = scheduler.choose(session, state, DAY_MS, costs)
+    assert not selected.aging_override
+    assert selected.action.candidate.identity == best_rate.candidate.identity
+
+
 def test_exact_two_item_adaptive_oracle_and_static_nonzero_gap():
     reducer, items = fixture(2)
     state = warm(reducer, items)

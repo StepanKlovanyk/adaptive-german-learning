@@ -352,6 +352,9 @@ class Application:
             ).fetchone()
             if row is None:
                 raise KeyError("session")
+            # Completion is terminal even if new content becomes eligible later.
+            if row["status"] == "completed":
+                return 204, None
             session = Session.model_validate_json(row["body"])
             cp = store.learning_checkpoint(db)
             now = max(self.clock(), cp.effective_at_ms)

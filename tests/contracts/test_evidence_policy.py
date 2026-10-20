@@ -9,8 +9,8 @@ pytestmark = pytest.mark.unit
 
 
 @pytest.mark.parametrize('skill,kind,feature,morph,construction', [
-    ('noun_gender', 'noun_gender', 'gender', {'gender': 'Masc'}, 'nominal'),
-    ('prep_case', 'governed_case', 'case', {'case': 'Dat'}, 'prepositional'),
+    ('noun_gender', 'noun_gender', 'gender', {'gender': 'Masc', 'case': 'Nom', 'number': 'Sing'}, 'nominal'),
+    ('prep_case', 'governed_case', 'case', {'case': 'Dat', 'gender': 'Masc', 'number': 'Sing'}, 'prepositional'),
     ('perfekt_aux', 'perfect_auxiliary', 'auxiliary', {'auxiliary': 'sein'}, 'perfect'),
     ('partizip_ii', 'paradigm_cell', 'verb_form', {'verb_form': 'Part'}, 'perfect'),
     ('praeteritum_strong', 'paradigm_cell', 'tense', {'tense': 'Past'}, 'preterite'),
@@ -20,7 +20,7 @@ pytestmark = pytest.mark.unit
 def test_unique_wrong_feature_only_credits_the_explicit_target(skill, kind, feature, morph, construction):
     item, exercise, _, _, answer, diagnosis = example()
     c = Constraint.model_validate({**item.answer_key.tested_constraints[0].model_dump(), 'skill': skill, 'kind': kind,
-                                   'assessed_feature_names': [feature], 'expected_morph': Morph(pos='VERB', **morph).model_dump(),
+                                   'assessed_feature_names': [feature], 'expected_morph': Morph(pos='DET' if feature in {'case', 'gender'} else 'VERB', **morph).model_dump(),
                                    'construction': construction, 'government_rule_id': 'authored-government', 'auxiliary_license_id': 'authored-auxiliary'})
     key = AnswerKey.model_validate({**item.answer_key.model_dump(), 'tested_constraints': [c.model_dump()], 'incidental_skills': ['praesens_form'] if skill != 'praesens_form' else ['noun_gender']})
     violation = Violation(constraint_id=c.constraint_id, skill=skill, expected_cell_ids=c.expected_cells, candidate_cell_ids=[], expected=c.expected_morph,

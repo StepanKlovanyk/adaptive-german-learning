@@ -91,10 +91,15 @@
     if (!navigator.locks) throw new Error('Для безпечного повторного надсилання потрібне локальне сховище браузера.');
     await navigator.locks.request(recordLock, function () {
       if ((readRecord().rev || 0) !== (state.rev || 0)) throw staleRecord();
-      if (bump) state.rev = (state.rev || 0) + 1;
+      var next = Object.assign({}, state, { rev: (state.rev || 0) + (bump ? 1 : 0), timer: timer });
+      try { localStorage.setItem(storageKey, JSON.stringify(next)); }
+      catch (_) {
+        var error = new Error('Не вдалося зберегти відповідь у браузері. Її не надіслано. Звільніть місце у сховищі та спробуйте ще раз.');
+        error.storage = true;
+        throw error;
+      }
+      state.rev = next.rev;
       state.timer = timer;
-      try { localStorage.setItem(storageKey, JSON.stringify(state)); }
-      catch (_) { throw new Error('Для безпечного повторного надсилання потрібне локальне сховище браузера.'); }
     });
   }
   function persist() { return store(true); }
@@ -153,6 +158,13 @@
     go('start');
   }
   function fail(error, retry) {
+    if (error.storage && state.pending && view) {
+      view.busy = false;
+      drawExercise();
+      main.insertAdjacentHTML('afterbegin', '<p class="pending-note" role="alert">' + V.esc(error.message) + '</p><button class="btn btn--secondary" id="retry-btn" type="button">Спробувати ще раз</button>');
+      retryAction = retry;
+      return;
+    }
     retryAction = retry;
     if (error.status === 401) { show(V.login(), 'login', 'secret'); return; }
     if (error.code === 'feedback_pending' || error.code === 'stale_presentation') {
@@ -306,6 +318,8 @@
   }
   async function sendAnswer() {
     var ticket = epoch;
+    // Every entry point, including Retry and route recovery, must durably save before dispatch.
+    await persist();
     if (view) { view.busy = true; drawExercise(); }
     var pending = state.pending, result;
     try { result = await Api.post('/answers', pending.body, pending.key); }
@@ -343,7 +357,6 @@
         choice_id: kind !== 'dont_know' && view.kind === 'mc' ? view.selected : null,
         submitted_at_ms: Date.now(), elapsed_ms: Math.floor(timer.active), interruption_ms: Math.floor(timer.interrupted)
       } };
-      await persist();
       await sendAnswer();
     });
   }

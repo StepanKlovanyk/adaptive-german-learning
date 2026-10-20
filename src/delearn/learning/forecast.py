@@ -9,6 +9,7 @@ from delearn.domain.boundaries import validate_pair
 from delearn.domain.contracts import (EvidenceAtom, Exercise, Format, ID, LearningEvent, Skill,
                                       Strict, TaskBankItem, require)
 from delearn.domain.replay import event_hash
+from delearn.domain.evidence import assessed_features
 from delearn.learning.predictor import FrozenHLR
 from delearn.learning.state import Checkpoint, EffectiveEvent, Reducer, projections
 from delearn.repro import digest
@@ -73,12 +74,7 @@ def binary_events(reducer: Reducer, checkpoint: Checkpoint, item: Candidate, suc
                           outcome='success' if success else 'failure', weight=weight,
                           constraint_ids=[c.constraint_id for c in key.tested_constraints], reason_code=reason)]
     if success:
-        assessments = {}
-        for constraint in key.tested_constraints:
-            for feature in constraint.assessed_feature_names:
-                if feature == 'licensed_form':
-                    continue  # Form licensing is not an observed categorical morphology tag.
-                assessments.setdefault((constraint.skill, feature), []).append(constraint.constraint_id)
+        assessments = assessed_features(key.tested_constraints)
         for (skill, feature), ids in sorted(assessments.items()):
             atoms.append(EvidenceAtom(atom_id=digest([answer_id, skill, feature]), unit_id=item.unit_id,
                                       skill=skill, outcome='success', weight=weight,

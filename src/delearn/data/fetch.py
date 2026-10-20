@@ -3,9 +3,9 @@ from __future__ import annotations
 
 import hashlib
 import shutil
-import subprocess
 from pathlib import Path
 
+from delearn.data.download import download
 from delearn.repro import ROOT, ResourceManifest, Run, digest, load_json, save_json, sha256
 
 DOI = "doi:10.7910/DVN/N8XJME"
@@ -14,14 +14,6 @@ REFERENCE = "0041df0dcd436bf1b4aa7a17a020d9c670db70d8"
 RAW_BASE = f"https://raw.githubusercontent.com/duolingo/halflife-regression/{REFERENCE}/"
 REFERENCE_FILES = ("LICENSE.md", "README.md", "experiment.py", "evaluation.r", "lexeme_reference.txt")
 DATA_NAME = "settles.acl16.learning_traces.13m.csv.gz"
-
-
-def download(url: str, target: Path) -> None:
-    """curl uses the host TLS trust store; fail on HTTP errors, never disable TLS."""
-    target.parent.mkdir(parents=True, exist_ok=True)
-    if target.exists():
-        raise FileExistsError("Refusing to overwrite acquisition bytes")
-    subprocess.run(["curl", "--fail", "--location", "--silent", "--show-error", "--max-time", "600", "--user-agent", "delearn-research/0.1", url, "--output", str(target)], check=True)
 
 
 def validate_file(path: Path, metadata: dict, expected_sha256: str) -> None:
