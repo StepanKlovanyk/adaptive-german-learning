@@ -5,13 +5,13 @@ from delearn.repro import digest
 
 
 def assessed_features(constraints: list[Constraint]) -> dict[tuple[str, str], list[str]]:
-    """Only observable categorical features can support skill evidence."""
+    """Only observable declared contrasts can support skill evidence."""
     assessed = {}
     for c in constraints:
         for feature in c.assessed_feature_names:
             if feature == 'licensed_form':
                 continue
-            if ARTICLE_LEMMA_ID in c.lookup_lemma_ids and not feature_observable(c.expected_morph, feature):
+            if ARTICLE_LEMMA_ID in c.lookup_lemma_ids and not feature_observable(c.expected_morph, feature, c.contrasts.get(feature)):
                 continue
             assessed.setdefault((c.skill, feature), []).append(c.constraint_id)
     return assessed

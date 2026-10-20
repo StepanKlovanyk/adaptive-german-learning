@@ -97,3 +97,37 @@ def test_binary_forecast_uses_the_same_observable_feature_credit(gender, observa
     assert [(a.skill, a.assessed_feature_names, a.outcome, a.weight) for a in events[0].event.atoms] == [
         (a.skill, a.assessed_feature_names, a.outcome, a.weight) for a in actual]
     assert next(s for s in after.model.skills if s.skill == 'prep_case').success_mass == float(observable)
+
+
+@pytest.mark.parametrize('case,competitors,observable', [
+    ('Dat', ['Acc', 'Nom'], True), ('Dat', ['Gen'], False),
+    ('Dat', ['Nom', 'Gen'], False), ('Nom', ['Acc'], False), ('Dat', None, False),
+])
+@pytest.mark.parametrize('correct', [True, False])
+def test_declared_feminine_contrasts_control_credit_state_and_forecast(case, competitors, observable, correct):
+    original, _, *_ = next(row for row in TASKS['prep_case']
+        if row[0].tested_constraints[0].expected_morph == Morph(pos='DET', case='Dat', gender='Fem', number='Sing'))
+    cells = article_cells()
+    expected = next(cell for cell in cells if cell.morph == Morph(pos='DET', case=case, gender='Fem', number='Sing'))
+    c = Constraint.model_validate({**original.tested_constraints[0].model_dump(),
+        'expected_morph': expected.morph, 'expected_cells': [expected.cell_id],
+        'contrasts': {} if competitors is None else {'case': competitors}})
+    key, lexicon = task(cells, c.expected_cells, c)
+    wrong = 'die' if case == 'Dat' else 'der'
+    answer = answer_for(key, expected.surface if correct else wrong)
+    diagnosis = diagnose(key, answer, lexicon)
+    assert diagnosis.outcome == ('correct' if correct else 'incorrect')
+    atoms = credit(answer, diagnosis, key, public(key))
+    assert bool([a for a in atoms if a.skill and a.outcome != 'neutral']) is observable
+    reducer, before, candidate = learning_context(key)
+    event = sealed_event(before, answer_id=answer.answer_id, item=candidate, at_ms=100,
+                         kind='answer_scored', atoms=atoms, exposures=[candidate.unit_id] if correct else [])
+    after = reducer.advance(before, event)
+    state = next(s for s in after.model.skills if s.skill == 'prep_case')
+    assert state.success_mass == float(observable and correct)
+    assert state.failure_mass == float(observable and not correct)
+    if correct:
+        forecast, events = binary_events(reducer, before, candidate, True, 100, answer.answer_id)
+        assert [(a.skill, a.assessed_feature_names, a.outcome) for a in events[0].event.atoms] == [
+            (a.skill, a.assessed_feature_names, a.outcome) for a in atoms]
+        assert next(s for s in forecast.model.skills if s.skill == 'prep_case').success_mass == float(observable)

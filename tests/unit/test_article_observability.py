@@ -54,6 +54,22 @@ def test_categorical_credit_requires_every_competitor_to_be_observable():
     assert not feature_observable(masculine_dative, 'gender')
 
 
+@pytest.mark.parametrize('case,competitors,observable', [
+    ('Dat', ['Acc', 'Nom'], True), ('Dat', ['Gen'], False),
+    ('Dat', ['Nom', 'Gen'], False), ('Nom', ['Acc'], False),
+])
+def test_only_declared_case_competitors_limit_the_contrast(case, competitors, observable):
+    expected = Morph(pos='DET', case=case, gender='Fem', number='Sing')
+    assert feature_observable(expected, 'case', competitors) is observable
+
+
+@pytest.mark.parametrize('competitors', [[], ['Dat'], ['Fem']])
+def test_invalid_declared_article_competitors_fail_fast(competitors):
+    expected = Morph(pos='DET', case='Dat', gender='Fem', number='Sing')
+    with pytest.raises(ValueError, match='Invalid article competitors'):
+        feature_observable(expected, 'case', competitors)
+
+
 @pytest.mark.parametrize('changes', [{}, {'case': 'Acc', 'gender': 'Neut'}, {'number': 'Plur'}])
 def test_invalid_contrasts_fail_fast(changes):
     expected = Morph(pos='DET', case='Nom', gender='Masc', number='Sing')

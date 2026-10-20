@@ -49,12 +49,15 @@ def contrast_observable(expected: Morph, contrast: Morph, paradigm: list[FormCel
     return surfaces[0].isdisjoint(surfaces[1])
 
 
-def feature_observable(expected: Morph, feature: str) -> bool:
-    """A categorical assessment targets every other value, with context fixed."""
+def feature_observable(expected: Morph, feature: str, competitors: list[str] | None = None) -> bool:
+    """Compare declared competitors, or every other value when undeclared."""
     if feature not in {'case', 'gender'}:
         return True
     values = ('Nom', 'Acc', 'Dat', 'Gen') if feature == 'case' else ('Masc', 'Fem', 'Neut')
     require(getattr(expected, feature) in values, 'Unknown assessed article value')
+    competitors = [value for value in values if value != getattr(expected, feature)] if competitors is None else competitors
+    require(bool(competitors) and set(competitors) <= set(values)
+            and getattr(expected, feature) not in competitors, 'Invalid article competitors')
     paradigm = article_cells()
     return all(contrast_observable(expected, expected.model_copy(update={feature: value}), paradigm)
-               for value in values if value != getattr(expected, feature))
+               for value in competitors)

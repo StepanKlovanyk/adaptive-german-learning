@@ -473,6 +473,7 @@ def compile_curriculum(
                 target_lemma_id=unit.lemma_id,
                 lookup_lemma_ids=sorted({c.lemma_id for c in lookup}),
                 assessed_feature_names=assessed,
+                contrasts={"case": ["Acc", "Nom"]} if skill == "prep_case" else {},
                 expected_cells=[c.cell_id for c in chosen],
                 expected_morph=expected,
                 fixed_context_spans=[],
