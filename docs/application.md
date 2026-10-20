@@ -150,7 +150,8 @@ Submit this shape:
 ```
 
 For `choice`, send only the visible `choice_id`; for `dont_know`, both value fields
-are null. Text is at most 256 code points. Exact NFC/outer-trim normalization is
+are null. Exercise revisions are integers from 1 through `2**63 - 1`; larger
+values return 422 before resource lookup. Text is at most 256 code points. Exact NFC/outer-trim normalization is
 key-bound; there is no global lowercasing or spelling correction.
 
 `elapsed_ms` is cumulative **active** browser action time, measured with a browser

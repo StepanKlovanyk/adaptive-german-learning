@@ -557,6 +557,10 @@ class Application:
             if row is None:
                 raise KeyError("presentation")
             exercise = Exercise.model_validate_json(row[0])
+            require(
+                (request.exercise_id, request.exercise_revision) == (exercise.exercise_id, exercise.revision),
+                "Wrong item revision",
+            )
             selection = Selection.model_validate_json(row[1])
             choice_map = json.loads(row[2])
             private_choice = None

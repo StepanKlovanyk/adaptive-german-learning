@@ -96,7 +96,7 @@ class SessionInput(Strict):
 class AnswerInput(Strict):
     presentation_id: ID
     exercise_id: ID
-    exercise_revision: Annotated[int, Field(ge=1)]
+    exercise_revision: Annotated[int, Field(ge=1, le=2**63 - 1)]
     kind: Literal["text", "choice", "dont_know"]
     raw_text: Annotated[str, Field(max_length=256)] | None = None
     choice_id: ID | None = None
