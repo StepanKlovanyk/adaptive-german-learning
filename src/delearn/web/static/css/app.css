@@ -377,7 +377,7 @@ kbd {
 }
 .char:not(:disabled):hover { background: var(--color-hover); border-color: var(--color-ink); }
 .char:not(:disabled):active { background: var(--color-pressed); transform: translateY(1px); }
-.field-error { color: var(--color-incorrect); font-size: var(--text-sm); font-weight: 600; }
+.field-error { color: var(--color-incorrect); font-size: var(--text-sm); font-weight: 600; overflow-wrap: anywhere; }
 .pending-note { margin-top: var(--space-4); color: var(--color-warn); font-weight: 600; }
 
 /* Verdict: a glyph and one word, no fill */

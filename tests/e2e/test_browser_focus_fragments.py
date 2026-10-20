@@ -35,3 +35,16 @@ def test_browser_partial_focus_requires_correction(browser_app):
     page.locator("#start-btn").click()
     expect(page.locator("#content-title")).to_be_visible()
     assert len(_posts(b, "/sessions")) == 1
+
+
+@pytest.mark.parametrize("browser_app", [(320, 740)], indirect=True, ids=["320px"])
+def test_browser_long_unknown_fragment_wraps_without_creating_session(browser_app):
+    b, page = browser_app, browser_app.page
+    b.login()
+    prefix = "Jobcenter, "
+    unknown = "x" * (1000 - len(prefix))
+    page.locator("#focus-input").fill(prefix + unknown)
+    page.locator("#start-btn").click()
+    expect(page.locator("#focus-error")).to_contain_text(unknown)
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    assert _posts(b, "/sessions") == []
