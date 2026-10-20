@@ -547,3 +547,13 @@ def test_command_prints_cost_preflight_before_service_run(tmp_path, monkeypatch)
         == "0.00006"
     )
     assert report["build_status"] == "partial_coverage"
+
+
+def test_bank_topics_default_and_validation():
+    raw = json.loads((Path(__file__).parents[1] / "configs/app-bank.example.json").read_text())
+    assert BankBuildConfig.model_validate(raw).topics == ["general"]
+    assert BankBuildConfig.model_validate({**raw, "topics": ["work"]}).topics == ["work"]
+    assert BankBuildConfig.model_validate({**raw, "topics": ["work", "work"]}).topics == ["work"]
+    for topics in ([], ["Jobcenter"]):
+        with pytest.raises(ValueError):
+            BankBuildConfig.model_validate({**raw, "topics": topics})

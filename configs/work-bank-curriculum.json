@@ -1,0 +1,306 @@
+[
+  {
+    "lemma": "Antrag",
+    "skill": "noun_gender"
+  },
+  {
+    "lemma": "Arbeitgeber",
+    "skill": "noun_gender"
+  },
+  {
+    "lemma": "Arbeitsvertrag",
+    "skill": "noun_gender"
+  },
+  {
+    "lemma": "Bewerbung",
+    "skill": "noun_gender"
+  },
+  {
+    "lemma": "Brief",
+    "skill": "noun_gender"
+  },
+  {
+    "lemma": "Büro",
+    "skill": "noun_gender"
+  },
+  {
+    "lemma": "Formular",
+    "skill": "noun_gender"
+  },
+  {
+    "lemma": "Frau",
+    "skill": "noun_gender"
+  },
+  {
+    "lemma": "Kollege",
+    "skill": "noun_gender"
+  },
+  {
+    "lemma": "Kollegin",
+    "skill": "noun_gender"
+  },
+  {
+    "lemma": "Lebenslauf",
+    "skill": "noun_gender"
+  },
+  {
+    "lemma": "Mann",
+    "skill": "noun_gender"
+  },
+  {
+    "lemma": "Sachbearbeiter",
+    "skill": "noun_gender"
+  },
+  {
+    "lemma": "Stadt",
+    "skill": "noun_gender"
+  },
+  {
+    "lemma": "Stelle",
+    "skill": "noun_gender"
+  },
+  {
+    "lemma": "Termin",
+    "skill": "noun_gender"
+  },
+  {
+    "lemma": "Tisch",
+    "skill": "noun_gender"
+  },
+  {
+    "lemma": "Vertrag",
+    "skill": "noun_gender"
+  },
+  {
+    "lemma": "Zug",
+    "skill": "noun_gender"
+  },
+  {
+    "lemma": "arbeiten",
+    "skill": "partizip_ii"
+  },
+  {
+    "lemma": "finden",
+    "skill": "partizip_ii"
+  },
+  {
+    "lemma": "lernen",
+    "skill": "partizip_ii"
+  },
+  {
+    "lemma": "lesen",
+    "skill": "partizip_ii"
+  },
+  {
+    "lemma": "machen",
+    "skill": "partizip_ii"
+  },
+  {
+    "lemma": "ausfüllen",
+    "skill": "passive_aux"
+  },
+  {
+    "lemma": "bauen",
+    "skill": "passive_aux"
+  },
+  {
+    "lemma": "bearbeiten",
+    "skill": "passive_aux"
+  },
+  {
+    "lemma": "besprechen",
+    "skill": "passive_aux"
+  },
+  {
+    "lemma": "bestätigen",
+    "skill": "passive_aux"
+  },
+  {
+    "lemma": "einreichen",
+    "skill": "passive_aux"
+  },
+  {
+    "lemma": "finden",
+    "skill": "passive_aux"
+  },
+  {
+    "lemma": "lernen",
+    "skill": "passive_aux"
+  },
+  {
+    "lemma": "lesen",
+    "skill": "passive_aux"
+  },
+  {
+    "lemma": "machen",
+    "skill": "passive_aux"
+  },
+  {
+    "lemma": "prüfen",
+    "skill": "passive_aux"
+  },
+  {
+    "lemma": "reparieren",
+    "skill": "passive_aux"
+  },
+  {
+    "lemma": "schließen",
+    "skill": "passive_aux"
+  },
+  {
+    "lemma": "sehen",
+    "skill": "passive_aux"
+  },
+  {
+    "lemma": "suchen",
+    "skill": "passive_aux"
+  },
+  {
+    "lemma": "unterschreiben",
+    "skill": "passive_aux"
+  },
+  {
+    "lemma": "vereinbaren",
+    "skill": "passive_aux"
+  },
+  {
+    "lemma": "zeigen",
+    "skill": "passive_aux"
+  },
+  {
+    "lemma": "öffnen",
+    "skill": "passive_aux"
+  },
+  {
+    "lemma": "arbeiten",
+    "skill": "perfekt_aux"
+  },
+  {
+    "lemma": "kommen",
+    "skill": "perfekt_aux"
+  },
+  {
+    "lemma": "lernen",
+    "skill": "perfekt_aux"
+  },
+  {
+    "lemma": "lesen",
+    "skill": "perfekt_aux"
+  },
+  {
+    "lemma": "machen",
+    "skill": "perfekt_aux"
+  },
+  {
+    "lemma": "gehen",
+    "skill": "praesens_form"
+  },
+  {
+    "lemma": "kommen",
+    "skill": "praesens_form"
+  },
+  {
+    "lemma": "lesen",
+    "skill": "praesens_form"
+  },
+  {
+    "lemma": "nehmen",
+    "skill": "praesens_form"
+  },
+  {
+    "lemma": "sprechen",
+    "skill": "praesens_form"
+  },
+  {
+    "lemma": "geben",
+    "skill": "praeteritum_strong"
+  },
+  {
+    "lemma": "gehen",
+    "skill": "praeteritum_strong"
+  },
+  {
+    "lemma": "kommen",
+    "skill": "praeteritum_strong"
+  },
+  {
+    "lemma": "lesen",
+    "skill": "praeteritum_strong"
+  },
+  {
+    "lemma": "nehmen",
+    "skill": "praeteritum_strong"
+  },
+  {
+    "lemma": "Antrag",
+    "skill": "prep_case"
+  },
+  {
+    "lemma": "Arbeitgeber",
+    "skill": "prep_case"
+  },
+  {
+    "lemma": "Arbeitsvertrag",
+    "skill": "prep_case"
+  },
+  {
+    "lemma": "Bewerbung",
+    "skill": "prep_case"
+  },
+  {
+    "lemma": "Brief",
+    "skill": "prep_case"
+  },
+  {
+    "lemma": "Büro",
+    "skill": "prep_case"
+  },
+  {
+    "lemma": "Formular",
+    "skill": "prep_case"
+  },
+  {
+    "lemma": "Frau",
+    "skill": "prep_case"
+  },
+  {
+    "lemma": "Kollege",
+    "skill": "prep_case"
+  },
+  {
+    "lemma": "Kollegin",
+    "skill": "prep_case"
+  },
+  {
+    "lemma": "Lebenslauf",
+    "skill": "prep_case"
+  },
+  {
+    "lemma": "Sachbearbeiter",
+    "skill": "prep_case"
+  },
+  {
+    "lemma": "Stadt",
+    "skill": "prep_case"
+  },
+  {
+    "lemma": "Stelle",
+    "skill": "prep_case"
+  },
+  {
+    "lemma": "Termin",
+    "skill": "prep_case"
+  },
+  {
+    "lemma": "Tisch",
+    "skill": "prep_case"
+  },
+  {
+    "lemma": "Vertrag",
+    "skill": "prep_case"
+  },
+  {
+    "lemma": "Wohnung",
+    "skill": "prep_case"
+  }
+]

@@ -2,6 +2,78 @@
 
 `dlab app build-bank` compiles the reviewed curriculum against the pinned local dictionary, retrieves contexts from the frozen Tatoeba index, and submits candidates to the ordinary validation cascade. Ready items and their app materials are written to the configured SQLite database. A validated `BankBundle` JSON is exported for `dlab app setup-model`. Predictor files are not inputs to bank construction.
 
+## Install the packaged work bank
+
+The reviewed product artifact is `src/delearn/data/work-bank.json`, with generation
+and editorial [provenance](../src/delearn/data/work-bank.provenance.json) beside it.
+The shipped 33 entries cover:
+
+| Skill | Ready templates |
+| --- | ---: |
+| `noun_gender` | 1 |
+| `prep_case` | 3 |
+| `passive_aux` | 15 |
+| `partizip_ii` | 4 |
+| `perfekt_aux` | 3 |
+| `praesens_form` | 4 |
+| `praeteritum_strong` | 3 |
+
+These counts describe prepared content, not measured learning or diagnostic
+accuracy. Noun-gender and governed-case coverage remains narrow; passive entries
+use the third-person singular present `werden` slot. Export the bank without
+inference:
+
+```powershell
+uv run python -m delearn.app_setup.bank_bundle --output data/processed/app-bank.json
+# Optional: combine with a separately authenticated, current general bundle.
+# uv run python -m delearn.app_setup.bank_bundle --general <general-bank.json> --output data/processed/app-bank.json
+```
+
+Outputs must not exist. Material/certificate validation checks compatibility; it
+does not rerun the contextual cascade or measure linguistic quality. Content is
+copied unchanged. Duplicate item revisions and conflicting unit definitions fail.
+Export the desired combined catalog first, then run `setup-model` and `import-bank`
+on that same bundle, in the [README order](../README.md#run-the-local-learning-app).
+Use a fresh database, particularly for the external general bundle's
+certificate-only rebind revisions. Do not import each bank separately into a
+populated database or retain an old predictor with an incomplete catalog.
+
+The bundled work bank is an explicit reviewed product-data exception. Other build
+outputs, private configurations, databases and caches stay untracked. Fitted
+predictor files and the calibration artifact are external prerequisites documented
+in [model setup](model-setup.md). The prepared work/passive session needs no worker
+after import. Finite ready content does not guarantee arbitrary scopes or unlimited
+practice.
+
+## Regenerate work-topic content
+
+Use the ordinary build route below with a private copy of
+`configs/app-bank.example.json`. Set `topics` to `["work"]`, choose fresh database
+and bundle outputs, and set `curriculum` to `configs/work-bank-curriculum.json`.
+This curriculum supplies lexical requests only; dictionary data determine all
+answer forms and construction facts. The default topic remains `["general"]`.
+Unknown or empty topic lists are rejected; topics follow the domain's canonical
+set semantics.
+
+Generation uses the DeepSeek family route `deepseek-flash`; independent judging
+uses the OpenAI family route `gpt-6.1-sol`. Pin spaCy engine 3.8.16 and
+`de_core_news_md` 3.8.0, and the LanguageTool 6.6 policy at
+`configs/languagetool-6.6.json`. Configure real endpoint routes, tariffs, resource
+hashes, reservations and a bounded budget as described below. Run local
+LanguageTool before `build-bank`. Use the existing `GenerationService` and
+`CertifiedBank` command path with the full contract/analyzer/LanguageTool/
+independent-judge cascade. Do not weaken checks or edit failed candidates into
+passing content.
+
+Review every automatic admission for target lemma and meaning, natural usage,
+and construction correctness. Keep an unchanged subset of admitted entries;
+exclude unsuitable entries and record exclusions, source hashes, models, policy
+versions and the final subset hash in a provenance manifest. The shipped artifact
+records AI-assisted editorial review. This is not an independent empirical
+evaluation, a precision estimate or proof of error-free content. Generation is
+stochastic: this route reproduces the procedure rather than exact sentences;
+retained recordings and hashes authenticate a particular artifact.
+
 ## Prepare private inputs
 
 Copy `configs/app-bank.example.json` to a private local config file. Replace the dictionary paths and zero-hash placeholders with the actual processed lexicon database and its JSON resource manifest, and their exact SHA-256 values. Set the Tatoeba detailed export, CC0 export, raw resource manifest, reservation file, and their pinned values. The manifest path must name the resource JSON itself; its file hash is `manifest_sha256`. The corpus resource manifest's artifact inventory is read from `provenance.artifacts`, and its `upstream_release` must equal `corpus.release`.
@@ -155,4 +227,6 @@ Missing model coverage for an admitted revision remains a startup error.
 
 The JSON report includes per-skill distinct-context coverage, threshold shortfalls, stored and available format counts, retrieval-filter counts, pending reasons, reservation expansion, ledger results, and actual cost records where known. A partial build still exports only validated ready entries and reports the gaps; inspect the report before installing the model or serving the bank.
 
-No source corpus, dictionary dump, private runtime config, cache, database, index, or generated bundle belongs in version control.
+No source corpus, dictionary dump, private runtime config, cache, database or index
+belongs in version control. Generated bundles stay untracked except for the
+explicitly reviewed packaged work bank and its provenance.

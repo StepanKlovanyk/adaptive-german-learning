@@ -1,0 +1,50 @@
+"""Export the packaged work bank, optionally joined with a trusted general bank."""
+
+from __future__ import annotations
+
+import argparse
+from importlib.resources import files
+from pathlib import Path
+
+from delearn.api.models import BankBundle
+from delearn.app_setup.model import catalog
+from delearn.domain.contracts import require
+
+
+def combine_bundles(*bundles: BankBundle) -> BankBundle:
+    """Validate without rewriting content, keys, certificates or revisions."""
+    entries = [entry for bundle in bundles for entry in bundle.entries]
+    identities = [(entry.item.item_id, entry.item.revision) for entry in entries]
+    require(len(set(identities)) == len(identities), "Duplicate bank item revision")
+    result = BankBundle(entries=entries)
+    # The model catalog checks each material and rejects conflicting unit facts.
+    catalog(result, [])
+    return result
+
+
+def export_bundle(output: Path, *, general: Path | None = None) -> BankBundle:
+    require(not output.exists(), "Refusing to overwrite bank output")
+    work = BankBundle.model_validate_json(
+        files("delearn").joinpath("data/work-bank.json").read_text(encoding="utf-8")
+    )
+    bundles = [work]
+    if general is not None:
+        bundles.insert(0, BankBundle.model_validate_json(general.read_text(encoding="utf-8")))
+    result = combine_bundles(*bundles)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with output.open("x", encoding="utf-8") as handle:
+        handle.write(result.model_dump_json(indent=2) + "\n")
+    return result
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--general", type=Path, help="Optional trusted external general BankBundle")
+    args = parser.parse_args()
+    result = export_bundle(args.output, general=args.general)
+    print(f"Exported {len(result.entries)} validated entries")
+
+
+if __name__ == "__main__":
+    main()
