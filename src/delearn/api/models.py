@@ -147,7 +147,7 @@ DIAGNOSIS_NOTES = {
     "invalid_item": "завдання вилучено",
 }
 INSTRUCTIONS = {
-    "fill_gender": "Оберіть артикль за родом іменника.",
+    "fill_gender": "Укажіть артикль за родом іменника.",
     "fill_case": "Заповніть пропуск у заданому відмінку.",
     "fill_perfekt_aux": "Укажіть допоміжне дієслово в Perfekt.",
     "fill_participle": "Уведіть Partizip II.",

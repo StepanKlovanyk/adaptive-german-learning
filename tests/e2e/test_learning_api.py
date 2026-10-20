@@ -124,8 +124,16 @@ def test_wrong_unknown_and_dont_know_conservative_projections(tmp_path):
         assert result["verdict"] == expected
         if kind == "dont_know":
             assert {p["namespace"] for p in result["projections"]} == {"unit", "lemma"}
+            assert result["diagnosis"][0]["status"] == "unknown"
+            assert result["diagnosis"][0]["note"] == (
+                "відповідь не пригадано; помилку в навичці не оцінено"
+            )
+        elif expected == "incorrect":
+            assert result["diagnosis"][0]["status"] == "error"
+            assert result["diagnosis"][0]["note"] == "є помилка"
         if expected == "unknown":
             assert not result["projections"]
+            assert result["diagnosis"][0]["note"] == "замало даних, помилку не зараховано"
         assert ack(client, clock, result).status_code == 200
         assert app.store().verify_replay()["equal"]
 

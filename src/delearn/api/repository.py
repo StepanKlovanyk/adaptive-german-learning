@@ -173,7 +173,12 @@ class AppStore(Store):
                     else "error"
                     if diagnosis.skill_scoreable
                     else "unknown",
-                    "note": DIAGNOSIS_NOTES[diagnosis.outcome],
+                    "note": (
+                        "відповідь не пригадано; помилку в навичці не оцінено"
+                        if diagnosis.evidence_kind == "explicit_dont_know"
+                        and not diagnosis.skill_scoreable
+                        else DIAGNOSIS_NOTES[diagnosis.outcome]
+                    ),
                 }
             ],
             "certain_features": diagnosis.certain_features,
