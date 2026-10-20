@@ -852,7 +852,7 @@ def test_browser_gender_instruction_matches_both_controls(browser_app, format, c
     b, page = browser_app, browser_app.page
     b.login()
     sid = b.scoped("noun_gender", format)
-    instruction = "Укажіть артикль за родом іменника."
+    instruction = "Укажіть означений артикль за родом іменника. Умови: відмінок — називний; число — однина."
     expect(page.locator("#instruction")).to_have_text(instruction)
     if format == "type_form":
         expect(page.locator("#answer")).to_be_focused()

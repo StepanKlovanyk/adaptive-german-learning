@@ -146,12 +146,3 @@ DIAGNOSIS_NOTES = {
     "unknown": "замало даних, помилку не зараховано",
     "invalid_item": "завдання вилучено",
 }
-INSTRUCTIONS = {
-    "fill_gender": "Укажіть артикль за родом іменника.",
-    "fill_case": "Заповніть пропуск у заданому відмінку.",
-    "fill_perfekt_aux": "Укажіть допоміжне дієслово в Perfekt.",
-    "fill_participle": "Уведіть Partizip II.",
-    "fill_preterite": "Укажіть форму Präteritum.",
-    "fill_present": "Укажіть форму Präsens.",
-    "fill_process_passive_aux": "Укажіть допоміжне дієслово Vorgangspassiv.",
-}

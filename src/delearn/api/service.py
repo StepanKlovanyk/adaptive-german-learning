@@ -7,8 +7,8 @@ import time
 from pathlib import Path
 from uuid import uuid4
 
+from delearn.api.instructions import instruction
 from delearn.api.models import (
-    INSTRUCTIONS,
     SKILL_LABELS,
     AckInput,
     AnswerInput,
@@ -316,7 +316,7 @@ class Application:
                 "pending_feedback": pending,
             }
 
-    def _public(self, exercise, snapshot_data, selection):
+    def _public(self, exercise, snapshot_data, selection, key):
         before, after = exercise.sentence_with_marker.split("{gap}")
         skill = selection.action.candidate.target_skill
         return {
@@ -330,7 +330,7 @@ class Application:
             "before": before,
             "after": after,
             "hint": exercise.target_lemma,
-            "instruction": INSTRUCTIONS[exercise.instruction_code],
+            "instruction": instruction(key),
             "options": [{"id": c.choice_id, "text": c.text} for c in exercise.choices],
             "skill": {
                 "id": skill,
@@ -364,10 +364,12 @@ class Application:
                     (row["open_presentation_id"],),
                 ).fetchone()
                 if p["status"] == "open":
+                    public = Exercise.model_validate_json(p["exercise"])
                     return 200, self._public(
-                        Exercise.model_validate_json(p["exercise"]),
+                        public,
                         json.loads(p["snapshot"]),
                         Selection.model_validate_json(p["selection"]),
+                        store.reducer.keys[(public.exercise_id, public.revision)],
                     )
                 if p["status"] == "answered":
                     return 409, {
@@ -516,7 +518,7 @@ class Application:
                 "UPDATE app_sessions SET open_presentation_id=?,reason=NULL WHERE session_id=?",
                 (presentation.id, session_id),
             )
-            return 200, self._public(public, prediction, selection)
+            return 200, self._public(public, prediction, selection, item.answer_key)
 
     def submit(self, request: AnswerInput, request_key: str):
         request_hash = digest(request.model_dump(mode="json"))
