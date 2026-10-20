@@ -231,14 +231,22 @@ window.Views = (function () {
         return '<li><span>' + esc(r.label) + '</span><span class="delta">' + num(r.before) + ' → ' + num(r.after) + '</span></li>';
       }).join('');
     }
+    var active = Math.floor(s.active_seconds);
+    var title = s.status === 'active' ? 'Підсумок сесії' : s.items_answered === 0 && s.items_done === 0 ? 'Сесія без завдань' : 'Сесію завершено';
+    var stop = s.reason === 'no_eligible_item' ?
+      '<section class="next-review" id="summary-reason" role="status"><h2 class="panel-title">Чому добір зупинено</h2>' +
+        '<p>Зараз немає завдання, що відповідає умовам добору: обраному фокусу, доступному часу й формату та обмеженням повторення.</p>' +
+        '<p>Нові завдання й повторення, строк яких настав, добираються за невід’ємної прогнозованої користі; інша практика — лише за додатної прогнозованої користі. Це не означає, що банк порожній або що всі навички опановано.</p>' +
+        '<p>Спробуйте іншу навичку через «Нова сесія» або поверніться до цього фокусу пізніше. Точний час наступного повторення поки не показується.</p></section>' : '';
     return '<section class="screen screen--wide" aria-labelledby="summary-title">' +
-      '<h1 id="summary-title" tabindex="-1">' + (s.status === 'active' ? 'Підсумок сесії' : 'Сесію завершено') + '</h1>' +
-      '<p class="lead">Тривалість сесії — ' + s.budget_min + ' хв. Нижче видно, як змінилися оцінки навичок.</p>' +
+      '<h1 id="summary-title" tabindex="-1">' + title + '</h1>' +
+      '<p class="lead" id="summary-time">Активний час — ' + Math.floor(active / 60) + ' хв ' + active % 60 + ' с. Обраний бюджет — ' + String(s.budget_min).replace('.', ',') + ' хв.</p>' +
+      '<p class="note">Враховано активний час завершених завдань і перегляду результатів; перерви не включено.</p>' +
       '<div class="stats">' +
         stat(s.items_answered, 'відповідей') +
         stat(s.items_correct + ' з ' + s.items_answered, 'правильних відповідей') +
         stat(s.items_done, 'завдань завершено') +
-      '</div>' +
+      '</div>' + stop +
       '<div class="columns">' +
         '<section><h2 class="panel-title">Що покращилось</h2><ul class="delta-list">' + deltas(s.strengthened) + '</ul></section>' +
         '<section><h2 class="panel-title">Що варто повторити</h2><ul class="delta-list">' + deltas(s.weakened) + '</ul></section>' +

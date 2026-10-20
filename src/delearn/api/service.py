@@ -309,6 +309,7 @@ class Application:
                 "status": status,
                 "reason": "session_expired" if status == "expired" else row["reason"],
                 "budget_seconds": session.budget_seconds,
+                "active_seconds": session.accounted_active_seconds,
                 "remaining_seconds": session.remaining_seconds,
                 "horizon_at_ms": session.horizon_at_ms,
                 "items_done": len(session.completed),
