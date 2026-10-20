@@ -1,6 +1,20 @@
 """The single, deterministic credit policy for explicitly assessed evidence."""
-from delearn.domain.contracts import AnswerKey, Diagnosis, EvidenceAtom, Exercise, LearnerAnswer, require
+from delearn.diagnosis.articles import ARTICLE_LEMMA_ID, feature_observable
+from delearn.domain.contracts import AnswerKey, Constraint, Diagnosis, EvidenceAtom, Exercise, LearnerAnswer, require
 from delearn.repro import digest
+
+
+def assessed_features(constraints: list[Constraint]) -> dict[tuple[str, str], list[str]]:
+    """Only observable categorical features can support skill evidence."""
+    assessed = {}
+    for c in constraints:
+        for feature in c.assessed_feature_names:
+            if feature == 'licensed_form':
+                continue
+            if ARTICLE_LEMMA_ID in c.lookup_lemma_ids and not feature_observable(c.expected_morph, feature):
+                continue
+            assessed.setdefault((c.skill, feature), []).append(c.constraint_id)
+    return assessed
 
 
 def credit(answer: LearnerAnswer, diagnosis: Diagnosis, key: AnswerKey, exercise: Exercise) -> list[EvidenceAtom]:
@@ -30,11 +44,7 @@ def credit(answer: LearnerAnswer, diagnosis: Diagnosis, key: AnswerKey, exercise
     if diagnosis.evidence_kind == 'explicit_dont_know':
         return atoms
     # One atom per skill/feature, so multi-feature failures never invent blame.
-    assessed = {}
-    for c in constraints.values():
-        for feature in c.assessed_feature_names:
-            if feature != 'licensed_form':
-                assessed.setdefault((c.skill, feature), []).append(c.constraint_id)
+    assessed = assessed_features(key.tested_constraints)
     violated = set()
     if unit_outcome == 'failure' and answer.kind != 'dont_know':
         for v in diagnosis.violations:
@@ -50,10 +60,16 @@ def credit(answer: LearnerAnswer, diagnosis: Diagnosis, key: AnswerKey, exercise
                 names = v.assessed_feature_names or (c.assessed_feature_names if len(c.assessed_feature_names) == 1 else [])
                 require(bool(names), 'Unique failure must identify assessed features')
             require(set(names) <= set(c.assessed_feature_names), 'Failure outside assessed features')
-            violated.update((v.skill, name) for name in names)
+            violated.update((v.skill, name) for name in names
+                            if v.constraint_id in assessed.get((v.skill, name), []))
         for skill in diagnosis.certain_skills:
             if not any(s == skill for s, _ in violated):
-                ids = [c.constraint_id for c in constraints.values() if c.skill == skill]
+                supporting = [c for c in constraints.values() if c.skill == skill]
+                # Skill-only incompatibility cannot restore filtered feature blame.
+                if any(c.constraint_id not in assessed.get((skill, feature), [])
+                       for c in supporting for feature in c.assessed_feature_names if feature != 'licensed_form'):
+                    continue
+                ids = [c.constraint_id for c in supporting]
                 atoms.append(EvidenceAtom(atom_id=digest([answer.answer_id, unit.unit_id, skill, 'skill']),
                                           unit_id=unit.unit_id, skill=skill, outcome='failure', weight=1.0,
                                           constraint_ids=ids, reason_code=diagnosis.reason_code,

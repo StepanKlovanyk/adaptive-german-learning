@@ -4,7 +4,7 @@ Reference: IDS grammis, 'Definiter Artikel', inflection table:
 https://grammis.ids-mannheim.de/kontrastive-grammatik/3979
 This is a small authored grammatical rule table, not an imported dictionary dump.
 """
-from delearn.domain.contracts import FormCell, Morph, SourceRef
+from delearn.domain.contracts import FormCell, Morph, SourceRef, require
 from delearn.repro import digest
 
 ARTICLE_LEMMA_ID = 'de:DET:definite'
@@ -32,3 +32,29 @@ def article_cells() -> list[FormCell]:
                                   morph=Morph(pos='DET', case=case, gender=gender, number=number),
                                   sources=[ARTICLE_SOURCE], coverage='enumerated'))
     return cells
+
+
+def contrast_observable(expected: Morph, contrast: Morph, paradigm: list[FormCell]) -> bool:
+    """Whether two case/gender readings have disjoint article surface sets."""
+    differences = [f for f in Morph.model_fields if getattr(expected, f) != getattr(contrast, f)]
+    require(differences in (['case'], ['gender']), 'Contrast must change exactly case or gender')
+    for reading in (expected, contrast):
+        require(reading.pos == 'DET' and reading.case is not None and reading.number is not None,
+                'Article contrast requires case and number')
+        require((reading.number == 'Sing' and reading.gender is not None)
+                or (reading.number == 'Plur' and reading.gender is None), 'Invalid article gender/number')
+    surfaces = [{cell.surface for cell in paradigm if cell.morph == reading}
+                for reading in (expected, contrast)]
+    require(all(surfaces), 'Contrast reading missing from paradigm')
+    return surfaces[0].isdisjoint(surfaces[1])
+
+
+def feature_observable(expected: Morph, feature: str) -> bool:
+    """A categorical assessment targets every other value, with context fixed."""
+    if feature not in {'case', 'gender'}:
+        return True
+    values = ('Nom', 'Acc', 'Dat', 'Gen') if feature == 'case' else ('Masc', 'Fem', 'Neut')
+    require(getattr(expected, feature) in values, 'Unknown assessed article value')
+    paradigm = article_cells()
+    return all(contrast_observable(expected, expected.model_copy(update={feature: value}), paradigm)
+               for value in values if value != getattr(expected, feature))
