@@ -1,8 +1,12 @@
-"""Received-byte limits precede routes, including real loopback chunked HTTP."""
+"""Received-byte limits precede routes, including real loopback chunked HTTP.
+
+DLAB_TEST_HTTP_HOST and DLAB_TEST_HTTP_PORT can isolate the real test listener.
+"""
 
 import asyncio
 import http.client
 import json
+import os
 import socket
 import threading
 
@@ -155,10 +159,12 @@ def test_raw_asgi_replays_exact_bytes_and_passes_lifespan():
 def test_real_http_chunked_boundary_before_session_creation(tmp_path):
     app, _, _, _ = setup(tmp_path / "app.sqlite")
     listener = _SOCKET(socket.AF_INET, socket.SOCK_STREAM)
-    listener.bind(("127.0.0.1", 0))
+    host = os.environ.get("DLAB_TEST_HTTP_HOST", "127.0.0.1")
+    port = int(os.environ.get("DLAB_TEST_HTTP_PORT", "0"))
+    listener.bind((host, port))
     listener.listen(16)
     address = listener.getsockname()
-    server = uvicorn.Server(uvicorn.Config(create_app(app, SECRET), host="127.0.0.1", log_level="error", access_log=False, loop="asyncio"))
+    server = uvicorn.Server(uvicorn.Config(create_app(app, SECRET), host=host, log_level="error", access_log=False, loop="asyncio"))
     worker = threading.Thread(target=server.run, kwargs={"sockets": [listener]}, daemon=True)
     worker.start()
 
@@ -184,7 +190,7 @@ def test_real_http_chunked_boundary_before_session_creation(tmp_path):
             connection = http.client.HTTPConnection(*address, timeout=5)
             connection._create_connection = connect
             try:
-                connection.request("POST", "/sessions", body=chunks(padded({}, size)), headers={"Authorization": "Bearer " + SECRET, "Content-Type": "application/json", "Transfer-Encoding": "chunked"}, encode_chunked=True)
+                connection.request("POST", "/sessions", body=chunks(padded({}, size)), headers={"Host": "localhost", "Authorization": "Bearer " + SECRET, "Content-Type": "application/json", "Transfer-Encoding": "chunked"}, encode_chunked=True)
                 response = connection.getresponse()
                 body = json.loads(response.read())
                 assert response.status == (201 if size == 16384 else 413)
