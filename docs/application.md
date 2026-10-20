@@ -199,6 +199,10 @@ filters remain saved so that missing requested content can arrive later.
 Completed sessions retain their terminal status, reason and summary after the
 fixed horizon. Expiry applies only to sessions that have not completed.
 
+The local content analyzer uses an explicitly annotated, confirmed `svp` particle
+as positive separability evidence in joint morphology checks. It abstains when
+that evidence is missing; absence of a particle does not prove inseparability.
+
 - Diagnosis is pure and runs before the answer write lock. The transaction rechecks
   the active item/key/resource, presentation lifecycle, pinned predictor and saved
   resource digest. It atomically inserts answer, diagnosis, original evidence index,

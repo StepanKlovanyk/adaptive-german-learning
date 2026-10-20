@@ -16,7 +16,7 @@ FEATURES = {'case': 'Case', 'gender': 'Gender', 'number': 'Number', 'person': 'P
 
 
 class SpacyAnalyzer:
-    revision = 'spacy-de-core-news-md-3.8.0-local-v3'
+    revision = 'spacy-de-core-news-md-3.8.0-local-v4'
 
     def __init__(self, nlp=None):
         if nlp is None:
@@ -84,7 +84,10 @@ class SpacyAnalyzer:
                 if morph is None:
                     continue
                 for name, value in morph.model_dump(exclude_none=True).items():
-                    values = ([token.pos_] if name == 'pos' else
+                    # A confirmed dependency particle is positive separability
+                    # evidence. Its absence cannot establish inseparability.
+                    values = (([True] if particle else []) if name == 'separable' else
+                              [token.pos_] if name == 'pos' else
                               [token.lemma_] if name == 'auxiliary' else
                               token.morph.get(FEATURES.get(name, name)))
                     observed = {str(v) for v in values}
