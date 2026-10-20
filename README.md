@@ -2,7 +2,7 @@
 
 A reproducible Python research foundation for an adaptive German-learning system. The first experiment studies recall prediction with half-life regression (HLR), including strictly causal personal lemma and morphology histories. It tests predictive association on held-out users—not whether a scheduler improves human learning.
 
-**Current implementation:** resource acquisition, provenance, preregistration, full dataset audit and resolution, a memory-bounded source-port reference reproduction, strictly causal German features, train/validation fitting with offline verification, frozen-model test evaluation under the frozen E1 decision rule, strict domain contracts, durable SQLite evidence, linguistic resources, conservative dictionary/rule answer diagnosis with certified distractors, corpus-first generation with a validation cascade, and pure learning-state/scheduler algorithms. An authenticated local FastAPI backend connects these modules; the Ukrainian browser UI is served by the same application, while a populated production bank remains an external prerequisite. Neither reference reproduction nor validation selection establishes the history extension's held-out quality.
+**Current implementation:** resource acquisition, provenance, preregistration, full dataset audit and resolution, a memory-bounded source-port reference reproduction, strictly causal German features, train/validation fitting with offline verification, frozen-model test evaluation under the frozen E1 decision rule, strict domain contracts, durable SQLite evidence, linguistic resources, conservative dictionary/rule answer diagnosis with certified distractors, corpus-first generation with a validation cascade, and pure learning-state/scheduler algorithms. An authenticated local FastAPI backend connects these modules; the Ukrainian browser UI is served by the same application, and a reviewed work-topic bank is included. The fitted predictor remains an external prerequisite. Neither reference reproduction nor validation selection establishes the history extension's held-out quality.
 
 [Learning state and scheduling](docs/learning.md) documents the frozen HLR/calibration adapter, decayed skill priors, evidence replay, feedback clocks, constrained direct-gain policy, duration reservations and small exact adaptive oracle. Its offline control commands are:
 
@@ -369,35 +369,54 @@ load check; pandas is not a model dependency and the project lock is unchanged.
 
 ## Run the local learning app
 
-The reproducible local startup order is **setup → bank build → model setup →
-serve**. No data, bank, credentials or fitted weights are bundled. First acquire
-and build the [linguistic resources](#german-linguistic-resources), configure one
-compatible text endpoint using `LLM_BASE_URL`/`LLM_API_KEY`, and prepare a local
-bank configuration from `configs/app-bank.example.json` as described in
-[bank setup](docs/bank-setup.md). The source hashes, evaluation-corpus reservation,
-reviewed curriculum, local LanguageTool server and distinct-family judge are
-mandatory; a corpus hit never bypasses validation. Inference must be explicitly
-enabled and its complete bounded cost reserved before dispatch.
+The local startup order is **setup → export bundled bank → model setup → import →
+serve**. The reviewed work-topic bank is included at `src/delearn/data/work-bank.json`,
+with its adjacent provenance manifest. The retained general bank, fitted weights
+and calibration artifact remain external. A fresh checkout supplies exercises but
+cannot start a fitted predictor without those model inputs; see
+[model setup](docs/model-setup.md) for locating them or reproducing the research
+pipeline. No synthetic model fallback is provided.
 
 ```powershell
 # 1. Setup (commands run from the checkout root).
 uv sync --locked
 uv run dlab app init --db runs/app.sqlite
-# 2. Build directly into the configured application database and export the bank.
-uv run dlab app build-bank --config data/processed/app-bank-config.json --mode record --cache private/llm-cache
+# 2. Export and validate the packaged work-topic bank without inference.
+uv run python -m delearn.app_setup.bank_bundle --output data/processed/app-bank.json
 # 3. Locate the frozen E1 fit and all-validation map, or first produce them with
 #    the documented research commands. Set these two local input variables.
 uv run dlab app setup-model --model-dir $env:APP_MODEL_SOURCE --calibrators $env:APP_CALIBRATORS --bank data/processed/app-bank.json --output data/models/app
 $env:APP_DB = 'runs/app.sqlite'
 $env:APP_PREDICTOR_CONFIG = 'data/models/app/predictor.json'
+$env:APP_LLM_MODE = 'off'
 # Set APP_SECRET privately to a random value of at least 32 ASCII characters.
+uv run dlab app import-bank --from-file data/processed/app-bank.json
+uv run dlab app replay
 # 4. Serve the API and Ukrainian UI together; no Node.js/build/proxy is needed.
 uv run dlab app serve --port 8000
 ```
 
-Use `runs/app.sqlite` as the bank configuration's `database` and
-`data/processed/app-bank.json` as its `bundle`, or set `APP_DB`/the setup input
-to the locations you chose. [Model setup](docs/model-setup.md) explains exact
+Choose fresh database and output paths. Export reads the package resource, also
+from an installed wheel, and refuses to overwrite its output. To include a trusted
+external general bank, add `--general <general-bank.json>` to the export command
+before model setup. Use the same combined bundle for model setup and one import
+into a fresh database; this respects the general bank's certificate-only migration
+restriction. Duplicate item revisions and conflicting unit definitions fail closed.
+Updating the catalog in a database with learner history requires explicit
+migration/replay; these commands do not perform that migration.
+
+Enter `Jobcenter, Допоміжне дієслово в пасиві` in the scope field, or
+choose the work topic and passive skill (`topics:["work"]`,
+`skills:["passive_aux"]` in the API) for the prepared Jobcenter session. Imported
+ready exercises need no content worker, LanguageTool server, downloaded dictionary
+or inference. Exhausted or unsupported scopes can still return `content_pending`;
+an unstarted worker does not replenish them. Automatic format selection allows
+typing-only entries. Optional prose explanations need separate inference settings.
+
+To regenerate content, follow [bank setup](docs/bank-setup.md): source-bound
+curriculum, frozen corpus reservations and the full analyzer, LanguageTool and
+independent-judge cascade with explicit bounded generation budget.
+[Model setup](docs/model-setup.md) explains exact
 input locations, hash receipts, the conservative unit mapping and refusal to
 overwrite installed artifacts. Setup uses the frozen `hlr_history` model plus
 `T=2.5030548448775112`; it does not refit or claim evaluated app calibration.
@@ -415,7 +434,7 @@ optional explanations, item reporting, session summaries and progress.
 The [application guide](docs/application.md) documents the authenticated loopback
 FastAPI API, portable predictor/bank configuration, both response formats, durable
 feedback/session recovery, background content worker and Ukrainian explanations.
-No production bank, provider credentials or fitted weights are bundled.
+The work bank is bundled; provider credentials and fitted weights are not.
 Inference is off by default. The app's explicit engineering default is frozen
 `hlr_history` plus the all-validation temperature map; it is not evaluated evidence
 of app calibration or a reversal of the original research conclusion.
@@ -424,8 +443,6 @@ of app calibration or a reversal of the original research conclusion.
 uv run pytest tests/e2e -q
 uv run dlab app self-test --restart-at-each-boundary --run app-e2e
 uv run dlab verify app --run app-e2e
-# Optional only when transferring a separately built, trusted local bundle:
-uv run dlab app import-bank --from-file data/processed/app-bank.json
 ```
 
 Offline evidence uses real transactions, dictionary grading, learning/replay and

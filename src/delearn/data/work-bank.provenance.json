@@ -1,0 +1,140 @@
+{
+  "bank_sha256": "19e2c3107378c51d79d077ac0414d3a4776795f6d6373d362afd987c01af22dc",
+  "checks": {
+    "analyzer": "spacy-de-core-news-md-3.8.0-local-v3",
+    "contract": "contract-preflight-v1",
+    "judge": "independent-judge-v1",
+    "languagetool": "6.6",
+    "languagetool_policy": {
+      "blocking_categories": [
+        "GRAMMAR",
+        "TYPOS",
+        "CASING"
+      ],
+      "blocking_rules": [],
+      "nonblocking_categories": [
+        "STYLE",
+        "TYPOGRAPHY",
+        "EMPFOHLENE_RECHTSCHREIBUNG"
+      ],
+      "nonblocking_rules": [],
+      "server_version": "6.6"
+    },
+    "languagetool_policy_file": "configs/languagetool-6.6.json",
+    "spacy_engine": "3.8.16",
+    "spacy_model": "de_core_news_md 3.8.0"
+  },
+  "counts_by_skill": {
+    "noun_gender": 1,
+    "partizip_ii": 4,
+    "passive_aux": 15,
+    "perfekt_aux": 3,
+    "praesens_form": 4,
+    "praeteritum_strong": 3,
+    "prep_case": 3
+  },
+  "counts_by_source": {
+    "llm": 31,
+    "tatoeba": 2
+  },
+  "editorial_review": {
+    "exclusions": [
+      {
+        "item_id": "023d972d-bed9-458e-afc6-c9ec803975af",
+        "note": "A marriage proposal dialogue, not an administrative application; also quotations/dialogue rather than one neutral sentence. The participle key gemacht itself is grammatical.",
+        "reason": "off_topic"
+      },
+      {
+        "item_id": "0a2bbc83-ee0e-4445-b07b-6d74c551c0dc",
+        "note": "Two sentences despite the one-sentence generation requirement; nahm is correct first-person singular preterite of nehmen.",
+        "reason": "multiple_sentences"
+      },
+      {
+        "item_id": "36785baa-82eb-446e-9d38-cfe934d1f4bb",
+        "note": "Stelle geschlossen is an unclear/poor model for recruiting; no context says whether the vacancy is filled or the position abolished. wird is the right auxiliary form.",
+        "reason": "unnatural_meaning"
+      },
+      {
+        "item_id": "8c44b2a0-a228-4f53-a5a5-5ea95900f92d",
+        "note": "Grammatical gekommen ist, but acquiring private documents is an unsuitable neutral application scenario.",
+        "reason": "unsuitable_context"
+      },
+      {
+        "item_id": "a4046988-5bf5-4405-abb9-fa0de964b0bc",
+        "note": "Heiratsantrag is a marriage proposal, not a Jobcenter/office application. hat is correct.",
+        "reason": "off_topic"
+      },
+      {
+        "item_id": "c9ea7faa-2253-4b83-a63d-8a350f29bb26",
+        "note": "Von allen genau gesehen is semantically weak and unnatural for introducing a colleague. The key wird is morphologically correct.",
+        "reason": "unnatural_meaning"
+      },
+      {
+        "item_id": "d65232b3-6148-409b-8a9a-b2134c5da605",
+        "note": "The sentence is wrong for the intended meaning: mit dem Tisch makes the table the companion/instrument of gathering papers. Expected everyday meaning would use vom/auf dem Tisch, which is a different construction. dem is grammatically dative after mit; the answer key alone is not wrong.",
+        "reason": "wrong_meaning"
+      },
+      {
+        "item_id": "f2db0a3f-0e35-448a-8315-50846ef1564b",
+        "note": "The displayed lexical target is wrong: nimmt ... mit belongs to separable mitnehmen, whereas this target is nehmen without a separability fact. The surface nimmt is correct German, but the lexical teaching/knowledge-model identity is misleading. Excluded instead of editing an already validated sentence or key.",
+        "reason": "wrong_target_lemma"
+      },
+      {
+        "item_id": "4ad7d53e-0618-4403-8d10-9d76793c797b",
+        "reason": "The combination habe besprochen with the trailing morgen makes the time reference incoherent in this standalone sentence. The attachment of mit dem neuen Termin is also unnecessarily unclear. The dative article alone is correct."
+      },
+      {
+        "item_id": "b365f276-bc0b-40ef-918d-892001427a9f",
+        "reason": "mit dem Tisch incorrectly makes the table a companion or instrument for clearing documents. Natural intended meaning would require vom Tisch or auf dem Tisch, a different construction. Excluded without editing despite the correct dative article."
+      }
+    ],
+    "method": "AI-assisted editorial review of every automatic admission for form, construction, target lemma, meaning and natural wording. This was not a human-expert review.",
+    "policy": "Retain an unchanged subset; exclude unsuitable entries rather than editing failed content into a pass.",
+    "rounds": [
+      {
+        "automatic_admissions": 37,
+        "excluded": 8,
+        "retained": 29
+      },
+      {
+        "automatic_admissions": 6,
+        "excluded": 2,
+        "retained": 4
+      }
+    ]
+  },
+  "generator": {
+    "family": "DeepSeek",
+    "identity_limit": "Provider response identity verified; underlying weights not independently inspected.",
+    "requested_model": "deepseek-flash",
+    "returned_model": "deepseek-flash"
+  },
+  "independent_judge": {
+    "family": "OpenAI",
+    "model": "gpt-6.1-sol"
+  },
+  "limits": [
+    "Prepared content, not held-out evaluation data or a linguistic accuracy estimate.",
+    "Jobcenter maps to work; content covers related office, application and employment situations.",
+    "Passive coverage uses the current third-person singular present werden slot.",
+    "One noun-gender context uses the idiom der Zug ist abgefahren.",
+    "The second allocation ended with local gateway rate-limit rejections; no rejected or unavailable check was promoted to a pass."
+  ],
+  "measurement_date": "2026-10-20",
+  "preparation": {
+    "answer_source": "Dictionary paradigms and explicit grammatical rules, never generated answer keys",
+    "curriculum": "configs/work-bank-curriculum.json",
+    "pipeline": "GenerationService with CertifiedBank preparation and atomic publication",
+    "regeneration": "docs/bank-setup.md",
+    "reproducibility": "Pinned inputs, routes, checks and bounded procedure; stochastic generation does not promise identical sentences.",
+    "topic": "work"
+  },
+  "purpose": "Prepared work-topic application exercises",
+  "schema_version": "1.0",
+  "source_licenses": {
+    "corpus": "Two retained Tatoeba contexts preserve their per-sentence author attribution, sentence URLs and CC-BY-2.0-FR notices.",
+    "dictionary": "Wiktionary/Kaikki source references retain per-record attribution and CC-BY-SA-4.0 OR GFDL-1.2-or-later notices; redistributed dictionary-derived data use CC-BY-SA-4.0.",
+    "notice": "src/delearn/data/README.md",
+    "rules": "Narrow authored grammatical rule transcriptions retain their IDS grammis source URLs."
+  }
+}
