@@ -36,7 +36,9 @@ def test_browser_focus_limit_is_local_and_counts_composed_code_points(
     assert b.requests == []
     # Editing in place clears the error without losing the hint or rejecting
     # valid astral characters merely because UTF-16 uses two code units each.
-    valid = character * (limit - len("partizip_ii")) + "partizip_ii"
+    # Padding remains within the raw input boundary; arbitrary unknown text
+    # beside a known skill must now be corrected rather than silently dropped.
+    valid = " " * (limit - len("partizip_ii")) + "partizip_ii"
     field.fill(valid)
     expect(page.locator("#focus-error")).to_have_count(0)
     expect(field).not_to_have_attribute("aria-invalid", "true")

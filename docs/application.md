@@ -113,14 +113,19 @@ integer UTC milliseconds.
 | `POST /answers/{id}/explanation` | no body | `{diagnosis_id,outcome,key,deterministic,explanation_uk,source,reason,call_id}` |
 | `POST /bank/{id}/flag` | `{revision,reason,void_evidence:false}` | `{item_id,revision,status:"quarantined"}` |
 | `GET /jobs/{id}` | none | `{job_id,status,reason}` for the durable content request |
-| `POST /scope/parse` | `{text}` up to 1,000 code points | `{topics,skills,unresolved,allowed_topics,allowed_skills}` |
+| `POST /scope/parse` | `{text}` up to 1,000 code points | `{topics,skills,unresolved,unrecognized_fragments,allowed_topics,allowed_skills}` |
 | `GET /progress` | none | `{skills,words,words_due,forecast:null,state_revision,pending_feedback_answer_ids}` |
 | `POST /state/replay` | no body | `{equal:true,last_event_sequence,checkpoint_sha256}`; verification does not mutate learning |
 
 Session format is `auto`, `type_form` or `multiple_choice`; budget is 0 through
 86,400 seconds. Skill/topic names use the fixed catalogs. Scope parsing is only a
 small deterministic keyword/catalog demonstration, not an evaluated intent model.
-Unknown input returns `unresolved`, never a new tag or SQL expression.
+The fixed skill catalog accepts protocol IDs, displayed Ukrainian labels and a
+small explicit German/Ukrainian/English alias table. For example, `Jobcenter,
+more Passiv` maps to work plus passive auxiliary. Any unrecognized remainder is
+returned in `unrecognized_fragments` and sets `unresolved`, including requests
+with a recognized topic or skill. The browser requires correction or clearing
+before creating a session. Unknown input never creates a new tag or SQL expression.
 
 ### Public exercise and submission
 

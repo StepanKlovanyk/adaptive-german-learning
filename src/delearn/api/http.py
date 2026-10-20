@@ -23,6 +23,7 @@ from delearn.api.models import (
     SessionInput,
 )
 from delearn.api.service import Application
+from delearn.api.focus import parse_focus
 from delearn.api.summaries import skill_changes
 from delearn.domain.contracts import require
 from delearn.learning.predictor import FrozenHLR
@@ -262,24 +263,8 @@ def create_app(application: Application, secret: str, *, allowed_origins=()):
 
     @app.post("/scope/parse")
     def scope(body: ScopeInput):
-        # Thin deterministic catalog demo; no inferred unseen item or arbitrary tag.
-        text = " ".join(body.text.casefold().split())
-        aliases = {
-            "jobcenter": "work",
-            "arzt": "appointments",
-            "житло": "housing",
-            "покупки": "shopping",
-            "подорож": "travel",
-        }
-        topics = sorted({topic for word, topic in aliases.items() if word in text})
-        skills = sorted(
-            skill for skill, label in SKILL_LABELS.items()
-            if skill in text or " " + " ".join(label.casefold().split()) + " " in " " + text + " "
-        )
         return {
-            "topics": topics,
-            "skills": skills,
-            "unresolved": bool(text) and not (topics or skills),
+            **parse_focus(body.text),
             "allowed_topics": [
                 "general",
                 "appointments",

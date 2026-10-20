@@ -411,7 +411,7 @@
     var parsed = await Api.post('/scope/parse', { text: text });
     if (ticket !== epoch) return;
     if (parsed.unresolved) {
-      renderFocusError('Запит не розпізнано. Виправте або очистіть поле. Відомі навички: ' + Object.values(parsed.skill_labels).join('; ') + '.');
+      renderFocusError('Запит не розпізнано повністю. Нерозпізнані частини: ' + parsed.unrecognized_fragments.join('; ') + '. Виправте або очистіть поле. Відомі навички: ' + Object.values(parsed.skill_labels).join('; ') + '.');
       focus('focus-input'); return;
     }
     session = await Api.post('/sessions', { budget_seconds: prefs.budget * 60, topics: parsed.topics, skills: parsed.skills, format: 'auto' });
