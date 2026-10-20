@@ -56,7 +56,7 @@ window.Views = (function () {
           '<div class="field">' +
             '<label class="label" for="focus-input">На чому зосередитись <span class="optional">(необов\'язково)</span></label>' +
             '<input class="input" id="focus-input" type="text" placeholder="Наприклад: Jobcenter" autocomplete="off" value="' + esc(prefs.focus) + '" aria-describedby="focus-hint">' +
-            '<p class="hint" id="focus-hint">Розпізнаються лише відомі теми й навички. Якщо запит не розпізнано, сесія піде без фокусу.</p>' +
+            '<p class="hint" id="focus-hint">Введіть назву навички з розділу «Прогрес» або відому тему. Нерозпізнаний запит потрібно виправити або очистити перед початком сесії.</p>' +
           '</div>' +
           '<fieldset class="field"><legend>Ситуація <span class="optional">(демо)</span></legend><div class="chips">' + chips + '</div></fieldset>' +
         '</div>' +

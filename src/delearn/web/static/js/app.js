@@ -366,21 +366,24 @@
   function focusText() {
     return [document.getElementById('focus-input').value, prefs.situation].filter(Boolean).join(' ');
   }
-  function validateFocus() {
+  function renderFocusError(message) {
     var input = document.getElementById('focus-input'), note = document.getElementById('focus-error');
-    var tooLong = Array.from(focusText()).length > V.focusMax;
-    if (!tooLong) {
+    if (!message) {
       input.removeAttribute('aria-invalid'); input.setAttribute('aria-describedby', 'focus-hint');
       if (note) note.remove();
-      return true;
+      return;
     }
     input.setAttribute('aria-invalid', 'true'); input.setAttribute('aria-describedby', 'focus-hint focus-error');
     if (!note) {
       note = document.createElement('p'); note.id = 'focus-error'; note.className = 'field-error'; note.setAttribute('role', 'alert');
       document.getElementById('focus-hint').after(note);
     }
-    note.textContent = 'Запит задовгий: не більше ' + V.focusMax + ' символів.';
-    return false;
+    note.textContent = message;
+  }
+  function validateFocus() {
+    var tooLong = Array.from(focusText()).length > V.focusMax;
+    renderFocusError(tooLong ? 'Запит задовгий: не більше ' + V.focusMax + ' символів.' : null);
+    return !tooLong;
   }
   async function start() {
     if (!validateFocus()) { focus('focus-input'); return; }
@@ -393,6 +396,11 @@
       if (recheck.pending_feedback) { go('exercise'); return; }
     }
     var parsed = await Api.post('/scope/parse', { text: text });
+    if (ticket !== epoch) return;
+    if (parsed.unresolved) {
+      renderFocusError('Запит не розпізнано. Виправте або очистіть поле. Відомі навички: ' + Object.values(parsed.skill_labels).join('; ') + '.');
+      focus('focus-input'); return;
+    }
     session = await Api.post('/sessions', { budget_seconds: prefs.budget * 60, topics: parsed.topics, skills: parsed.skills, format: 'auto' });
     // The revision seen before the request: a tab that was overtaken must not write the new session pointer.
     state = { sessionId: session.id, rev: rev }; timer = { active: 0, interrupted: 0 }; view = null; feedback = null; await persist();

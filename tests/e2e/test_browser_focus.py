@@ -36,7 +36,8 @@ def test_browser_focus_limit_is_local_and_counts_composed_code_points(
     assert b.requests == []
     # Editing in place clears the error without losing the hint or rejecting
     # valid astral characters merely because UTF-16 uses two code units each.
-    field.fill(character * limit)
+    valid = character * (limit - len("partizip_ii")) + "partizip_ii"
+    field.fill(valid)
     expect(page.locator("#focus-error")).to_have_count(0)
     expect(field).not_to_have_attribute("aria-invalid", "true")
     expect(field).to_have_attribute("aria-describedby", "focus-hint")
@@ -47,4 +48,4 @@ def test_browser_focus_limit_is_local_and_counts_composed_code_points(
     assert len(posted) == len(_posts(b, "/sessions")) == 1
     text = json.loads(posted[0][2])["text"]
     assert len(text) == 1000
-    assert text == character * limit + (" " + situation if situation else "")
+    assert text == valid + (" " + situation if situation else "")
