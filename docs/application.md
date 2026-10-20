@@ -196,6 +196,8 @@ contain observed propensity changes, not measured causal learning effects.
 Session review backlog and the initial new-material cap use only ready material
 matching the requested skills, topics and units. The original catalog scope and
 filters remain saved so that missing requested content can arrive later.
+Completed sessions retain their terminal status, reason and summary after the
+fixed horizon. Expiry applies only to sessions that have not completed.
 
 - Diagnosis is pure and runs before the answer write lock. The transaction rechecks
   the active item/key/resource, presentation lifecycle, pinned predictor and saved

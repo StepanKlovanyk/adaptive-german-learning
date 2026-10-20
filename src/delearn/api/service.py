@@ -319,7 +319,7 @@ class Application:
                 raise KeyError("session")
             session = Session.model_validate_json(row["body"])
             status = (
-                "expired" if self.clock() > session.horizon_at_ms else row["status"]
+                "expired" if row["status"] != "completed" and self.clock() > session.horizon_at_ms else row["status"]
             )
             pending = None
             if row["open_presentation_id"]:

@@ -6,9 +6,29 @@ from fastapi.testclient import TestClient
 from delearn.api.http import create_app
 from delearn.api.models import BankBundle
 from delearn.api.service import Application
-from tests.e2e.support import SECRET, Clock, ack, bundle, session, submit
+from tests.e2e.support import SECRET, Clock, ack, bundle, session, setup, submit
 
 pytestmark = pytest.mark.e2e
+
+
+@pytest.mark.parametrize("zero_budget", [False, True])
+def test_completed_status_and_summary_survive_horizon(tmp_path, zero_budget):
+    _, client, clock, _ = setup(tmp_path / "app.sqlite")
+    sid = session(client, "partizip_ii", budget=0 if zero_budget else 600)
+    if not zero_budget:
+        exercise = client.get(f"/sessions/{sid}/next").json()
+        result, _ = submit(client, clock, exercise, raw="gemacht")
+        assert result.status_code == 200
+        assert ack(client, clock, result.json()).status_code == 200
+    assert client.get(f"/sessions/{sid}/next").status_code == 204
+    status = client.get(f"/sessions/{sid}").json()
+    summary = client.get(f"/sessions/{sid}/summary").json()
+    assert status["status"] == "completed"
+    clock.now = status["horizon_at_ms"] + 1
+    for _ in range(2):
+        assert client.get(f"/sessions/{sid}").json() == status
+        assert client.get(f"/sessions/{sid}/summary").json() == summary
+        assert client.get(f"/sessions/{sid}/next").status_code == 204
 
 
 def test_completed_session_stays_terminal_after_bank_expansion(tmp_path):
