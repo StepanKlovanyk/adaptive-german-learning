@@ -318,14 +318,19 @@ class Application:
             if row is None:
                 raise KeyError("session")
             session = Session.model_validate_json(row["body"])
+            now = max(self.clock(), store.learning_checkpoint(db).effective_at_ms)
             status = (
-                "expired" if row["status"] != "completed" and self.clock() > session.horizon_at_ms else row["status"]
+                "expired" if row["status"] != "completed" and now >= session.horizon_at_ms else row["status"]
             )
+            presentation_id = row["open_presentation_id"]
+            if status == "expired" and presentation_id:
+                session = store.cancelled_session(db, session, presentation_id, closed_at_ms=now)
+                presentation_id = None
             pending = None
-            if row["open_presentation_id"]:
+            if presentation_id:
                 result = db.execute(
                     "SELECT r.body FROM answers a JOIN app_results r USING(answer_id) WHERE presentation_id=?",
-                    (row["open_presentation_id"],),
+                    (presentation_id,),
                 ).fetchone()
                 if result:
                     pending = json.loads(result[0])
@@ -338,7 +343,7 @@ class Application:
                 "remaining_seconds": session.remaining_seconds,
                 "horizon_at_ms": session.horizon_at_ms,
                 "items_done": len(session.completed),
-                "presentation_id": row["open_presentation_id"],
+                "presentation_id": presentation_id,
                 "pending_feedback": pending,
             }
 
@@ -381,7 +386,7 @@ class Application:
             session = Session.model_validate_json(row["body"])
             cp = store.learning_checkpoint(db)
             now = max(self.clock(), cp.effective_at_ms)
-            if now > session.horizon_at_ms:
+            if now >= session.horizon_at_ms:
                 store.expire_session(db, session_id, closed_at_ms=now)
                 return 204, None
             if row["open_presentation_id"]:
@@ -752,8 +757,8 @@ class Application:
         store = self.store()
         with store.connection() as db:
             cp = store.learning_checkpoint(db)
-            pending = store.pending_feedback_answer_ids(db)
-        now = max(self.clock(), cp.effective_at_ms)
+            now = max(self.clock(), cp.effective_at_ms)
+            pending = store.pending_feedback_answer_ids(db, now)
         unit_skills = {}
         for key in store.reducer.keys.values():
             for constraint in key.tested_constraints:
