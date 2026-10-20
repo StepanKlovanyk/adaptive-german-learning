@@ -219,6 +219,12 @@ filters remain saved so that missing requested content can arrive later.
   feedback receipt. Unknown/ambiguous responses give no count projections, but an
   acknowledged verified key can expose the unit. A repeated acknowledgement adds
   neither counts nor another completed action.
+- Replacing a bank revision cancels its attached open or answered action in the
+  import transaction. Reported answer time is accounted once; unreported feedback
+  time is not inferred. The session can continue under ordinary scheduling rules.
+  No acknowledgement or exposure is created for the superseded key. Immutable
+  answer evidence stays in the journal; progress lists only actionable pending
+  feedback, excluding cancelled presentations.
 - Immutable results persist projection assessment/atom identities beside rich
   checkpoints, separate certain skill/primitive evidence and saved approved
   expected-target mappings. The binary

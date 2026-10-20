@@ -152,9 +152,18 @@ class Application:
                         "UPDATE active_items SET revision=?,status=? WHERE item_id=?",
                         (item.revision, status, item.item_id),
                     )
-                # An older open presentation cannot be answered after replacement.
+                # Resolve attached old actions before invalidating their revision.
+                # An answered action contributes its reported duration, never an
+                # acknowledgement or another exposure to the superseded key.
+                cancelled = db.execute(
+                    "SELECT p.presentation_id FROM presentations p JOIN app_sessions s "
+                    "ON s.open_presentation_id=p.presentation_id WHERE p.item_id=? AND p.revision<>?",
+                    (item.item_id, item.revision),
+                ).fetchall()
+                for row in cancelled:
+                    store.cancel_action(db, row[0], closed_at_ms=self.clock(), reason="item_replaced")
                 db.execute(
-                    "UPDATE presentation_status SET status='invalidated',closed_at_ms=? WHERE status='open' AND presentation_id IN (SELECT presentation_id FROM presentations WHERE item_id=? AND revision<>?)",
+                    "UPDATE presentation_status SET status='invalidated',accepted_answer_id=NULL,closed_at_ms=? WHERE status IN ('open','answered') AND presentation_id IN (SELECT presentation_id FROM presentations WHERE item_id=? AND revision<>?)",
                     (self.clock(), item.item_id, item.revision),
                 )
         return {"imported": len(bundle.entries)}
@@ -739,6 +748,7 @@ class Application:
         store = self.store()
         with store.connection() as db:
             cp = store.learning_checkpoint(db)
+            pending = store.pending_feedback_answer_ids(db)
         now = max(self.clock(), cp.effective_at_ms)
         unit_skills = {}
         for key in store.reducer.keys.values():
@@ -778,5 +788,5 @@ class Application:
             "words_due": sum(w["recall"] <= 0.9 for w in words),
             "forecast": None,
             "state_revision": cp.model.state_revision,
-            "pending_feedback_answer_ids": cp.model.pending_feedback_answer_ids,
+            "pending_feedback_answer_ids": pending,
         }

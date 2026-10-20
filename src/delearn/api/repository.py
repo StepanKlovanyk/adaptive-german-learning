@@ -253,6 +253,46 @@ class AppStore(Store):
             (encoded(completed), row[0]),
         )
 
+    def cancel_action(self, db, presentation_id, *, closed_at_ms, reason):
+        """Release an action using only activity already reported at submission."""
+        row = db.execute(
+            "SELECT s.session_id,s.body,ap.selection,r.body AS result "
+            "FROM app_sessions s JOIN app_presentations ap ON ap.presentation_id=s.open_presentation_id "
+            "LEFT JOIN answers a USING(presentation_id) LEFT JOIN app_results r USING(answer_id) "
+            "WHERE ap.presentation_id=?",
+            (presentation_id,),
+        ).fetchone()
+        if row is None:
+            return
+        session = Session.model_validate_json(row["body"])
+        if row["result"] is not None:
+            selection = Selection.model_validate_json(row["selection"])
+            require(session == selection.session, "Session accounting changed during the open action")
+            result = json.loads(row["result"])
+            session = Scheduler(self.reducer, []).complete(
+                session, selection,
+                ended_at_ms=max(closed_at_ms, selection.started_at_ms + result["elapsed_ms"] + result["interruption_ms"]),
+                actual_active_seconds=result["elapsed_ms"] / 1000,
+                interrupted_seconds=result["interruption_ms"] / 1000,
+            )
+        db.execute(
+            "UPDATE presentation_status SET status='invalidated',accepted_answer_id=NULL,closed_at_ms=? WHERE presentation_id=?",
+            (closed_at_ms, presentation_id),
+        )
+        db.execute(
+            "UPDATE app_sessions SET body=?,open_presentation_id=NULL,reason=? WHERE session_id=?",
+            (encoded(session), reason, row["session_id"]),
+        )
+
+    def pending_feedback_answer_ids(self, db):
+        # The evidence checkpoint retains unacknowledged historical outcomes;
+        # only attached, answered presentations remain actionable in the app.
+        return [row[0] for row in db.execute(
+            "SELECT a.answer_id FROM answers a JOIN presentation_status ps USING(presentation_id) "
+            "JOIN app_sessions s ON s.open_presentation_id=a.presentation_id "
+            "WHERE ps.status='answered' ORDER BY a.answer_id"
+        )]
+
     def result(self, answer_id):
         with self.connection() as db:
             row = db.execute(
