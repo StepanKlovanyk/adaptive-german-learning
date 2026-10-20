@@ -21,7 +21,10 @@ window.Views = (function () {
     ok: '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     no: '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'
   };
-  var SPIN = '<span class="spinner" aria-hidden="true"></span>';
+  var SITUATIONS = { general: 'Загальне', appointments: 'Зустрічі', work: 'Робота', housing: 'Житло', shopping: 'Покупки', travel: 'Подорожі' };
+
+  // Keyboard hint with key caps; the text content reads as one plain sentence.
+  function kbd(label) { return '<kbd>' + label + '</kbd>'; }
 
   // Shared with the server's raw_text limit (counted in code points) and the field's maxlength.
   var ANSWER_MAX = 256;
@@ -45,22 +48,25 @@ window.Views = (function () {
       '<section class="screen" aria-labelledby="start-title">' +
       '<h1 id="start-title" tabindex="-1">Нова сесія</h1>' +
       '<p class="lead">Система сама добере завдання. Виберіть тривалість сесії і, якщо хочете, на чому зосередитись.</p>' +
-      '<form id="start-form" novalidate>' +
-        '<fieldset class="field"><legend>Тривалість</legend><div class="choices">' + budgets + '</div></fieldset>' +
-        '<div class="field">' +
-          '<label class="label" for="focus-input">На чому зосередитись <span class="hint">(необов\'язково)</span></label>' +
-          '<input class="input" id="focus-input" type="text" placeholder="Наприклад: Jobcenter" autocomplete="off" value="' + esc(prefs.focus) + '" aria-describedby="focus-hint">' +
-          '<p class="hint" id="focus-hint">Розпізнаються лише відомі теми й навички. Якщо запит не розпізнано, сесія піде без фокусу.</p>' +
+      '<form id="start-form" class="start-form" novalidate>' +
+        '<div class="card">' +
+          '<fieldset class="field"><legend>Тривалість</legend><div class="choices">' + budgets + '</div></fieldset>' +
+          '<div class="field">' +
+            '<label class="label" for="focus-input">На чому зосередитись <span class="optional">(необов\'язково)</span></label>' +
+            '<input class="input" id="focus-input" type="text" placeholder="Наприклад: Jobcenter" autocomplete="off" value="' + esc(prefs.focus) + '" aria-describedby="focus-hint">' +
+            '<p class="hint" id="focus-hint">Розпізнаються лише відомі теми й навички. Якщо запит не розпізнано, сесія піде без фокусу.</p>' +
+          '</div>' +
+          '<fieldset class="field"><legend>Ситуація <span class="optional">(демо)</span></legend><div class="chips">' + chips + '</div></fieldset>' +
         '</div>' +
-        '<fieldset class="field"><legend>Ситуація <span class="hint">(демо)</span></legend><div class="chips">' + chips + '</div></fieldset>' +
-        '<p class="due-strip">Час сесії розподілиться між новим матеріалом і повторенням.</p>' +
-        '<div class="footer-row footer-row--end">' +
+        '<p class="note due-strip">Час сесії розподілиться між новим матеріалом і повторенням.</p>' +
+        '<div class="footer-row footer-row--start">' +
           '<button type="submit" class="btn btn--primary" id="start-btn"' + (offline ? ' disabled' : '') + '>Почати сесію</button>' +
         '</div>' +
       '</form></section>';
   }
 
   // Sentence with the gap. `filled` is inline HTML for a filled gap; empty gap otherwise.
+  // The punctuation after the gap is attached to it without a space.
   function promptHtml(item, filled) {
     var gap = filled || '<span class="gap" lang="uk"><span class="visually-hidden">пропуск</span></span>';
     var sep = /^[.,;!?]/.test(item.after) ? '' : ' ';
@@ -69,27 +75,37 @@ window.Views = (function () {
 
   function footer(view, kind, count) {
     var canSubmit = kind === 'typed' ? !view.busy : (view.selected !== null && !view.busy);
-    var keys = kind === 'mc' ? '1–' + count + ' вибрати, Enter перевірити' : 'Enter перевірити';
+    var keys = kind === 'mc' ? kbd('1') + '–' + kbd(count) + ' вибрати, ' + kbd('Enter') + ' перевірити' : kbd('Enter') + ' перевірити';
     return '<div class="footer-row">' +
       '<p class="keys" aria-hidden="true">' + keys + '</p>' +
-      '<button type="button" class="btn btn--secondary" id="dont-know"' + (view.busy ? ' disabled' : '') + '>Не знаю</button>' +
-      '<button type="' + (kind === 'typed' ? 'submit' : 'button') + '" class="btn btn--primary" id="submit-btn"' + (canSubmit ? '' : ' disabled') + '>' +
-        (view.busy ? SPIN + ' Перевіряємо…' : 'Перевірити') +
-      '</button></div>' +
+      '<div class="footer-buttons">' +
+        '<button type="button" class="btn btn--secondary" id="dont-know"' + (view.busy ? ' disabled' : '') + '>Не знаю</button>' +
+        '<button type="' + (kind === 'typed' ? 'submit' : 'button') + '" class="btn btn--primary" id="submit-btn"' + (canSubmit ? '' : ' disabled') + (view.busy ? ' aria-busy="true"' : '') + '>' +
+          (view.busy ? 'Перевіряємо…' : 'Перевірити') +
+        '</button>' +
+      '</div></div>' +
       (view.busy ? '<p class="pending-note" id="pending" tabindex="-1" role="status">Відповідь надіслано, зачекайте на результат.</p>' : '');
+  }
+
+  // Session strip above the sheet: task count, time left, and a time track.
+  function sessionStrip(pos) {
+    var pct100 = Math.round(pos.used / pos.budget * 100);
+    return '<div class="session-bar"><span class="session-count">Завдання ' + (pos.index + 1) + '</span><span>Залишилось ' + pos.minutesLeft + ' хв</span></div>' +
+      '<div class="track" role="progressbar" aria-label="Використаний час сесії" aria-valuemin="0" aria-valuemax="' + pos.budget + '" aria-valuenow="' + pos.used + '">' +
+        '<div class="track-fill" style="width:' + pct100 + '%"></div></div>';
+  }
+
+  function tagsHtml(item) {
+    return '<div class="tags"><span class="tag">' + esc(item.kind) + '</span><span class="tag">' + esc(item.skill.label) + '</span>' +
+      (item.situation ? '<span class="tag">' + esc(SITUATIONS[item.situation] || item.situation) + '</span>' : '') + '</div>';
   }
 
   // The card holds the item; the footer sits below it and stays pinned on phones. Typed items wrap both in the answer form.
   function shell(item, view, pos, body, footerHtml, typed) {
-    var tags = '<div class="tags"><span class="tag">' + esc(item.kind) + '</span><span class="tag tag--muted">' + esc(item.skill.label) + '</span>' +
-      (item.situation ? '<span class="tag tag--muted">' + esc(({ general: 'Загальне', appointments: 'Зустрічі', work: 'Робота', housing: 'Житло', shopping: 'Покупки', travel: 'Подорожі' })[item.situation] || item.situation) + '</span>' : '') + '</div>';
-    var pct100 = Math.round(pos.used / pos.budget * 100);
-    var card = '<div class="card">' + tags + body + '</div>' + footerHtml;
+    var card = '<div class="card">' + tagsHtml(item) + body + '</div>' + footerHtml;
     return '<section class="screen" aria-labelledby="exercise-title">' +
       '<h1 class="visually-hidden" id="exercise-title" tabindex="-1">Завдання</h1>' +
-      '<div class="session-bar"><span>Завдання ' + (pos.index + 1) + '</span><span>Залишилось ' + pos.minutesLeft + ' хв</span></div>' +
-      '<div class="track" role="progressbar" aria-label="Використаний час сесії" aria-valuemin="0" aria-valuemax="' + pos.budget + '" aria-valuenow="' + pos.used + '">' +
-        '<div class="track-fill" style="width:' + pct100 + '%"></div></div>' +
+      sessionStrip(pos) +
       (typed ? '<form id="typed-form" class="typed" novalidate>' + card + '</form>' : card) +
     '</section>';
   }
@@ -115,57 +131,84 @@ window.Views = (function () {
       '<p class="instruction" id="instruction">' + esc(item.instruction) + '</p>' +
       '<p class="prompt" lang="de">' + promptHtml(item) + '</p>' +
       (item.hint ? '<p class="hint">Підказка: <span lang="de">' + esc(item.hint) + '</span></p>' : '') +
-      '<label class="label" for="answer">Форма слова</label>' +
-      '<input class="input input--german" id="answer" name="answer" type="text" lang="de" autocomplete="off" autocapitalize="none" spellcheck="false"' +
-        ' maxlength="' + ANSWER_MAX + '" value="' + esc(view.value) + '" aria-describedby="chars-hint' + (view.fieldError ? ' answer-error' : '') + '"' +
-        (view.fieldError ? ' aria-invalid="true"' : '') + (busy ? ' readonly' : '') + '>' +
-      '<div class="chars" role="group" aria-label="Символи німецької мови">' +
-        ['ä', 'ö', 'ü', 'ß'].map(function (c) {
-          return '<button type="button" class="char" data-char="' + c + '"' + (busy ? ' disabled' : '') + '>' + c + '</button>';
-        }).join('') +
-      '</div>' +
-      '<p class="hint" id="chars-hint">Кнопки ä, ö, ü, ß вставляють літеру в поле.</p>' +
-      (view.fieldError ? '<p class="field-error" id="answer-error" role="alert">' + FIELD_MESSAGE[view.fieldError] + '</p>' : '');
+      '<div class="field">' +
+        '<label class="label" for="answer">Форма слова</label>' +
+        '<input class="input input--german" id="answer" name="answer" type="text" lang="de" autocomplete="off" autocapitalize="none" spellcheck="false"' +
+          ' maxlength="' + ANSWER_MAX + '" value="' + esc(view.value) + '" aria-describedby="chars-hint' + (view.fieldError ? ' answer-error' : '') + '"' +
+          (view.fieldError ? ' aria-invalid="true"' : '') + (busy ? ' readonly' : '') + '>' +
+        '<div class="chars" role="group" aria-label="Символи німецької мови">' +
+          ['ä', 'ö', 'ü', 'ß'].map(function (c) {
+            return '<button type="button" class="char" data-char="' + c + '"' + (busy ? ' disabled' : '') + '>' + c + '</button>';
+          }).join('') +
+        '</div>' +
+        '<p class="hint" id="chars-hint">Кнопки ä, ö, ü, ß вставляють літеру в поле.</p>' +
+        (view.fieldError ? '<p class="field-error" id="answer-error" role="alert">' + FIELD_MESSAGE[view.fieldError] + '</p>' : '') +
+      '</div>';
     return shell(item, view, pos, body, footer(view, 'typed'), true);
   }
 
-  function feedback(fb, item, explaining) {
+  // The answer marked in place: the wrong answer struck out, the expected form inserted (direction: feedback).
+  function markedSentence(fb, item) {
+    var wrong = fb.verdict === 'incorrect';
+    var inserted = '<ins lang="de">' + esc(fb.filled) + '</ins>';
+    return promptHtml(item, (wrong && fb.your_answer ? '<del lang="de">' + esc(fb.your_answer) + '</del> ' : '') + inserted);
+  }
+
+  // The expected form and the skill name are already on screen (answer rows, score line), and the outcome sentence repeats
+  // the verdict and the rail note, so only the facts that carry something else are kept. Older results without facts keep the whole text.
+  function detailText(fb) {
+    if (!Array.isArray(fb.facts)) return fb.explanation;
+    return fb.facts.filter(function (f) {
+      return f.fact_id !== 'key' && f.fact_id !== 'target' && !(f.fact_id === 'outcome' && fb.verdict !== 'invalid_item');
+    }).map(function (f) { return f.statement; }).join(' ');
+  }
+
+  // pos is optional: it adds the session strip, as on the exercise screen.
+  function feedback(fb, item, explaining, pos) {
     var ok = fb.verdict === 'correct';
     var uncertain = fb.verdict !== 'correct' && fb.verdict !== 'incorrect';
-    var sentence = '<p class="prompt" lang="de">' + promptHtml(item, '<span class="gap gap--ok" lang="de">' + esc(fb.filled) + '</span>') + '</p>';
     var compare = '<dl class="compare">' +
-      '<div><dt>Ваша відповідь</dt><dd lang="de"' + (ok || uncertain ? '' : ' class="is-wrong"') + '>' + esc(fb.your_answer) + '</dd></div>' +
-      (ok ? '' : '<div><dt>Правильна форма</dt><dd lang="de" class="is-ok">' + fb.accepted.map(esc).join(' / ') + '</dd></div>') +
+      '<div><dt>Ваша відповідь</dt><dd lang="de">' + esc(fb.your_answer) + '</dd></div>' +
+      (ok ? '' : '<div><dt>Правильна форма</dt><dd lang="de">' + fb.accepted.map(esc).join(' / ') + '</dd></div>') +
       '</dl>';
-    // One rail cell per feature the diagnosis returns; --i staggers the status bars.
-    var diagnosis = '<h2 class="panel-title">Розбір відповіді</h2><ul class="diagnosis">' + fb.diagnosis.map(function (d, i) {
+    // Feature rail: one cell per feature the diagnosis returns; --i staggers the status bars.
+    var rail = '<h2 class="visually-hidden">Розбір відповіді</h2><ul class="diagnosis" style="--cols:' + Math.max(2, Math.min(fb.diagnosis.length, 4)) + '">' + fb.diagnosis.map(function (d, i) {
       var good = d.status === 'ok', neutral = d.status === 'unknown';
       var note = neutral && fb.verdict === 'incorrect' && fb.skill_scoreable === false ? 'Не зараховано: замало даних, помилку не зараховано' : d.note;
       var glyph = neutral ? '<span class="feature__mark" aria-hidden="true">?</span>' : good ? ICON.ok : ICON.no;
+      var state = neutral ? 'Без оцінки:' : good ? 'Правильно:' : 'Помилка:';
       return '<li class="feature ' + (neutral ? 'feature--neutral' : good ? 'feature--ok' : 'feature--error') + '" style="--i:' + i + '">' +
-        '<span class="feature__head">' + glyph + '<strong>' + esc(d.feature) + ':</strong></span> ' +
-        '<span class="feature__note">' + esc(note) + '</span></li>';
+        '<p class="feature__name">' + glyph + '<span class="visually-hidden">' + state + '</span>' + esc(d.feature) + '</p>' +
+        '<p class="feature__note">' + esc(note) + '</p></li>';
     }).join('') + '</ul>';
+    var detail = detailText(fb);
+    var explained = Boolean(explaining);
     return '<section class="screen" aria-labelledby="feedback-title">' +
+      (pos ? sessionStrip(pos) : '') +
       '<div class="card">' +
+        (item.skill ? tagsHtml(item) : '') +
+        (item.instruction ? '<p class="instruction">' + esc(item.instruction) + '</p>' : '') +
+        '<p class="prompt" lang="de">' + markedSentence(fb, item) + '</p>' +
         '<h1 class="verdict ' + (uncertain ? 'verdict--uncertain' : ok ? 'verdict--correct' : 'verdict--incorrect') + '" id="feedback-title" tabindex="-1">' +
-          (uncertain ? '<span aria-hidden="true">?</span>' : ok ? ICON.ok : ICON.no) + ' ' + (ok ? 'Правильно' : uncertain ? (fb.verdict === 'ambiguous' ? 'Неоднозначна відповідь' : 'Не вдалося визначити') : 'Неправильно') + '</h1>' +
-        sentence + compare + diagnosis +
-        '<p class="explanation">' + esc(fb.explanation) + '</p>' +
-        '<div class="ledger">' +
-          '<p class="skill-update">Оцінка навички «' + esc(fb.skill.label) + '»: було ' + num(fb.skill.before) + ', стало ' + num(fb.skill.after) + '.</p>' +
-          '<div class="ledger__track" aria-hidden="true">' +
-            '<span class="ledger__mark ledger__mark--was" style="left:' + pct(fb.skill.before) + '%"></span>' +
-            '<span class="ledger__mark ledger__mark--now" style="left:' + pct(fb.skill.after) + '%"></span>' +
-          '</div>' +
+          (uncertain ? '<span class="icon icon--mark" aria-hidden="true">?</span>' : ok ? ICON.ok : ICON.no) + ' ' + (ok ? 'Правильно' : uncertain ? (fb.verdict === 'ambiguous' ? 'Неоднозначна відповідь' : 'Не вдалося визначити') : 'Неправильно') + '</h1>' +
+        (uncertain ? '<p class="note note--verdict">Це не означає, що відповідь неправильна.</p>' : '') +
+        compare + rail +
+        (detail ? '<p class="explanation">' + esc(detail) + '</p>' : '') +
+        '<p class="ledger skill-update">Оцінка навички «' + esc(fb.skill.label) + '»: було <span class="num">' + num(fb.skill.before) + '</span>, стало <span class="num">' + num(fb.skill.after) + '</span>.</p>' +
+        '<div class="ledger__track" aria-hidden="true">' +
+          '<span class="ledger__mark ledger__mark--was" style="left:' + pct(fb.skill.before) + '%"></span>' +
+          '<span class="ledger__mark ledger__mark--now" style="left:' + pct(fb.skill.after) + '%"></span>' +
         '</div>' +
-        (uncertain ? '<p class="note">Щоб оцінити помилку, даних замало. Це не означає, що відповідь неправильна.</p>' : '') +
-        '<div class="actions"><button type="button" class="btn btn--secondary" id="explain-btn"' + (explaining ? ' disabled' : '') + '>Пояснити</button><button type="button" class="btn btn--secondary" id="flag-btn">Повідомити про помилку в завданні</button></div>' +
-        '<div id="explanation-status" role="status">' + (explaining ? 'Завантажуємо пояснення…' : '') + '</div><div id="report-container"></div>' +
+        '<div class="disclosure">' +
+          '<button type="button" class="disclosure__btn" id="explain-btn" aria-expanded="' + explained + '" aria-controls="explanation-status"' + (explained ? ' disabled' : '') + '>Пояснити</button>' +
+          '<div id="explanation-status" role="status">' + (explaining ? 'Завантажуємо пояснення…' : '') + '</div>' +
+        '</div>' +
+        '<div class="card__foot"><button type="button" class="btn btn--quiet" id="flag-btn">Повідомити про помилку в завданні</button></div>' +
+        '<div id="report-container"></div>' +
       '</div>' +
       '<div class="footer-row">' +
-        '<p class="keys" aria-hidden="true">Enter далі</p>' +
-        '<button type="button" class="btn btn--primary" id="continue-btn">Далі</button>' +
+        '<p class="keys" aria-hidden="true">' + kbd('Enter') + ' далі</p>' +
+        '<div class="footer-buttons"><button type="button" class="btn btn--primary" id="continue-btn">Далі</button></div>' +
       '</div>' +
     '</section>';
   }
@@ -211,29 +254,32 @@ window.Views = (function () {
     // The bar shows only the computed mastery value; a dashed bar marks a prior estimate with no answers yet.
     var skills = p.skills.map(function (s) {
       return '<li class="skill-row">' +
-        '<div><div class="skill-name">' + esc(s.label) + '</div><div class="skill-meta">' + (s.answered ? 'Оновлено за вашими відповідями' : 'Початкова оцінка: відповідей ще немає') + '</div></div>' +
+        '<div class="skill-head">' +
+          '<div class="skill-name">' + esc(s.label) + '</div>' +
+          '<div class="skill-value">' + num(s.mastery) + '</div>' +
+          '<div class="skill-meta">' + (s.answered ? 'Оновлено за вашими відповідями' : 'Початкова оцінка: відповідей ще немає') + '</div>' +
+        '</div>' +
         '<div class="meter' + (s.answered ? '' : ' meter--prior') + '" aria-hidden="true">' +
           '<span class="meter-fill" style="width:' + pct(s.mastery) + '%"></span>' +
         '</div>' +
-        '<div class="skill-value">' + num(s.mastery) + '</div>' +
       '</li>';
     }).join('');
     var words = p.words.map(function (w) {
-      return '<tr><td><span lang="de">' + esc(w.lexeme) + '</span>' + (w.skill_label ? '<div class="skill-meta">' + esc(w.skill_label) + '</div>' : '') + '</td><td class="num">' + num(w.recall) + '</td></tr>';
+      return '<tr><td><span class="word" lang="de">' + esc(w.lexeme) + '</span>' + (w.skill_label ? '<span class="skill-meta">' + esc(w.skill_label) + '</span>' : '') + '</td><td class="num">' + num(w.recall) + '</td></tr>';
     }).join('');
     return '<section class="screen screen--wide" aria-labelledby="progress-title">' +
       '<h1 id="progress-title" tabindex="-1">Прогрес</h1>' +
       '<p class="lead">Це оцінки моделі, а не тест чи рейтинг. Якщо відповідей на навичку ще немає, показано початкову оцінку.</p>' +
-      '<h2 class="panel-title">Граматичні навички</h2>' +
-      '<p class="legend">Пунктирна — початкова оцінка</p>' +
+      '<h2 class="section-title">Граматичні навички</h2>' +
+      '<p class="legend">Заповнена смуга — оцінка за вашими відповідями. Пунктирна — початкова оцінка.</p>' +
       '<ul class="skills">' + skills + '</ul>' +
-      '<h2 class="panel-title">Слова, з якими ви працювали</h2>' +
+      '<h2 class="section-title">Слова, з якими ви працювали</h2>' +
       '<table class="table">' +
         '<caption>Слів до повторення зараз: ' + p.words_due + '. У таблиці — усі слова, з якими ви вже працювали.</caption>' +
         '<thead><tr><th scope="col">Слово і навичка</th><th scope="col" class="num">Ймовірність згадати</th></tr></thead>' +
         '<tbody>' + words + '</tbody>' +
       '</table>' +
-      '<h2 class="panel-title forecast-title">Прогноз пам\'яті</h2>' +
+      '<h2 class="section-title">Прогноз пам\'яті</h2>' +
       '<p class="forecast">Прогноз на майбутнє поки не розраховується.</p>' +
     '</section>';
   }
@@ -260,7 +306,7 @@ window.Views = (function () {
   function loading() {
     return '<section class="screen" aria-labelledby="loading-title">' +
       '<h1 class="visually-hidden" id="loading-title" tabindex="-1">Завантаження</h1>' +
-      '<p class="status-line" role="status">' + SPIN + ' Завантажуємо дані…</p>' +
+      '<p class="status-line" role="status">Завантажуємо дані…</p>' +
       '<div class="skeleton" aria-hidden="true"><span class="skeleton__bar skeleton__bar--short"></span><span class="skeleton__bar skeleton__bar--prompt"></span><span class="skeleton__bar skeleton__bar--long"></span></div>' +
     '</section>';
   }

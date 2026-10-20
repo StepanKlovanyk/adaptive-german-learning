@@ -169,10 +169,14 @@
   function newView(item) {
     return { itemId: item.presentation_id, kind: item.type === 'multiple_choice' ? 'mc' : 'typed', selected: null, value: '', busy: false, fieldError: false };
   }
+  // Session strip numbers; the feedback screen shows the same strip as the exercise it follows.
+  function position() {
+    return { index: session.items_done, minutesLeft: Math.ceil(session.remaining_seconds / 60), budget: session.budget_seconds, used: Math.max(0, session.budget_seconds - session.remaining_seconds) };
+  }
   function drawExercise() {
     var item = state.item;
     if (!view || view.itemId !== item.presentation_id) view = newView(item);
-    var pos = { index: session.items_done, minutesLeft: Math.ceil(session.remaining_seconds / 60), budget: session.budget_seconds, used: Math.max(0, session.budget_seconds - session.remaining_seconds) };
+    var pos = position();
     show(view.kind === 'mc' ? V.exerciseMc(item, view, pos) : V.exerciseTyped(item, view, pos), 'exercise');
     if (view.busy) focus('pending');
     else if (view.kind === 'mc') (main.querySelector('.option[aria-checked="true"]') || main.querySelector('.option')).focus();
@@ -185,7 +189,7 @@
     var item = state.item || { before: '', after: '' };
     var savedExplanation = explanationResults[result.answer_id];
     var explanationPending = explaining !== null && explaining.answerId === result.answer_id;
-    show(V.feedback(result, item, explanationPending || savedExplanation !== undefined), 'feedback', 'continue-btn');
+    show(V.feedback(result, item, explanationPending || savedExplanation !== undefined, session ? position() : null), 'feedback', 'continue-btn');
     if (savedExplanation !== undefined) explanationStatus(savedExplanation);
     if (report && report.answerId === result.answer_id) reportForm();
   }
@@ -422,12 +426,18 @@
   function explanationStatus(text) {
     document.getElementById('explanation-status').textContent = text;
   }
+  // The button is a disclosure: disabled and expanded while the explanation is loading or shown.
+  function explainButton(open) {
+    var button = document.getElementById('explain-btn');
+    button.disabled = open;
+    button.setAttribute('aria-expanded', String(open));
+  }
   async function explain() {
     var answerId = feedback.answer_id;
     if ((explaining && explaining.answerId === answerId) || explanationResults[answerId] !== undefined) return;
     var request = { answerId: answerId, failed: false };
     explaining = request;
-    document.getElementById('explain-btn').disabled = true;
+    explainButton(true);
     explanationStatus('Завантажуємо пояснення…');
     var text;
     try {
@@ -442,7 +452,7 @@
     }
     if (screen !== 'feedback' || !feedback || feedback.answer_id !== answerId) return;
     explanationStatus(text);
-    document.getElementById('explain-btn').disabled = !request.failed;
+    explainButton(!request.failed);
   }
   // The report draft belongs to one answer: it survives explanation updates and same-answer re-renders.
   function reportForm() {
