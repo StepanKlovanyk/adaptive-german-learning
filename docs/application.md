@@ -128,6 +128,15 @@ returned in `unrecognized_fragments` and sets `unresolved`, including requests
 with a recognized topic or skill. The browser requires correction or clearing
 before creating a session. Unknown input never creates a new tag or SQL expression.
 
+When selection stops, `availability` preserves the recorded selection constraints
+together with `gain_threshold` when remaining feasible candidates fail that gate.
+`new_material_blocked_count` counts distinct unseen items excluded by
+`new_dose_cap`, not every unseen item in the bank. The summary explains that the
+session's remaining new-material allocation cannot fit those tasks and that a
+new session may select them, subject to its budget and other selection rules.
+The record and model review time are saved at the stop; reads and restarts do not
+recalculate them. Older saved records can omit the new count.
+
 ### Public exercise and submission
 
 The public exercise contains the domain `Exercise` fields, plus UI conveniences:

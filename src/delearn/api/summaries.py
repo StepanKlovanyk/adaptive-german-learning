@@ -14,18 +14,19 @@ from delearn.repro import canonical
 def selection_availability(selection, checkpoint, predictor, candidates, now_ms):
     """Explain a frozen stop without changing the scheduler's eligibility rules."""
     decision = selection.decision
+    known = {"time_infeasible", "new_dose_cap", "review_reservation", "unit_cap", "lemma_cap",
+             "repeat_time_spacing", "repeat_exercise_spacing", "budget_exhausted"}
+    constraints = {reason.rsplit(":", 1)[-1] for reason in decision.constraint_reasons} & known
     if decision.candidate_item_ids:
-        constraints = ["gain_threshold"]
-    else:
-        known = {"time_infeasible", "new_dose_cap", "review_reservation", "unit_cap", "lemma_cap",
-                 "repeat_time_spacing", "repeat_exercise_spacing", "budget_exhausted"}
-        constraints = sorted({reason.rsplit(":", 1)[-1] for reason in decision.constraint_reasons} & known)
-        if not constraints and any(reason.endswith(":format_policy") for reason in decision.constraint_reasons):
-            constraints = ["format_unavailable"]
+        constraints.add("gain_threshold")
+    if not constraints and any(reason.endswith(":format_policy") for reason in decision.constraint_reasons):
+        constraints.add("format_unavailable")
+    blocked = {c.item_id for c in candidates if f"{c.item_id}:new_dose_cap" in decision.constraint_reasons}
     units = {c.unit_id for c in candidates if selection.session.format_scope in {"auto", c.format}}
     future = [predictor.due_at_ms(checkpoint.model, unit) for unit in units]
     future = [due for due in future if math.isfinite(due) and due > now_ms]
-    return {"constraints": constraints, "next_review_at_ms": math.ceil(min(future)) if future else None}
+    return {"constraints": sorted(constraints), "new_material_blocked_count": len(blocked),
+            "next_review_at_ms": math.ceil(min(future)) if future else None}
 
 
 def _values(checkpoint, at_ms):
