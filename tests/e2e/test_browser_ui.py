@@ -39,6 +39,9 @@ class BrowserApp:
         self.waiting = []
         self.drop = None
         self.responses = []
+        # hold_response(path) keeps a response after the server committed it, until release_responses().
+        self.hold_response = None
+        self.held_responses = []
         self.page.on("pageerror", lambda error: self.errors.append(str(error)))
         self.page.route("**/*", self.dispatch)
 
@@ -85,6 +88,12 @@ class BrowserApp:
             self.drop = None
             route.abort("connectionreset")
             return
+        if self.hold_response and self.hold_response(urlsplit(request.url).path):
+            self.held_responses.append((route, response))
+            return
+        self.fulfill(route, response)
+
+    def fulfill(self, route, response):
         route.fulfill(
             status=response.status_code,
             headers=dict(response.headers),
@@ -97,6 +106,12 @@ class BrowserApp:
         for route in waiting:
             self.deliver(route)
 
+    def release_responses(self):
+        self.hold_response = None
+        held, self.held_responses = self.held_responses, []
+        for route, response in held:
+            self.fulfill(route, response)
+
     def login(self):
         self.page.goto("http://localhost/")
         expect(self.page.locator("#secret")).to_be_visible()
@@ -105,16 +120,16 @@ class BrowserApp:
         self.page.locator("#login-btn").click()
         expect(self.page.locator("#start-title")).to_be_visible()
 
-    def scoped(self, skill, format="type_form", budget=600):
+    def scoped(self, skill, format="type_form", budget=600, extra=None):
         client = TestClient(
             create_app(self.app, SECRET), headers={"Authorization": "Bearer " + SECRET}
         )
         sid = session(client, skill, format, budget)
+        # extra adds saved-state fields (used to damage them on purpose); sessionId is always the real session.
+        record = json.dumps(dict(extra or {}, sessionId=sid))
         self.page.add_init_script(
             "if (!sessionStorage.getItem('seed-" + sid + "')) {"
-            "localStorage.setItem('delearn-local-action-v1', JSON.stringify({sessionId: '"
-            + sid
-            + "'}));"
+            "localStorage.setItem('delearn-local-action-v1', JSON.stringify(" + record + "));"
             "sessionStorage.setItem('seed-" + sid + "', '1'); }"
         )
         self.page.goto("http://localhost/?session=" + sid + "#/exercise")
@@ -145,9 +160,11 @@ class BrowserApp:
 def browser_app(tmp_path, request):
     with sync_playwright() as p:
         browser = p.chromium.launch()
-        page = browser.new_page(
+        # An explicit context lets a test open a second page that shares the same storage.
+        context = browser.new_context(
             viewport={"width": request.param[0], "height": request.param[1]}
         )
+        page = context.new_page()
         app = BrowserApp(tmp_path, page)
         yield app
         assert app.errors == []
@@ -282,6 +299,351 @@ def test_browser_lost_answer_and_ack_responses_are_exactly_once(browser_app):
     expect(page.locator("#error-title")).not_to_be_visible()
     assert len(b.app.store().events()) == 2
     assert b.app.store().verify_replay()["equal"]
+
+
+def _session_rows(b):
+    with b.app.store().connection() as db:
+        return db.execute("SELECT COUNT(*) FROM app_sessions").fetchone()[0]
+
+
+def _posts(b, path):
+    return [r for r in b.requests if r[0] == "POST" and r[1] == path]
+
+
+def _gets(b, path):
+    return [r for r in b.requests if r[0] == "GET" and r[1] == path]
+
+
+def test_browser_resume_is_navigation_only_and_keeps_pending_feedback(browser_app):
+    b, page = browser_app, browser_app.page
+    b.login()
+    sid = b.scoped("partizip_ii")
+    expect(page.locator("#answer")).to_be_visible()
+    page.locator("#answer").fill("gemacht")
+    page.keyboard.press("Enter")
+    expect(page.locator("#feedback-title")).to_have_text("Правильно")
+    assert _session_rows(b) == 1
+    b.requests.clear()
+    # Feedback is pending (no acknowledgement yet): Resume by mouse returns to it.
+    page.get_by_role("link", name="Сесія", exact=True).click()
+    expect(page.locator("#resume-btn")).to_be_visible()
+    expect(page.locator("#start-btn")).to_be_disabled()
+    expect(page.locator(".pending-note")).to_be_visible()
+    b.snap("start-pending")
+    page.locator("#resume-btn").click()
+    expect(page.locator("#feedback-title")).to_have_text("Правильно")
+    expect(page.locator("#continue-btn")).to_be_focused()
+    # Resume by keyboard returns to the same feedback as well.
+    page.get_by_role("link", name="Сесія", exact=True).click()
+    page.locator("#resume-btn").focus()
+    page.keyboard.press("Enter")
+    expect(page.locator("#continue-btn")).to_be_focused()
+    assert _posts(b, "/sessions") == []
+    assert _posts(b, "/scope/parse") == []
+    assert _session_rows(b) == 1
+    assert page.evaluate(
+        "JSON.parse(localStorage.getItem('delearn-local-action-v1')).sessionId"
+    ) == sid
+    # Enter in the focus field must not start a session while the saved status is in flight.
+    b.hold = lambda path: path == "/sessions/" + sid
+    page.get_by_role("link", name="Сесія", exact=True).click()
+    expect(page.locator("#start-btn")).to_be_disabled()
+    page.locator("#focus-input").focus()
+    page.keyboard.press("Enter")
+    page.wait_for_timeout(100)
+    assert _posts(b, "/sessions") == []
+    b.release()
+    expect(page.locator(".pending-note")).to_be_visible()
+    expect(page.locator("#start-btn")).to_be_disabled()
+    page.locator("#resume-btn").click()
+    expect(page.locator("#continue-btn")).to_be_focused()
+    page.locator("#continue-btn").click()
+    expect(page.locator("#continue-btn")).not_to_be_attached()
+    assert len([r for r in b.requests if r[0] == "POST" and r[1].endswith("/ack")]) == 1
+    assert _posts(b, "/sessions") == []
+    assert _session_rows(b) == 1
+    assert b.app.store().verify_replay()["equal"]
+
+
+def _wait_held(b):
+    for _ in range(200):
+        if b.held_responses:
+            return
+        b.page.wait_for_timeout(25)
+    raise AssertionError("The request was not committed and held")
+
+
+def test_browser_late_answer_does_not_render_into_newer_route(browser_app):
+    b, page = browser_app, browser_app.page
+    b.login()
+    b.scoped("partizip_ii")
+    expect(page.locator("#answer")).to_be_visible()
+    page.get_by_role("link", name="Прогрес", exact=True).click()
+    expect(page.locator("#progress-title")).to_be_visible()
+    page.evaluate("location.hash = '#/exercise'")
+    expect(page.locator("#answer")).to_be_visible()
+    page.locator("#answer").fill("gemacht")
+    b.hold_response = lambda path: path == "/answers"
+    page.keyboard.press("Enter")
+    _wait_held(b)
+    assert len(b.app.store().events()) == 1
+    page.go_back()
+    expect(page.locator("#progress-title")).to_be_visible()
+    b.release_responses()
+    page.wait_for_timeout(200)
+    assert page.url.endswith("#/progress")
+    expect(page.locator("#progress-title")).to_be_focused()
+    expect(page.locator('[data-nav="progress"]')).to_have_attribute("aria-current", "page")
+    expect(page.locator("#feedback-title")).to_have_count(0)
+    b.snap("progress-after-late-answer")
+    # The committed answer is recovered once the exercise is opened again.
+    page.evaluate("location.hash = '#/exercise'")
+    expect(page.locator("#feedback-title")).to_have_text("Правильно")
+    expect(page.locator("#continue-btn")).to_be_focused()
+    assert len([r for r in b.requests if r[0] == "POST" and r[1] == "/answers"]) == 1
+    assert len(b.app.store().events()) == 1
+    page.locator("#continue-btn").click()
+    expect(page.locator("#continue-btn")).not_to_be_attached()
+    assert len([r for r in b.requests if r[0] == "POST" and r[1].endswith("/ack")]) == 1
+    assert len(b.app.store().events()) == 2
+    assert b.app.store().verify_replay()["equal"]
+
+
+def test_browser_held_ack_then_back_does_not_render_next_exercise(browser_app):
+    b, page = browser_app, browser_app.page
+    b.login()
+    b.scoped("partizip_ii")
+    expect(page.locator("#answer")).to_be_visible()
+    page.get_by_role("link", name="Прогрес", exact=True).click()
+    expect(page.locator("#progress-title")).to_be_visible()
+    page.evaluate("location.hash = '#/exercise'")
+    page.locator("#answer").fill("gemacht")
+    page.keyboard.press("Enter")
+    expect(page.locator("#feedback-title")).to_have_text("Правильно")
+    b.hold_response = lambda path: path.endswith("/ack")
+    page.locator("#continue-btn").click()
+    _wait_held(b)
+    assert len(b.app.store().events()) == 2
+    page.go_back()
+    expect(page.locator("#progress-title")).to_be_visible()
+    b.release_responses()
+    page.wait_for_timeout(200)
+    assert page.url.endswith("#/progress")
+    expect(page.locator("#progress-title")).to_be_focused()
+    expect(page.locator('[data-nav="progress"]')).to_have_attribute("aria-current", "page")
+    expect(page.locator("#answer")).to_have_count(0)
+    expect(page.locator("#continue-btn")).to_have_count(0)
+    expect(page.locator("#summary-title")).to_have_count(0)
+    assert len([r for r in b.requests if r[0] == "POST" and r[1].endswith("/ack")]) == 1
+    assert len(b.app.store().events()) == 2
+    assert b.app.store().verify_replay()["equal"]
+
+
+def _session_id(page):
+    return page.evaluate(
+        "JSON.parse(localStorage.getItem('delearn-local-action-v1')).sessionId"
+    )
+
+
+def _attach_tab(b, page, sid=None):
+    page.route("**/*", b.dispatch)
+    page.on("pageerror", lambda error: b.errors.append(str(error)))
+    if sid:
+        # Seeded before the first load, as BrowserApp.scoped does, so no unload can overwrite the record.
+        page.add_init_script(
+            "if (!sessionStorage.getItem('seed-" + sid + "')) {"
+            "localStorage.setItem('delearn-local-action-v1', JSON.stringify({sessionId: '"
+            + sid
+            + "'}));"
+            "sessionStorage.setItem('seed-" + sid + "', '1'); }"
+        )
+
+
+def _acks(b):
+    return [r for r in b.requests if r[0] == "POST" and r[1].endswith("/ack")]
+
+
+def test_browser_stale_tab_adopts_scored_result_and_acks_once(browser_app):
+    b, page = browser_app, browser_app.page
+    b.login()
+    sid = b.scoped("partizip_ii")
+    expect(page.locator("#answer")).to_be_visible()
+    # The second tab has its own storage on the same backend, so it still shows the presentation the first tab scores.
+    other = page.context.browser.new_context(viewport=page.viewport_size).new_page()
+    _attach_tab(b, other, sid)
+    other.goto("http://localhost/")
+    expect(other.locator("#secret")).to_be_visible()
+    other.locator("#secret").fill(SECRET)
+    other.locator("#login-btn").click()
+    expect(other.locator("#start-title")).to_be_visible()
+    other.goto("http://localhost/#/exercise")
+    expect(other.locator("#answer")).to_be_visible()
+    page.locator("#answer").fill("gemacht")
+    page.keyboard.press("Enter")
+    expect(page.locator("#feedback-title")).to_have_text("Правильно")
+    other.locator("#answer").fill("machte")
+    other.keyboard.press("Enter")
+    # The rejected request is not replayed; the first tab's scored result is adopted instead.
+    expect(other.locator("#feedback-title")).to_have_text("Правильно")
+    assert len(_posts(b, "/answers")) == 2
+    assert sum(1 for p, s, _ in b.responses if p == "/answers" and s == 409) == 1
+    assert len(b.app.store().events()) == 1
+    other.reload()
+    expect(other.locator("#feedback-title")).to_have_text("Правильно")
+    assert len(_posts(b, "/answers")) == 2
+    other.locator("#continue-btn").click()
+    expect(other.locator("#continue-btn")).not_to_be_attached()
+    assert len(_acks(b)) == 1
+    # The first tab acknowledges the same answer again: the server returns the existing acknowledgement.
+    page.locator("#continue-btn").click()
+    expect(page.locator("#continue-btn")).not_to_be_attached()
+    assert len(_acks(b)) == 2
+    assert len(b.app.store().events()) == 2
+    assert b.app.store().verify_replay()["equal"]
+
+
+def test_browser_shared_record_keeps_new_session_after_old_tab_closes(browser_app):
+    b, page = browser_app, browser_app.page
+    b.login()
+    b.scoped("partizip_ii")
+    expect(page.locator("#answer")).to_be_visible()
+    old = _session_id(page)
+    second = page.context.new_page()
+    _attach_tab(b, second)
+    second.goto("http://localhost/#/exercise")
+    expect(second.locator("#answer")).to_be_visible()
+    page.evaluate("location.hash = '#/start'")
+    expect(page.locator("#start-title")).to_be_visible()
+    page.locator("#focus-input").fill("partizip_ii")
+    page.locator("#start-btn").click()
+    expect(page.locator("#answer")).to_be_visible()
+    new = _session_id(page)
+    assert new != old
+    # The old tab keeps its interval running until it closes: record every session id it writes, and sample the pointer.
+    second.evaluate(
+        "window.__ids = []; const o = localStorage.setItem.bind(localStorage);"
+        "localStorage.setItem = function (k, v) {"
+        " if (k === 'delearn-local-action-v1') window.__ids.push(JSON.parse(v).sessionId);"
+        " return o(k, v); };"
+    )
+    for _ in range(25):
+        assert _session_id(page) == new
+        page.wait_for_timeout(100)
+    written = second.evaluate("window.__ids")
+    second.close()
+    page.wait_for_timeout(300)
+    assert _session_id(page) == new
+    assert old not in written
+
+
+SAVED_STATE_DAMAGE = [
+    "{",
+    "null",
+    "[]",
+    "1",
+    '"x"',
+    "true",
+    '{"sessionId": 42}',
+    '{"rev": -1}',
+    '{"acknowledged": "yes"}',
+    '{"timer": "bad"}',
+    '{"timer": {"active": -1, "interrupted": 0}}',
+    '{"pending": {"key": 3}}',
+    '{"ack": {"answer_id": 7}}',
+    '{"item": "bad"}',
+]
+RECOVERY_NOTICE = "Частину локальних даних браузера пошкоджено"
+
+
+@pytest.mark.parametrize("raw", SAVED_STATE_DAMAGE)
+def test_browser_damaged_saved_state_is_discarded_with_notice(browser_app, raw):
+    b, page = browser_app, browser_app.page
+    page.add_init_script(
+        "if (!sessionStorage.getItem('damaged')) {"
+        "sessionStorage.setItem('damaged', '1');"
+        "localStorage.setItem('delearn-local-action-v1', " + json.dumps(raw) + "); }"
+    )
+    page.goto("http://localhost/")
+    expect(page.locator("#secret")).to_be_visible()
+    expect(page.get_by_text(RECOVERY_NOTICE)).to_be_visible()
+    b.login()
+    expect(page.get_by_text(RECOVERY_NOTICE)).to_have_count(0)
+
+
+def test_browser_valid_session_recovers_from_damaged_item_and_timer(browser_app):
+    b, page = browser_app, browser_app.page
+    b.login()
+    b.scoped("partizip_ii", extra={"item": "bad", "timer": "bad"})
+    expect(page.locator("#answer")).to_be_visible()
+    expect(page.get_by_text(RECOVERY_NOTICE)).to_be_visible()
+    page.locator("#answer").fill("gemacht")
+    page.keyboard.press("Enter")
+    expect(page.locator("#feedback-title")).to_have_text("Правильно")
+    assert len(b.app.store().events()) == 1
+    assert b.app.store().verify_replay()["equal"]
+
+
+def test_browser_valid_pending_answer_survives_damaged_timer_and_restart(browser_app):
+    b, page = browser_app, browser_app.page
+    b.login()
+    b.scoped("partizip_ii")
+    expect(page.locator("#answer")).to_be_visible()
+    page.locator("#answer").fill("gemacht")
+    b.drop = lambda path: path == "/answers"
+    page.keyboard.press("Enter")
+    expect(page.locator("#error-title")).to_be_visible()
+    original = [r for r in b.requests if r[1] == "/answers"][-1]
+    saved = "JSON.parse(localStorage.getItem('delearn-local-action-v1')).pending"
+    pending = page.evaluate(saved)
+    assert len(b.app.store().events()) == 1
+    # One-shot: the saved timer is damaged before the app runs after the reload.
+    page.add_init_script(
+        "if (!sessionStorage.getItem('damage-timer')) {"
+        "sessionStorage.setItem('damage-timer', '1');"
+        "var record = JSON.parse(localStorage.getItem('delearn-local-action-v1'));"
+        "record.timer = 'bad';"
+        "localStorage.setItem('delearn-local-action-v1', JSON.stringify(record)); }"
+    )
+    b.restart()
+    page.reload()
+    expect(page.locator("#feedback-title")).to_have_text("Правильно")
+    assert page.evaluate(saved) == pending
+    assert [r for r in b.requests if r[1] == "/answers"][-1] == original
+    assert len(b.app.store().events()) == 1
+    assert b.app.store().verify_replay()["equal"]
+
+
+@pytest.mark.parametrize("hash_path", ["#/start", "#/exercise"])
+def test_browser_missing_saved_session_is_not_reported_offline(browser_app, hash_path):
+    b, page = browser_app, browser_app.page
+    b.login()
+    # The query makes this a full load, so the init script seeds the pointer; a hash-only change would not run it.
+    page.add_init_script(
+        "if (!sessionStorage.getItem('missing-seed')) {"
+        "sessionStorage.setItem('missing-seed', '1');"
+        "localStorage.setItem('delearn-local-action-v1', JSON.stringify({sessionId: 'missing-session'})); }"
+    )
+    page.goto("http://localhost/?missing=1" + hash_path)
+    expect(page.locator("#missing-title")).to_have_text("Збережену сесію не знайдено")
+    expect(page.locator("#start-btn")).to_have_count(0)
+    # Longer than the 4-second reconnect interval: a missing session must not start the offline retry loop.
+    page.wait_for_timeout(5000)
+    assert len(_gets(b, "/sessions/missing-session")) == 1
+    expect(page.locator(".banner")).to_have_count(0)
+    assert page.evaluate(
+        "JSON.parse(localStorage.getItem('delearn-local-action-v1')).sessionId"
+    ) == "missing-session"
+    b.snap("missing-session")
+    rows = _session_rows(b)
+    b.requests.clear()
+    page.locator("#discard-btn").click()
+    expect(page.locator("#start-title")).to_be_visible()
+    page.locator("#focus-input").fill("partizip_ii")
+    page.locator("#start-btn").click()
+    expect(page.locator(".prompt")).to_be_visible()
+    assert len(_posts(b, "/sessions")) == 1
+    assert _session_rows(b) == rows + 1
+    assert len(b.app.store().events()) == 0
 
 
 def test_browser_empty_loading_offline_and_provider_pending(browser_app):

@@ -245,8 +245,20 @@ window.Views = (function () {
     '</section>';
   }
 
+  function missing() {
+    return '<section class="screen state-panel" aria-labelledby="missing-title">' +
+      '<h1 id="missing-title" tabindex="-1">Збережену сесію не знайдено</h1>' +
+      '<p>Сервер не має цієї сесії, тому продовжити її не можна. Локальне посилання залишиться, доки ви його не приберете. Нову сесію без вашого рішення ми не створюємо.</p>' +
+      '<div class="actions">' +
+        '<button type="button" class="btn btn--primary" id="discard-btn">Прибрати локальне посилання й почати нову сесію</button>' +
+        '<button type="button" class="btn btn--secondary" id="check-btn">Перевірити ще раз</button>' +
+      '</div>' +
+    '</section>';
+  }
+
   return {
     login: login,
+    missing: missing,
     pending: pending,
     esc: esc,
     start: start,

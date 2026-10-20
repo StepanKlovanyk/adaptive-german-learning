@@ -2,10 +2,12 @@
 (function () {
   'use strict';
   var Api = window.Api, V = window.Views, main = document.getElementById('main');
-  var storageKey = 'delearn-local-action-v1';
-  var saved;
-  try { saved = JSON.parse(localStorage.getItem(storageKey) || '{}'); } catch (_) { saved = {}; }
-  var state = saved, session = null, view = null, feedback = null;
+  var storageKey = 'delearn-local-action-v1', recordLock = 'delearn-local-record-v1';
+  var noticeText = 'Частину локальних даних браузера пошкоджено, її відхилено. Дані на сервері не змінено.';
+  var answerKeys = ['presentation_id', 'exercise_id', 'exercise_revision', 'kind', 'raw_text', 'choice_id', 'submitted_at_ms', 'elapsed_ms', 'interruption_ms'];
+  var ackKeys = ['received_at_ms', 'elapsed_ms', 'interruption_ms'];
+  var recoveryNote = false;
+  var state = readRecord(), session = null, view = null, feedback = null;
   var prefs = { budget: 10, situation: null, focus: '' };
   var screen = '', busy = false, epoch = 0, retryAction = null, reconnect = null;
   var tickAt = performance.now(), wasHidden = document.hidden;
@@ -18,16 +20,102 @@
     }
     wasHidden = document.hidden;
   }
-  function persist() {
-    tick();
-    try { localStorage.setItem(storageKey, JSON.stringify(state)); }
-    catch (_) { throw new Error('Для безпечного повторного надсилання потрібне локальне сховище браузера.'); }
+  function isObject(value) { return value !== null && typeof value === 'object' && !Array.isArray(value); }
+  function isText(value) { return typeof value === 'string' && value.length > 0; }
+  function isCount(value) { return Number.isInteger(value) && value >= 0; }
+  function hasKeys(value, keys) {
+    var own = Object.keys(value);
+    return own.length === keys.length && keys.every(function (key) { return own.includes(key); });
   }
-  setInterval(function () { if (state.item) { try { persist(); } catch (_) {} } }, 1000);
+  function validAnswer(body) {
+    return isObject(body) && hasKeys(body, answerKeys) && isText(body.presentation_id) && isText(body.exercise_id) &&
+      Number.isInteger(body.exercise_revision) && body.exercise_revision >= 1 &&
+      ['text', 'choice', 'dont_know'].includes(body.kind) &&
+      (body.raw_text === null || (typeof body.raw_text === 'string' && body.raw_text.length <= 256)) &&
+      (body.choice_id === null || isText(body.choice_id)) &&
+      isCount(body.submitted_at_ms) && isCount(body.elapsed_ms) && isCount(body.interruption_ms);
+  }
+  function validPending(pending) { return isObject(pending) && isText(pending.key) && validAnswer(pending.body); }
+  function validAck(ack) {
+    return isObject(ack) && isText(ack.answer_id) && isObject(ack.body) && hasKeys(ack.body, ackKeys) &&
+      isCount(ack.body.received_at_ms) && isCount(ack.body.elapsed_ms) && isCount(ack.body.interruption_ms);
+  }
+  function validItem(item) {
+    return isObject(item) && isText(item.presentation_id) && isText(item.exercise_id) &&
+      Number.isInteger(item.revision) && item.revision >= 1 && typeof item.type === 'string' &&
+      (item.type !== 'multiple_choice' || Array.isArray(item.options));
+  }
+  function validTimer(value) {
+    return isObject(value) && Number.isFinite(value.active) && value.active >= 0 &&
+      Number.isFinite(value.interrupted) && value.interrupted >= 0;
+  }
+  // A damaged part of the shared record is dropped and the valid rest is kept, so a valid pending answer is still retried unchanged.
+  // A damaged session pointer or revision makes the whole record unusable, and the empty state is used instead.
+  function sanitizeRecord(raw) {
+    if (!isObject(raw) || (raw.rev !== undefined && !isCount(raw.rev)) || (raw.sessionId !== undefined && !isText(raw.sessionId))) {
+      return { record: { rev: 0 }, damaged: true };
+    }
+    var record = { rev: raw.rev === undefined ? 0 : raw.rev }, damaged = false;
+    if (raw.sessionId !== undefined) record.sessionId = raw.sessionId;
+    var checks = {
+      item: validItem, pending: validPending, ack: validAck,
+      acknowledged: function (value) { return typeof value === 'boolean'; }, timer: validTimer
+    };
+    Object.keys(checks).forEach(function (key) {
+      var value = raw[key];
+      if (value === undefined) return;
+      if ((key === 'pending' || key === 'ack') && value === null) { record[key] = null; return; }
+      if (checks[key](value)) record[key] = value; else damaged = true;
+    });
+    return { record: record, damaged: damaged };
+  }
+  function readRecord() {
+    var raw;
+    try { raw = JSON.parse(localStorage.getItem(storageKey) || '{}'); } catch (_) { raw = null; }
+    var result = sanitizeRecord(raw);
+    if (result.damaged) recoveryNote = true;
+    return result.record;
+  }
+  function staleRecord() {
+    var error = new Error('Запис змінено в іншій вкладці.');
+    error.stale = true;
+    return error;
+  }
+  // The check and the write of the shared record run under one Web Lock. A tab whose revision is no longer current
+  // refuses to write; a semantic change (bump) starts a new revision, so other tabs stop saving their older state.
+  async function store(bump) {
+    tick();
+    if (!navigator.locks) throw new Error('Для безпечного повторного надсилання потрібне локальне сховище браузера.');
+    await navigator.locks.request(recordLock, function () {
+      if ((readRecord().rev || 0) !== (state.rev || 0)) throw staleRecord();
+      if (bump) state.rev = (state.rev || 0) + 1;
+      state.timer = timer;
+      try { localStorage.setItem(storageKey, JSON.stringify(state)); }
+      catch (_) { throw new Error('Для безпечного повторного надсилання потрібне локальне сховище браузера.'); }
+    });
+  }
+  function persist() { return store(true); }
+  function saveTimer() { store(false).catch(function () {}); }
+  function adopt(record) {
+    state = record; feedback = null;
+    if (!view || !state.item || view.itemId !== state.item.presentation_id) view = null;
+    if (view) view.busy = false;
+    timer = state.timer || { active: 0, interrupted: 0 }; tickAt = performance.now();
+  }
+  function reconcile() { adopt(readRecord()); route(); }
+  setInterval(function () { if (state.item && !state.acknowledged) saveTimer(); }, 1000);
   document.addEventListener('visibilitychange', function () { tick(); });
-  window.addEventListener('pagehide', function () { try { persist(); } catch (_) {} });
+  window.addEventListener('pagehide', function () { if (state.item && !state.acknowledged) saveTimer(); });
   function focus(id) { var el = document.getElementById(id); if (el) el.focus(); }
-  function show(html, name, id) { main.innerHTML = html; screen = name; if (id) focus(id); }
+  function show(html, name, id) {
+    main.innerHTML = html; screen = name;
+    // The notice waits for the first screen that is not the loading placeholder, so it is not lost behind it.
+    if (recoveryNote && name !== 'loading') {
+      main.insertAdjacentHTML('afterbegin', '<p class="pending-note" role="status">' + noticeText + '</p>');
+      recoveryNote = false;
+    }
+    if (id) focus(id);
+  }
   function nav(section) {
     document.querySelectorAll('[data-nav]').forEach(function (a) {
       if (a.dataset.nav === section) a.setAttribute('aria-current', 'page');
@@ -37,6 +125,28 @@
   function go(path) {
     if (location.hash === '#/' + path) route(); else location.hash = '#/' + path;
   }
+  function missingError() {
+    var error = new Error('Збережену сесію не знайдено.');
+    error.missing = true;
+    return error;
+  }
+  // A session the server does not know is reported apart from connectivity problems, so it is never retried as offline.
+  async function sessionRequest(path) {
+    try { return await Api.request(path); }
+    catch (error) { if (error.status === 404) throw missingError(); throw error; }
+  }
+  async function sessionGet(path) { return (await sessionRequest(path)).data; }
+  function showMissing() {
+    feedback = null; view = null; retryAction = null;
+    show(V.missing(), 'missing', 'missing-title');
+  }
+  // Only the local reference and its saved state are removed; the server is not contacted and no session is created here.
+  async function discardSession() {
+    state = { rev: state.rev || 0 }; session = null; view = null; feedback = null; retryAction = null;
+    timer = { active: 0, interrupted: 0 }; tickAt = performance.now();
+    await persist();
+    go('start');
+  }
   function fail(error, retry) {
     retryAction = retry;
     if (error.status === 401) { show(V.login(), 'login', 'secret'); return; }
@@ -45,7 +155,12 @@
   async function action(fn) {
     if (busy) return;
     busy = true;
-    try { await fn(); } catch (error) { fail(error, fn); }
+    var ticket = epoch;
+    // A late failure must not replace a newer route; the saved pending request is retried when the exercise opens again.
+    try { await fn(); } catch (error) {
+      if (error.stale) reconcile();
+      else if (ticket === epoch) { if (error.missing) showMissing(); else fail(error, fn); }
+    }
     finally { busy = false; }
   }
   function drawExercise() {
@@ -70,13 +185,13 @@
     var ticket = epoch;
     if (!state.sessionId) { go('start'); return; }
     show(V.loading(), 'loading', 'loading-title');
-    session = await Api.get('/sessions/' + encodeURIComponent(state.sessionId));
+    session = await sessionGet('/sessions/' + encodeURIComponent(state.sessionId));
     if (ticket !== epoch) return;
     if (session.pending_feedback) { drawFeedback(session.pending_feedback); return; }
     if (session.status !== 'active') { go('summary'); return; }
     // A completed acknowledgement is authoritative even if its response was lost.
-    if (state.ack && !session.pending_feedback) { state.ack = null; state.pending = null; state.acknowledged = true; persist(); }
-    var response = await Api.request('/sessions/' + encodeURIComponent(state.sessionId) + '/next');
+    if (state.ack && !session.pending_feedback) { state.ack = null; state.pending = null; state.acknowledged = true; await persist(); }
+    var response = await sessionRequest('/sessions/' + encodeURIComponent(state.sessionId) + '/next');
     if (ticket !== epoch) return;
     if (response.status === 204) { go('summary'); return; }
     if (response.status === 202) {
@@ -86,19 +201,37 @@
       return;
     }
     var item = response.data;
-    if (!state.item || state.item.presentation_id !== item.presentation_id) {
+    var known = state.item ? state.item.presentation_id : (state.pending ? state.pending.body.presentation_id : null);
+    if (known === item.presentation_id) {
+      // The item part was discarded as damaged, but a valid pending answer belongs to this presentation: it is kept and retried unchanged.
+      if (!state.item) { state.item = item; view = null; await persist(); }
+    } else {
       state.item = item; state.pending = null; state.ack = null; state.acknowledged = false;
-      timer = { active: 0, interrupted: 0 }; state.timer = timer; tickAt = performance.now(); view = null; persist();
+      timer = { active: 0, interrupted: 0 }; state.timer = timer; tickAt = performance.now(); view = null; await persist();
     }
     // Lost answer response: retry the identical serialized request and identity.
     if (state.pending) { await sendAnswer(); return; }
     drawExercise();
   }
   async function sendAnswer() {
+    var ticket = epoch;
     if (view) { view.busy = true; drawExercise(); }
-    var pending = state.pending;
-    var result = await Api.post('/answers', pending.body, pending.key);
-    drawFeedback(result);
+    var pending = state.pending, result;
+    try { result = await Api.post('/answers', pending.body, pending.key); }
+    catch (error) {
+      if (error.code !== 'stale_presentation') throw error;
+      // The presentation is already closed: the rejected request is never replayed. Its scored result is adopted, or the request is dropped.
+      var current = await sessionGet('/sessions/' + encodeURIComponent(state.sessionId));
+      if (ticket !== epoch) return;
+      var scored = current.presentation_id === pending.body.presentation_id ? current.pending_feedback : null;
+      state.pending = null; state.ack = null; state.acknowledged = false;
+      await persist();
+      if (view) view.busy = false;
+      if (!scored) { if (ticket === epoch) fail(error, exercise); return; }
+      result = scored;
+    }
+    // A late commit stays in the saved record; opening the exercise again recovers it.
+    if (ticket === epoch) drawFeedback(result);
   }
   async function submit(kind) {
     if (busy || screen !== 'exercise' || !view || view.busy) return;
@@ -117,29 +250,42 @@
         choice_id: kind !== 'dont_know' && view.kind === 'mc' ? view.selected : null,
         submitted_at_ms: Date.now(), elapsed_ms: Math.floor(timer.active), interruption_ms: Math.floor(timer.interrupted)
       } };
-      persist();
+      await persist();
       retryAction = sendAnswer;
       await sendAnswer();
     });
   }
   async function acknowledge() {
     if (!feedback) return;
+    var ticket = epoch;
     var button = document.getElementById('continue-btn'); if (button) button.disabled = true;
     tick();
-    if (!state.ack) state.ack = { received_at_ms: Date.now(), elapsed_ms: Math.max(feedback.elapsed_ms, Math.floor(timer.active)), interruption_ms: Math.max(feedback.interruption_ms, Math.floor(timer.interrupted)) };
-    persist();
-    await Api.post('/feedback/' + encodeURIComponent(feedback.answer_id) + '/ack', state.ack);
-    state.acknowledged = true; state.ack = null; state.pending = null; persist();
+    // The acknowledgement is bound to the answer it confirms and is replayed unchanged after a lost response.
+    if (!state.ack || state.ack.answer_id !== feedback.answer_id) state.ack = { answer_id: feedback.answer_id, body: { received_at_ms: Date.now(), elapsed_ms: Math.max(feedback.elapsed_ms, Math.floor(timer.active)), interruption_ms: Math.max(feedback.interruption_ms, Math.floor(timer.interrupted)) } };
+    var ack = state.ack;
+    await persist();
+    await Api.post('/feedback/' + encodeURIComponent(ack.answer_id) + '/ack', ack.body);
+    // A reconcile during the request replaced the record; the acknowledgement is then recovered from the authoritative session.
+    if (ticket !== epoch) return;
+    state.acknowledged = true; state.ack = null; state.pending = null; await persist();
     feedback = null; view = null;
-    await exercise();
+    if (ticket === epoch) await exercise();
   }
   async function start() {
+    var ticket = epoch, rev = state.rev;
     prefs.budget = Number(document.querySelector('input[name="budget"]:checked').value);
     prefs.focus = document.getElementById('focus-input').value;
+    // Pending feedback of the saved session must be shown before any new session is created.
+    if (state.sessionId) {
+      var recheck = await sessionGet('/sessions/' + encodeURIComponent(state.sessionId));
+      if (recheck.pending_feedback) { go('exercise'); return; }
+    }
     var parsed = await Api.post('/scope/parse', { text: prefs.focus + ' ' + (prefs.situation || '') });
     session = await Api.post('/sessions', { budget_seconds: prefs.budget * 60, topics: parsed.topics, skills: parsed.skills, format: 'auto' });
-    state = { sessionId: session.id }; timer = { active: 0, interrupted: 0 }; view = null; feedback = null; persist();
-    go('exercise');
+    // The revision seen before the request: a tab that was overtaken must not write the new session pointer.
+    state = { sessionId: session.id, rev: rev }; timer = { active: 0, interrupted: 0 }; view = null; feedback = null; await persist();
+    // The new session is saved either way; navigate only if the user is still on the start screen.
+    if (ticket === epoch) go('exercise');
   }
   async function route() {
     var ticket = ++epoch;
@@ -154,24 +300,28 @@
         show(V.progress(p.words.length || p.state_revision > 0 ? p : null), 'progress', 'progress-title'); return;
       }
       if (path === 'summary' && state.sessionId) {
-        var s = await Api.get('/sessions/' + encodeURIComponent(state.sessionId) + '/summary');
+        var s = await sessionGet('/sessions/' + encodeURIComponent(state.sessionId) + '/summary');
         if (ticket !== epoch) return;
         show(V.summary(s), 'summary', 'summary-title'); return;
       }
       await Api.get('/readiness'); if (ticket !== epoch) return;
       show(V.start(prefs, false), 'start', 'start-title');
       if (state.sessionId) {
-        var resume = document.createElement('button'); resume.className = 'btn btn--secondary'; resume.id = 'resume-btn'; resume.textContent = 'Повернутися до сесії'; main.querySelector('.footer-row').prepend(resume);
-        var current = await Api.get('/sessions/' + encodeURIComponent(state.sessionId));
-        if (current.pending_feedback && ticket === epoch) {
-          document.getElementById('start-btn').disabled = true;
+        var resume = document.createElement('button'); resume.type = 'button'; resume.className = 'btn btn--secondary'; resume.id = 'resume-btn'; resume.textContent = 'Повернутися до сесії'; main.querySelector('.footer-row').prepend(resume);
+        var startButton = document.getElementById('start-btn');
+        startButton.disabled = true;
+        var current = await sessionGet('/sessions/' + encodeURIComponent(state.sessionId));
+        if (ticket !== epoch) return;
+        if (current.pending_feedback) {
           var notice = document.createElement('p'); notice.className = 'pending-note'; notice.setAttribute('role', 'status');
           notice.textContent = 'Спершу перегляньте результат останньої відповіді й натисніть «Далі».';
           main.querySelector('#start-form').prepend(notice);
-        }
+        } else startButton.disabled = false;
       }
     } catch (error) {
       if (ticket !== epoch) return;
+      if (error.missing) { showMissing(); return; }
+      if (error.stale) { reconcile(); return; }
       if (error.status === 401) show(V.login(), 'login', 'secret');
       else if (path === 'start') {
         show(V.start(prefs, true), 'offline', 'start-title');
@@ -198,8 +348,10 @@
   }
   async function flag() {
     var reason = document.getElementById('flag-reason').value.trim(); if (!reason) return;
+    var ticket = epoch;
     await Api.post('/bank/' + encodeURIComponent(feedback.item_id) + '/flag', { revision: state.item.revision, reason: reason, void_evidence: false });
-    state.acknowledged = true; state.pending = null; state.ack = null; persist(); feedback = null; await exercise();
+    state.acknowledged = true; state.pending = null; state.ack = null; await persist(); feedback = null;
+    if (ticket === epoch) await exercise();
   }
   main.addEventListener('submit', function (e) {
     e.preventDefault();
@@ -236,6 +388,8 @@
     if (t.closest('#end-btn')) go('summary');
     if (t.closest('#new-session')) go('start');
     if (t.closest('#resume-btn')) go('exercise');
+    if (t.closest('#discard-btn')) action(discardSession);
+    if (t.closest('#check-btn')) route();
   });
   document.addEventListener('keydown', function (e) {
     if (screen === 'exercise' && view && view.kind === 'mc' && !busy && !view.busy) {
@@ -253,6 +407,14 @@
   document.addEventListener('click', function (e) {
     if (e.target.closest('.skip-link')) { e.preventDefault(); focus('main'); return; }
     if (busy && e.target.closest('a[href^="#/"]')) e.preventDefault();
+  });
+  // Another tab moved the shared record to a new revision: adopt it and reload the authoritative state.
+  window.addEventListener('storage', function (e) {
+    if (e.key !== null && e.key !== storageKey) return;
+    var incoming = readRecord();
+    if ((incoming.rev || 0) === (state.rev || 0)) return;
+    adopt(incoming);
+    route();
   });
   window.addEventListener('hashchange', route);
   route();
