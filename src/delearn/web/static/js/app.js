@@ -112,6 +112,8 @@
   function focus(id) { var el = document.getElementById(id); if (el) el.focus(); }
   function show(html, name, id) {
     main.innerHTML = html; screen = name;
+    // A retry belongs only to its error screen, never to a later navigation state.
+    if (name !== 'error') retryAction = null;
     // The notice waits for the first screen that is not the loading placeholder, so it is not lost behind it.
     if (recoveryNote && name !== 'loading') {
       main.insertAdjacentHTML('afterbegin', '<p class="pending-note" role="status">' + noticeText + '</p>');
@@ -339,7 +341,6 @@
         submitted_at_ms: Date.now(), elapsed_ms: Math.floor(timer.active), interruption_ms: Math.floor(timer.interrupted)
       } };
       await persist();
-      retryAction = sendAnswer;
       await sendAnswer();
     });
   }
@@ -527,7 +528,7 @@
     if (t.closest('#continue-btn')) action(acknowledge);
     if (t.closest('#explain-btn')) explain();
     if (t.closest('#flag-btn')) flagForm();
-    if (t.closest('#retry-btn')) action(retryAction || exercise);
+    if (t.closest('#retry-btn')) action(screen === 'content' ? exercise : retryAction || exercise);
     if (t.closest('#end-btn')) go('summary');
     if (t.closest('#new-session')) go('start');
     if (t.closest('#resume-btn')) go('exercise');
