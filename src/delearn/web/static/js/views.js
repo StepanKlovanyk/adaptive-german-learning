@@ -239,7 +239,7 @@ window.Views = (function () {
       gain_threshold: 'Модель не прогнозує достатньої користі від додаткової практики зараз; для дострокової практики потрібна додатна прогнозована користь.',
       time_infeasible: 'Залишку часу недостатньо для доступних завдань. Спробуйте нову сесію з більшим бюджетом.',
       budget_exhausted: 'Обраний бюджет часу вичерпано.',
-      new_dose_cap: 'Ліміт нового матеріалу в цій сесії вичерпано.',
+      new_dose_cap: 'Досягнуто ліміту нового матеріалу в цій сесії: його залишку недостатньо для наступного нового завдання.',
       review_reservation: 'Час зарезервовано для повторень, тому нове завдання зараз не добирається.',
       unit_cap: 'Досягнуто обмеження кількості повторень однієї одиниці в цій сесії.',
       lemma_cap: 'Досягнуто обмеження кількості завдань на одне слово в цій сесії.',
@@ -247,6 +247,9 @@ window.Views = (function () {
       repeat_exercise_spacing: 'Перед повторенням потрібні щонайменше п’ять інших завдань.',
       format_unavailable: 'У вибраному форматі немає готових завдань. Спробуйте інший формат або зверніться до оператора.'
     };
+    if (availability && availability.new_material_blocked_count > 0) {
+      reasons.new_dose_cap += ' Залишилося нових завдань: ' + availability.new_material_blocked_count + '. Вони залишаються для добору в наступній сесії з цим фокусом. Почніть нову сесію з достатнім бюджетом часу; інші умови добору зберігаються.';
+    }
     var details = availability ? availability.constraints.map(function (reason) { return '<p>' + esc(reasons[reason]) + '</p>'; }).join('') : '';
     var review = s.reason === 'no_eligible_item' && availability && availability.next_review_at_ms !== null ? new Date(availability.next_review_at_ms) : null;
     var reviewText = review ? '<p>Найближчий строк повторення за моделлю: <time id="model-review-time" datetime="' + review.toISOString() + '">' + esc(review.toLocaleString('uk-UA')) + '</time>. Перевірте добір, почавши нову сесію після цього часу. Це орієнтир за моделлю, а не гарантія доступності: інші умови добору зберігаються.</p>' : '';
