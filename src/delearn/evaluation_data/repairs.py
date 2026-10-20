@@ -2,6 +2,7 @@
 from collections import defaultdict
 
 from .common import digest
+from .reconstruction import reconstruct
 from . import syntax
 
 CASES = {'aus': 'Dat', 'bei': 'Dat', 'mit': 'Dat', 'nach': 'Dat', 'von': 'Dat', 'zu': 'Dat',
@@ -19,8 +20,6 @@ def inflection(original, target):
 
 
 def clusters(raw, nodes, version):
-    # Reconstruction is shared source plumbing, not evaluated diagnosis logic.
-    from .merlin import reconstruct
     changed = sorted([n for n in nodes if 'TH1' in n['ann'] and raw[n['left']:n['right']].strip() != n['ann']['TH1'].strip()], key=lambda n: (n['left'], n['right'], n['id']))
     if not changed:
         return [], {}

@@ -9,7 +9,7 @@ from delearn.domain.boundaries import contract_hash
 from delearn.domain.contracts import (AnswerKey, Choice, Digest, FormCell, ID, Skill,
                                       Strict, TaggedDistractor, require)
 from delearn.domain.normalization import check_collisions, normalize_answer
-from delearn.diagnosis.engine import POLICY_SHA256, diagnose_text, hard_status, validate_key
+from delearn.diagnosis.text import POLICY_SHA256, diagnose_text, hard_status, validate_key
 from delearn.diagnosis.resources import FrozenLexicon
 from delearn.diagnosis.rules import RuleBook, approved_rules
 from delearn.repro import digest
