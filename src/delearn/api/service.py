@@ -260,20 +260,24 @@ class Application:
         with store.connection() as db, transaction(db):
             checkpoint = store.learning_checkpoint(db)
             now = max(self.clock(), checkpoint.effective_at_ms)
-            entries = self.inventory(db)
+            entries = self.scoped_entries(self.inventory(db), request)
             candidates, _ = self.candidates(entries)
             units = set(request.unit_ids or self.predictor.encodings)
             require(units <= set(self.predictor.encodings), "Unknown scoped unit")
-            # Skill/topic filters apply to bank items, not to the model catalog.
-            # An empty bank must not permanently erase a future target from scope.
+            # Only matching material contributes to this session's review backlog.
+            # Keep the catalog scope separately for future bank arrivals.
+            review_units = units & {
+                item.answer_key.target_units[0].unit_id for item, _, _ in entries
+            }
             session = self.scheduler(store, db, candidates).start(
                 checkpoint,
                 session_id=str(uuid4()),
                 now_ms=now,
                 budget_seconds=request.budget_seconds,
-                scope_unit_ids=sorted(units),
+                scope_unit_ids=sorted(review_units),
                 format_scope=request.format,
             )
+            session = session.model_copy(update={"scope_unit_ids": sorted(units)})
             # Preserve the exact filters even when no ready bank item exists yet.
             db.execute(
                 "INSERT INTO app_sessions VALUES (?,?,'active',NULL,NULL)",
@@ -285,6 +289,16 @@ class Application:
             )
             save_skill_boundary(db, session.id, "start", checkpoint, now)
         return self.session_status(session.id)
+
+    @staticmethod
+    def scoped_entries(entries, scope):
+        return [
+            (item, exercise, material)
+            for item, exercise, material in entries
+            if (not scope.skills or item.target_skill in scope.skills)
+            and (not scope.topics or set(item.topics) & set(scope.topics))
+            and (not scope.unit_ids or item.answer_key.target_units[0].unit_id in scope.unit_ids)
+        ]
 
     def session_status(self, session_id):
         store = self.store()
@@ -393,16 +407,7 @@ class Application:
                     (session_id,),
                 ).fetchone()[0]
             )
-            entries = [
-                (i, e, m)
-                for i, e, m in self.inventory(db)
-                if (not scope.skills or i.target_skill in scope.skills)
-                and (not scope.topics or set(i.topics) & set(scope.topics))
-                and (
-                    not scope.unit_ids
-                    or i.answer_key.target_units[0].unit_id in scope.unit_ids
-                )
-            ]
+            entries = self.scoped_entries(self.inventory(db), scope)
             candidates, templates = self.ranked_candidates(entries, db, session_id)
             scheduler = self.scheduler(store, db, candidates)
             selection = scheduler.choose(session, cp, now)

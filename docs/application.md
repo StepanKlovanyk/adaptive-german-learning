@@ -192,6 +192,10 @@ contain observed propensity changes, not measured causal learning effects.
 
 ## Transactions, clocks and restart
 
+Session review backlog and the initial new-material cap use only ready material
+matching the requested skills, topics and units. The original catalog scope and
+filters remain saved so that missing requested content can arrive later.
+
 - Diagnosis is pure and runs before the answer write lock. The transaction rechecks
   the active item/key/resource, presentation lifecycle, pinned predictor and saved
   resource digest. It atomically inserts answer, diagnosis, original evidence index,

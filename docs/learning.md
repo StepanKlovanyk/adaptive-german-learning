@@ -72,6 +72,10 @@ future exposure clocks are rejected. Presentation snapshots preserve the exact
 committed sequence prefix even when submissions share a millisecond or arrive in
 reverse presentation order. A session cannot resume after its fixed value horizon.
 
+In the application, skill/topic/unit filters restrict the initial review backlog
+before the new-material cap is calculated. Unrelated due units consume no review
+reservation. Future bank arrivals still use the saved original content scope.
+
 Unit half-life uses square-root count features, frozen HLR coefficients and
 bounds `15/1440` to `274` days. After all projections the assessed unit cache is
 refreshed; affected siblings get an invalid feature hash (the zero digest),
