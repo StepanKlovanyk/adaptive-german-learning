@@ -400,10 +400,10 @@ h1.verdict {
 .note--verdict { margin-top: var(--space-2); }
 
 /* Answer compared with the expected form */
-.compare { display: grid; grid-template-columns: max-content 1fr; gap: var(--space-2) var(--space-5); align-items: baseline; margin-top: var(--space-4); }
+.compare { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--space-2) var(--space-5); align-items: baseline; margin-top: var(--space-4); }
 .compare div { display: contents; }
 .compare dt { color: var(--color-muted); font-size: var(--text-sm); }
-.compare dd { font-family: var(--font-serif); font-size: var(--text-lg); }
+.compare dd { min-width: 0; overflow-wrap: anywhere; font-family: var(--font-serif); font-size: var(--text-lg); }
 
 /* Feature rail, the signature of the feedback: one ruled strip, one cell per feature the diagnosis returns.
    Up to four columns on a wide screen (--cols, at least two), two on a phone; more cells wrap onto a new ruled row. Each cell ends in a status bar
@@ -505,7 +505,7 @@ h1.verdict {
   border-radius: var(--radius-md);
 }
 .stat-value { font-size: var(--text-xl); font-weight: 600; font-variant-numeric: tabular-nums; }
-.stat-label { color: var(--color-muted); font-size: var(--text-sm); }
+.stat-label { color: var(--color-muted); font-size: var(--text-sm); overflow-wrap: anywhere; }
 .columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-6); margin-top: var(--space-6); }
 .delta-list li {
   display: flex;
@@ -591,7 +591,9 @@ h1.verdict {
     border-top: 1px solid var(--color-border-soft);
   }
   /* Long feedback must remain readable above its action, including at scroll top. */
-  [aria-labelledby="feedback-title"] > .footer-row { position: static; }
+  /* A pinned action row would cover the focused answer field or options; typed exercises nest the row in the form. */
+  [aria-labelledby="feedback-title"] > .footer-row,
+  [aria-labelledby="exercise-title"] .footer-row { position: static; }
   .footer-buttons { width: 100%; }
   .footer-row .btn { flex: 1 1 0; min-width: 0; }
   .footer-row .btn--primary,
