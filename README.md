@@ -440,6 +440,9 @@ The [application guide](docs/application.md) documents the authenticated loopbac
 FastAPI API, portable predictor/bank configuration, both response formats, durable
 feedback/session recovery, background content worker and Ukrainian explanations.
 The work bank is bundled; provider credentials and fitted weights are not.
+Prepared work-topic passive tasks include `wird`, `werden`, `wurde` and `wurden`,
+with explicit Ukrainian time/person/number/mood conditions; see
+[bank coverage and regeneration](docs/bank-setup.md).
 Inference is off by default. The app's explicit engineering default is frozen
 `hlr_history` plus the all-validation temperature map; it is not evaluated evidence
 of app calibration or a reversal of the original research conclusion.

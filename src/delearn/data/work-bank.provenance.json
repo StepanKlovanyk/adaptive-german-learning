@@ -1,5 +1,5 @@
 {
-  "bank_sha256": "19e2c3107378c51d79d077ac0414d3a4776795f6d6373d362afd987c01af22dc",
+  "bank_sha256": "3734e1dc5f87833eb958f53e37364c22737e0381e37731b61cbb49a757207e13",
   "checks": {
     "analyzer": "spacy-de-core-news-md-3.8.0-local-v3",
     "contract": "contract-preflight-v1",
@@ -27,14 +27,14 @@
   "counts_by_skill": {
     "noun_gender": 1,
     "partizip_ii": 4,
-    "passive_aux": 15,
+    "passive_aux": 26,
     "perfekt_aux": 3,
     "praesens_form": 4,
     "praeteritum_strong": 3,
     "prep_case": 3
   },
   "counts_by_source": {
-    "llm": 31,
+    "llm": 42,
     "tatoeba": 2
   },
   "editorial_review": {
@@ -86,9 +86,73 @@
       {
         "item_id": "b365f276-bc0b-40ef-918d-892001427a9f",
         "reason": "mit dem Tisch incorrectly makes the table a companion or instrument for clearing documents. Natural intended meaning would require vom Tisch or auf dem Tisch, a different construction. Excluded without editing despite the correct dative article."
+      },
+      {
+        "item_id": "2e48ee7e-b772-4899-b17d-b9edfa3006ac",
+        "reason": "Explicit indicative mood was absent; excluded rather than retaining a target that could license an unintended subjunctive alternate."
+      },
+      {
+        "item_id": "2ea3c96a-d551-4634-ad60-d88feb5d21bb",
+        "reason": "Explicit indicative mood was absent; excluded rather than retaining a target that could license an unintended subjunctive alternate."
+      },
+      {
+        "item_id": "708548c6-0523-412c-814d-2b60df8a58d1",
+        "reason": "Explicit indicative mood was absent; excluded rather than retaining a target that could license an unintended subjunctive alternate."
+      },
+      {
+        "item_id": "789b692a-4e12-457c-9ccf-9a734904fdc0",
+        "reason": "Explicit indicative mood was absent; excluded rather than retaining a target that could license an unintended subjunctive alternate."
+      },
+      {
+        "item_id": "9a5f3b0b-8630-45fb-ba0b-62111bbc782f",
+        "reason": "Explicit indicative mood was absent; excluded rather than retaining a target that could license an unintended subjunctive alternate."
+      },
+      {
+        "item_id": "c0104680-e2a2-4763-865f-fd0f599e34e9",
+        "reason": "Explicit indicative mood was absent; excluded rather than retaining a target that could license an unintended subjunctive alternate."
+      },
+      {
+        "item_id": "d5a0f803-a8d8-4f83-b9fc-bd26a65ebf66",
+        "reason": "Explicit indicative mood was absent; excluded rather than retaining a target that could license an unintended subjunctive alternate."
+      },
+      {
+        "item_id": "0f24cf3f-8f32-4211-8f80-eecb6baaa3be",
+        "reason": "Person and number were hard unassessed facts; excluded in favor of the supported scored passive person/number tuple."
+      },
+      {
+        "item_id": "463f8151-6eef-4c1a-8a44-df6d685a2edf",
+        "reason": "Person and number were hard unassessed facts; excluded in favor of the supported scored passive person/number tuple."
+      },
+      {
+        "item_id": "5c1a805d-44f8-4c60-bd70-147950c13237",
+        "reason": "Person and number were hard unassessed facts; excluded in favor of the supported scored passive person/number tuple."
+      },
+      {
+        "item_id": "77331284-babb-457a-9d05-50f4df31d2e4",
+        "reason": "Person and number were hard unassessed facts; excluded in favor of the supported scored passive person/number tuple."
+      },
+      {
+        "item_id": "af71ae6a-719c-432b-bb79-4aa9d53b5b10",
+        "reason": "Person and number were hard unassessed facts; excluded in favor of the supported scored passive person/number tuple."
+      },
+      {
+        "item_id": "bda505af-5e06-4f07-878f-625aead22d24",
+        "reason": "Person and number were hard unassessed facts; excluded in favor of the supported scored passive person/number tuple."
+      },
+      {
+        "item_id": "c8b3001d-a329-4309-af5f-d34038ddf024",
+        "reason": "Person and number were hard unassessed facts; excluded in favor of the supported scored passive person/number tuple."
+      },
+      {
+        "item_id": "daceef5d-ccee-4b6c-952d-26a32ddbab7c",
+        "reason": "Alternative assessment allocation excluded; final targets use the supported passive mapping with explicit fixed time."
+      },
+      {
+        "item_id": "f567206c-80c4-4518-86e3-65d858a1afdb",
+        "reason": "Regeln gefunden is a weak and ambiguous teaching context: finding newly introduced rules could mean locating a written policy, but no such referent is established. The intended workplace meaning is unclear. Excluded despite the valid auxiliary and automatic approvals; not rewritten."
       }
     ],
-    "method": "AI-assisted editorial review of every automatic admission for form, construction, target lemma, meaning and natural wording. This was not a human-expert review.",
+    "method": "AI-assisted editorial review of every automatic admission for German grammar and meaning, target lemma, source-built key, distractors and Ukrainian instruction. This was not a human-expert review.",
     "policy": "Retain an unchanged subset; exclude unsuitable entries rather than editing failed content into a pass.",
     "rounds": [
       {
@@ -100,6 +164,26 @@
         "automatic_admissions": 6,
         "excluded": 2,
         "retained": 4
+      },
+      {
+        "automatic_admissions": 7,
+        "excluded": 7,
+        "retained": 0
+      },
+      {
+        "automatic_admissions": 7,
+        "excluded": 7,
+        "retained": 0
+      },
+      {
+        "automatic_admissions": 1,
+        "excluded": 1,
+        "retained": 0
+      },
+      {
+        "automatic_admissions": 12,
+        "excluded": 1,
+        "retained": 11
       }
     ]
   },
@@ -116,14 +200,39 @@
   "limits": [
     "Prepared content, not held-out evaluation data or a linguistic accuracy estimate.",
     "Jobcenter maps to work; content covers related office, application and employment situations.",
-    "Passive coverage uses the current third-person singular present werden slot.",
     "One noun-gender context uses the idiom der Zug ist abgefahren.",
-    "The second allocation ended with local gateway rate-limit rejections; no rejected or unavailable check was promoted to a pass."
+    "The second allocation ended with local gateway rate-limit rejections; no rejected or unavailable check was promoted to a pass.",
+    "Additional passive targets assess auxiliary, person and number. Time and indicative mood are explicit hard restrictions; isolated time/mood mismatches and unsupported forms conservatively abstain."
   ],
   "measurement_date": "2026-10-20",
+  "passive_auxiliary_form_counts": {
+    "werden": 4,
+    "wird": 15,
+    "wurde": 4,
+    "wurden": 3
+  },
+  "passive_form_expansion": {
+    "automatic_admissions": 12,
+    "checks_changed": false,
+    "dictionary_artifact_sha256": "2e66f18a093e94b29b04733d0222625695a3d5ed199e700059193895490dfb19",
+    "finite_grid_slots": 72,
+    "finite_source_readings": 78,
+    "materials_sha256": "410bd0b4bffe6d6984f4772f98a29704e012e383c2859bb01fa10e8865c123db",
+    "paradigm_reference": "https://grammis.ids-mannheim.de/kontrastive-grammatik/3770",
+    "retained": 11,
+    "retained_forms": {
+      "werden": 4,
+      "wurde": 4,
+      "wurden": 3
+    },
+    "scope": "Single-token finite present/preterite indicative and subjunctive auxiliary paradigms; includes six recorded variants. Hard target conditions select time and indicative mood. This does not certify the general dictionary or compound tenses.",
+    "targets_sha256": "0f3fa76d366d3593e00ead22b7180d5e1790fa5657454377a3dd0e55c16e74be"
+  },
   "preparation": {
     "answer_source": "Dictionary paradigms and explicit grammatical rules, never generated answer keys",
     "curriculum": "configs/work-bank-curriculum.json",
+    "passive_materials": "configs/work-passive-materials.json",
+    "passive_targets": "configs/work-passive-targets.json",
     "pipeline": "GenerationService with CertifiedBank preparation and atomic publication",
     "regeneration": "docs/bank-setup.md",
     "reproducibility": "Pinned inputs, routes, checks and bounded procedure; stochastic generation does not promise identical sentences.",

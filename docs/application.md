@@ -308,6 +308,11 @@ The packaged work-topic bank supports prepared sessions with inference off and
 no worker. Export it with `python -m delearn.app_setup.bank_bundle --output <bundle.json>`
 and follow the ordered README setup. The retained general bank remains external;
 combine it using `--general <general-bank.json>` before model setup and import.
+The prepared passive expansion includes plural present and singular/plural past
+auxiliary forms, with explicit Ukrainian time/person/number/mood instructions.
+New targets assess auxiliary, person and number; isolated time or mood mismatches
+conservatively abstain. Its reviewed regeneration inputs and finite-slot
+coverage limits are described in [bank setup](bank-setup.md#regenerate-the-additional-passive-forms).
 The predictor catalog must cover all imported units. A worker is needed to produce
 further content when supported ready items are exhausted or another scope is
 requested. The explicit

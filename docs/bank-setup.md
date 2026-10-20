@@ -6,22 +6,22 @@
 
 The reviewed product artifact is `src/delearn/data/work-bank.json`, with generation
 and editorial [provenance](../src/delearn/data/work-bank.provenance.json) beside it.
-The shipped 33 entries cover:
+The shipped 44 entries cover:
 
 | Skill | Ready templates |
 | --- | ---: |
 | `noun_gender` | 1 |
 | `prep_case` | 3 |
-| `passive_aux` | 15 |
+| `passive_aux` | 26 |
 | `partizip_ii` | 4 |
 | `perfekt_aux` | 3 |
 | `praesens_form` | 4 |
 | `praeteritum_strong` | 3 |
 
 These counts describe prepared content, not measured learning or diagnostic
-accuracy. Noun-gender and governed-case coverage remains narrow; passive entries
-use the third-person singular present `werden` slot. Export the bank without
-inference:
+accuracy. Noun-gender and governed-case coverage remains narrow. Passive auxiliary keys
+cover `werden` (4), `wird` (15), `wurde` (4), `wurden` (3). These are prepared
+content counts. Export the bank without inference:
 
 ```powershell
 uv run python -m delearn.app_setup.bank_bundle --output data/processed/app-bank.json
@@ -73,6 +73,51 @@ records AI-assisted editorial review. This is not an independent empirical
 evaluation, a precision estimate or proof of error-free content. Generation is
 stochastic: this route reproduces the procedure rather than exact sentences;
 retained recordings and hashes authenticate a particular artifact.
+
+## Regenerate the additional passive forms
+
+The lexical compiler above still selects third-person singular present auxiliary
+forms. The additional forms use the existing explicit-target worker interface,
+with reviewed source-bound inputs:
+
+- `configs/work-passive-targets.json`: lexical hosts and fixed dictionary-selected
+  plural present, singular past and plural past slots; no authored sentences.
+- `configs/work-passive-materials.json`: finite auxiliary readings, source links,
+  reviewed finite-slot enumeration, and unbound diagnosis materials. They contain
+  no ready items or carried-forward contextual approvals.
+
+Use the [content worker](application.md#content-worker-and-explanations) with a
+private runtime config referring to those files as `targets` and `materials`.
+Supply the real frozen Tatoeba `corpus` index, `reserved_ids`, route configuration,
+local LanguageTool policy, and a bounded `cap_usd`. Install the packaged bank and
+its matching predictor catalog first using the README order; all selected target
+units must belong to that catalog. Request a work/passive session to queue the
+scope, then run:
+
+```powershell
+uv run dlab app work-content --config data/processed/app-passive-content.json --mode record --cache private/passive-cache
+```
+
+Existing compatible ready content is reused before generation; this command is
+not a promise to replace the packaged sentences. Fresh requests retain the normal
+two-candidate bound, schema-repair limits and all four contextual checks. Record
+a cost estimate before paid dispatch, stop at twice that estimate, retain failures,
+review every admission, and publish only an unchanged approved subset.
+
+The finite auxiliary table comes from explicitly tagged full Wiktionary/Kaikki
+inflection rows: all 72 person/number/tense/mood slots for `haben`, `sein`, `werden`,
+plus six recorded variants. The source artifact and per-row references are pinned
+in the inputs. Its coverage is for single-token finite process-passive slots,
+with fixed time and indicative mood; it does not upgrade the general partial
+lexicon or cover multiword tense constructions. The paradigms were cross-checked
+against [IDS grammis](https://grammis.ids-mannheim.de/kontrastive-grammatik/3770).
+
+These targets assess auxiliary, person and number, following the existing passive
+assessment mapping. Time and indicative mood remain explicit task conditions;
+an isolated wrong time is conservatively unscored. Unknown forms also abstain.
+The Ukrainian instruction derives these conditions from the immutable key.
+Source-bound form selection, checks, certificates and editorial review establish
+prepared content, not independently measured linguistic accuracy.
 
 ## Prepare private inputs
 
