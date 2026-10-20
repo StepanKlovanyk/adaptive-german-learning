@@ -84,7 +84,12 @@ next session. Clearing storage can lose the browser's resume pointer; no list of
 all sessions is exposed by the API. This is not multi-tab synchronization.
 
 The pending answer is saved **before** dispatch. A lost response is retried with
-exactly the same body and key. Reload/restart first reads session status, showing
+exactly the same body and key. If local saving fails, no answer is dispatched,
+including on Retry. The Ukrainian storage warning keeps the typed response in
+the input; retry first attempts to save the same request again. Until saving
+succeeds, that draft exists only in memory and closing/reloading the page can
+lose it. The shared record revision advances only after a successful write.
+Reload/restart first reads session status, showing
 saved pending feedback instead of submitting again. Acknowledgement has its own
 saved body and is retried idempotently. Its response/session state is authoritative;
 the original answer result remains immutable. Reporting an item quarantines it
