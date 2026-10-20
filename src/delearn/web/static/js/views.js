@@ -306,7 +306,12 @@ window.Views = (function () {
   }
 
   function pending(p, empty) {
-    return '<section class="screen state-panel"><h1 id="content-title" tabindex="-1">' + (empty ? 'Банк завдань порожній' : 'Очікуємо перевірений матеріал') + '</h1><p class="lead">' + esc(p.message || 'Готового завдання для цього фокусу поки немає.') + '</p><p class="pending-note" role="status">' + (p.job_status === 'pending' ? 'Сервіс генерації недоступний, або запит чекає на перевірку оператором. Неперевірені завдання ми не показуємо.' : 'Запит збережено. Кнопка «Оновити стан» не запускає нову генерацію.') + '</p><div class="actions"><button class="btn btn--primary" id="retry-btn">Оновити стан</button><button class="btn btn--secondary" id="end-btn">Підсумок сесії</button></div></section>';
+    var unavailable = p.job_status === 'pending' || p.job_status === 'queued';
+    return '<section class="screen state-panel"><h1 id="content-title" tabindex="-1">' + (empty ? 'Банк завдань порожній' : 'Очікуємо перевірений матеріал') + '</h1><p class="lead">' + esc(p.message || 'Готового завдання для цього фокусу поки немає.') + '</p><p class="pending-note" role="status">' +
+      (unavailable ? 'Готового матеріалу для цього фокусу ще немає. ' +
+        (p.job_status === 'pending' ? 'Сервіс генерації недоступний, або запит чекає на перевірку оператором. ' : 'Запит у черзі: потрібна робота налаштованого сервісу генерації або допомога оператора. ') +
+        'Неперевірені завдання ми не показуємо. ' : 'Запит збережено. ') +
+      'Кнопка «Оновити стан» не запускає нову генерацію.</p><div class="actions"><button class="btn btn--primary" id="retry-btn">Оновити стан</button><button class="btn btn--secondary" id="end-btn">Підсумок сесії</button></div></section>';
   }
 
   function answeredElsewhere() {
