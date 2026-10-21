@@ -198,3 +198,17 @@ def test_preparation_rejects_rebinding_a_validated_opt_in_item():
     item = entry.item.model_copy(update={"status": "ready"})
     with pytest.raises(ValueError, match="before validation"):
         adapter.prepare(target, item, entry.exercise)
+
+
+def test_corpus_preference_is_opt_in_and_preserves_inputs():
+    # Source flags are selector inputs; this fixture does not claim source admission.
+    generated, _ = _entry(identity="a-generated")
+    corpus, _ = _entry(identity="z-corpus", sentence="Morgen fahre ich wegen eines Arzttermins allein in eine andere Stadt.")
+    generated = generated.model_copy(update={"item": generated.item.model_copy(update={"source_kind": "llm"})})
+    corpus = corpus.model_copy(update={"item": corpus.item.model_copy(update={"source_kind": "tatoeba"})})
+    before = [entry.model_dump_json() for entry in (generated, corpus)]
+    ordinary = select_diverse_entries([corpus, generated], per_cell_cap=1)
+    preferred = select_diverse_entries([generated, corpus], per_cell_cap=1, prefer_corpus=True)
+    assert ordinary.entries == [generated]
+    assert preferred.entries == [corpus]
+    assert [entry.model_dump_json() for entry in (generated, corpus)] == before

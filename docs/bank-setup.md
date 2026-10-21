@@ -273,6 +273,8 @@ Build reports include the preparation decisions. Collection selection in
 near duplicates, repeated masked templates, lemma caps and cell caps. It reports
 coverage deficits and the observed shares of sein-Perfekt and passive forms
 outside third-person singular; reported deficits are not silently filled.
+Use `prefer_corpus=True` for corpus-first collection when caps require choosing
+between admitted entries; source preference never skips linguistic validation.
 
 The shard runner verifies shared pinned resources and the expanded reservation
 once per source group. Children check the bound config hash, resolved paths and

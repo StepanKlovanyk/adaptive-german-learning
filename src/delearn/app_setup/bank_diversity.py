@@ -35,11 +35,12 @@ def _other_passive_person(entry: BankEntry):
             morph.number is not None and (morph.person, morph.number) != (3, "Sing"))
 
 
-def _preference(entry: BankEntry):
+def _preference(entry: BankEntry, prefer_corpus: bool = False):
     morph = entry.item.answer_key.tested_constraints[0].expected_morph
     # Prefer scarce construction variants without relaxing any admission rule.
     return (0 if entry.item.target_skill == "perfekt_aux" and morph.auxiliary == "sein" else 1,
-            0 if _other_passive_person(entry) else 1, _identity(entry))
+            0 if _other_passive_person(entry) else 1,
+            0 if prefer_corpus and entry.item.source_kind == "tatoeba" else 1, _identity(entry))
 
 
 @dataclass(frozen=True)
@@ -83,7 +84,8 @@ def diversity_counts(entries: list[BankEntry]) -> dict:
 def select_diverse_entries(entries: list[BankEntry], *, per_lemma_cap: int = 8,
                            per_field_lemma_cap: int = 2, per_cell_cap: int = 5,
                            near_duplicate_threshold: float = 0.8,
-                           expected_topics: list[str] | None = None) -> DiversitySelection:
+                           expected_topics: list[str] | None = None,
+                           prefer_corpus: bool = False) -> DiversitySelection:
     """Balance topic/skill cells; reject with evidence, never repair keys or prose.
 
     Near duplicates share a normalized masked template, at least eight consecutive
@@ -96,10 +98,10 @@ def select_diverse_entries(entries: list[BankEntry], *, per_lemma_cap: int = 8,
     accepted, rejected = [], []
     lemma_counts, field_lemma_counts, cell_counts = Counter(), Counter(), Counter()
     templates, grams_five, grams_eight = {}, {}, {}
-    remaining = sorted(entries, key=_preference)
+    remaining = sorted(entries, key=lambda e: _preference(e, prefer_corpus))
     while remaining:
         # Re-evaluate counts after every decision so input order cannot favor a field.
-        candidate = min(remaining, key=lambda e: (max(cell_counts[c] for c in _cells(e)), _preference(e)))
+        candidate = min(remaining, key=lambda e: (max(cell_counts[c] for c in _cells(e)), _preference(e, prefer_corpus)))
         remaining.remove(candidate)
         lemma = _lemma(candidate)
         cells = _cells(candidate)
