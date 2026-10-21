@@ -131,7 +131,7 @@ def execute(args):
                 cwd=ROOT,
                 capture_output=True,
                 text=True,
-                timeout=600,
+                timeout=1200,
                 check=False,
             )
             (run.path / "pytest.stdout.txt").write_text(result.stdout, encoding="utf-8")
