@@ -8,7 +8,7 @@ from delearn.domain.contracts import TaskBankItem, ValidationStage, require
 from delearn.domain.boundaries import validate_pair
 from delearn.generation.models import Target, Candidate, CheckResult, construct, INSTRUCTIONS
 from delearn.generation.llm import PortableClient, Route, JudgeOutput, TopicJudgeOutput, LLMFailure
-from delearn.generation.content import check_content, contract_revision
+from delearn.generation.content import check_content, check_source_content, contract_revision
 from delearn.generation.ledger import Ledger
 from delearn.storage.repository import Store, encoded
 from delearn.storage.database import transaction
@@ -137,6 +137,12 @@ class GenerationService:
                 with self.store.connection() as db, transaction(db):
                     self.ledger.require_lease(db, job_id, owner, self.clock())
                     db.execute('UPDATE generation_jobs SET corpus_hit=1 WHERE job_id=?', (job_id,))
+            if not candidates and target.content_policy is not None:
+                source_check = check_source_content('', source_kind='llm',
+                    skill=target.constraint.skill, person=target.constraint.expected_morph.person)
+                if source_check.result == 'fail':
+                    self.ledger.terminal(job_id, owner, self.clock(), 'pending', source_check.reason_codes[0])
+                    return self._result(job_id)
             # Commit the entire bounded tree before the first request. The endpoint
             # must be configured for one upstream attempt, so no hidden retry tree exists.
             amount = 2 * 2 * self.judge_route.maximum
@@ -187,7 +193,7 @@ class GenerationService:
                         return CheckResult(result='pass', reason_codes=[], evidence={'target_sha256': target.identity})
                     result = check_content(target.content_policy, candidate.sentence,
                                            nlp=getattr(self.analyzer, 'nlp', None),
-                                           key=item.answer_key, target=target)
+                                           key=item.answer_key, target=target, source_kind=candidate.source_kind)
                     result.evidence['target_sha256'] = target.identity
                     return result
 

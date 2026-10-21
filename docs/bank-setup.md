@@ -235,6 +235,9 @@ independent-judge checks. The judge must additionally return valid topic fit,
 everyday-situation fit and B1 plausibility. Unknown judgments do not admit content.
 Authorities means everyday administration; police/crime contexts are excluded.
 Crime, violence, weapons and death vocabulary is rejected across these fields.
+Corpus contexts with foreign currency names or symbols and meta references to
+"dieser Satz" are excluded. Policy-enabled LLM process-passive targets in the
+first person are excluded; corpus examples retain the ordinary linguistic checks.
 
 The deterministic level screen rejects Konjunktiv I, literary patterns and
 contexts exceeding twenty whitespace words. Without an offline frequency list,
@@ -268,6 +271,10 @@ generation; they are not additional acceptance constraints on corpus contexts.
 For policy-enabled content, multiple choice retains only three or four certified
 options. Two-option sets and visible adjective case cues use typing before
 validation. No additional distractor or negative-coverage certificate is invented.
+Nominal choices also check authentic noun readings in the visible context. A foil
+that is grammatical for a sourced plural reading is removed with its certificate.
+If fewer than two foils remain, or noun readings are unknown, the item is rejected.
+These checks precede validation and do not rewrite already admitted entries.
 Build reports include the preparation decisions. Collection selection in
 `delearn.app_setup.bank_diversity` preserves admitted entries and records n-gram
 near duplicates, repeated masked templates, lemma caps and cell caps. It reports

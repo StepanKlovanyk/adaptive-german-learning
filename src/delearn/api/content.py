@@ -10,7 +10,7 @@ from delearn.api.models import Material, SessionInput
 from delearn.diagnosis.distractors import ChoiceSet, attach_choices, build_choices
 from delearn.diagnosis.resources import FrozenLexicon, SlotLicense
 from delearn.domain.boundaries import template_hash
-from delearn.domain.contracts import Exercise, TaskBankItem, require
+from delearn.domain.contracts import AnswerKey, Exercise, FormCell, TaskBankItem, require
 from delearn.generation.checks import LanguageToolCheck, RulePolicy, SpacyAnalyzer
 from delearn.generation.corpus import TatoebaIndex
 from delearn.generation.ledger import Ledger
@@ -20,6 +20,84 @@ from delearn.generation.service import GenerationService
 from delearn.repro import digest
 from delearn.storage.database import transaction
 from delearn.storage.repository import encoded
+
+
+def nominal_choice_ambiguities(
+    key: AnswerKey, exercise: Exercise, cells: list[FormCell],
+) -> dict:
+    """Find context-independent nominal readings compatible with a choice.
+
+    This checks the visible noun rather than the key's intended singular reading.
+    Callers may supply the original source inventory when older material contains
+    only article cells. This does not resolve adjective agreement or sentence syntax.
+    Missing singular/plural evidence remains an explicit unknown.
+    """
+    constraints = [c for c in key.tested_constraints
+                   if c.skill in {"noun_gender", "prep_case"}]
+    result = {"applicable": bool(constraints), "ambiguities": [], "count": 0,
+              "unknown_reasons": [], "host_surface": None,
+              "scope": "context_independent_nominal_readings"}
+    if not constraints:
+        return result
+    require(len(constraints) == 1, "Nominal choices require one nominal constraint")
+    constraint = constraints[0]
+    nouns = [c for c in cells if c.lemma_id == constraint.target_lemma_id
+             and c.morph.pos == "NOUN" and c.sources and c.coverage != "unknown"]
+    case = constraint.expected_morph.case
+    genders = {c.morph.gender for c in nouns if c.morph.number == "Sing"
+               and c.morph.case == "Nom" and c.morph.gender is not None}
+    if not genders or any(not any(c.morph.case == case and c.morph.number == number
+                                 for c in nouns) for number in ("Sing", "Plur")):
+        result["unknown_reasons"].append("nominal_host_readings_unavailable")
+    # A sourced host can follow up to three adjective words. Do not cross
+    # punctuation or select between multiple possible hosts without evidence.
+    suffix = exercise.sentence_with_marker.split("{gap}", 1)[1]
+    surfaces = {c.surface.casefold() for c in nouns}
+    hosts = []
+    for _ in range(4):
+        match = re.match(r"\s+([^\W\d_]+)(?=\W|$)", suffix)
+        if match is None:
+            break
+        if match.group(1).casefold() in surfaces:
+            hosts.append(match.group(1))
+        suffix = suffix[match.end():]
+    if len(hosts) != 1:
+        result["unknown_reasons"].append("nominal_host_surface_unavailable"
+                                         if not hosts else "nominal_host_surface_not_unique")
+        result["unknown_reasons"] = sorted(set(result["unknown_reasons"]))
+        return result
+    host = hosts[0]
+    result["host_surface"] = host
+    visible = [c for c in nouns if c.surface.casefold() == host.casefold()]
+    if not visible or any(c.morph.case is None or c.morph.number is None for c in visible):
+        result["unknown_reasons"].append("nominal_visible_reading_unconfirmed")
+    readings = [c for c in visible if c.morph.case == case and c.morph.number is not None]
+    if not readings:
+        result["unknown_reasons"].append("nominal_visible_reading_unconfirmed")
+    articles = [c for c in cells if c.lemma_id in constraint.lookup_lemma_ids
+                and c.morph.pos == "DET" and c.sources and c.coverage != "unknown"]
+    for tag in key.distractors:
+        evidence = []
+        for noun in readings:
+            for article in articles:
+                if (article.surface.casefold() == tag.surface.casefold()
+                        and article.morph.case == case
+                        and article.morph.number == noun.morph.number
+                        and (noun.morph.number == "Plur" or article.morph.gender in
+                             ({noun.morph.gender} if noun.morph.gender else genders))):
+                    evidence.append({"noun_cell_id": noun.cell_id,
+                                     "article_cell_id": article.cell_id,
+                                     "number": noun.morph.number, "case": case,
+                                     "noun_sources": [s.model_dump(mode="json") for s in noun.sources],
+                                     "article_sources": [s.model_dump(mode="json") for s in article.sources]})
+        if evidence:
+            plural_dative = any(e["number"] == "Plur" and e["case"] == "Dat" for e in evidence)
+            result["ambiguities"].append({"choice_id": tag.choice_id, "surface": tag.surface,
+                "reason": "plural_dative_distractor" if plural_dative else "grammatical_nominal_distractor",
+                "readings": evidence})
+    result["unknown_reasons"] = sorted(set(result["unknown_reasons"]))
+    result["count"] = len(result["ambiguities"])
+    return result
 
 
 class CertifiedBank:
@@ -62,6 +140,7 @@ class CertifiedBank:
         choices = build_choices(item.answer_key, lexicon, rules=material.rules)
         reason = choices.reason_code
         available_options = len(choices.choices)
+        nominal_evidence = None
         if target.content_policy is not None and choices.format == "multiple_choice":
             # The opt-in bank uses only three or four fully certified options.
             # Dropping the choices precedes validation and changes no sentence or key.
@@ -76,11 +155,35 @@ class CertifiedBank:
                           else "fewer_than_three_certified_options")
                 choices = ChoiceSet(format="type_form", choices=[], distractors=[],
                                     certificates=[], reason_code=reason)
+            else:
+                nominal_evidence = nominal_choice_ambiguities(
+                    attach_choices(item.answer_key, choices), exercise, material.cells)
+                removed = {a["choice_id"] for a in nominal_evidence["ambiguities"]}
+                if nominal_evidence["unknown_reasons"]:
+                    reason = nominal_evidence["unknown_reasons"][0]
+                elif removed:
+                    reason = nominal_evidence["ambiguities"][0]["reason"]
+                    choices = ChoiceSet(
+                        format="multiple_choice",
+                        choices=[c for c in choices.choices if c.choice_id not in removed],
+                        distractors=[d for d in choices.distractors if d.choice_id not in removed],
+                        certificates=[c for c in choices.certificates if c.choice_id not in removed],
+                        reason_code=reason)
+                if nominal_evidence["unknown_reasons"] or (removed and len(choices.choices) < 3):
+                    self.preparation_report[item.item_id] = {
+                        "target_id": target.target_id, "format": "rejected", "reason": reason,
+                        "certified_options": len(choices.choices),
+                        "available_certified_options": available_options,
+                        "nominal_evidence": nominal_evidence,
+                    }
+                    raise ValueError(reason + ": nominal multiple-choice safety not established")
         self.preparation_report[item.item_id] = {
             "target_id": target.target_id, "format": choices.format, "reason": reason,
             "certified_options": len(choices.choices),
             "available_certified_options": available_options,
         }
+        if nominal_evidence is not None and nominal_evidence["applicable"]:
+            self.preparation_report[item.item_id]["nominal_evidence"] = nominal_evidence
         key = attach_choices(item.answer_key, choices)
         public = Exercise.model_validate(
             {

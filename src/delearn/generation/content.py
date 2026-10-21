@@ -34,7 +34,7 @@ class ContentPolicy(Strict):
 def contract_revision(policy: ContentPolicy | None) -> str:
     if policy is None:
         return 'contract-preflight-v1'
-    return 'contract-content-v2:' + digest(policy.model_dump(mode='json'))
+    return 'contract-content-v3:' + digest(policy.model_dump(mode='json'))
 
 
 WORDS = re.compile(r'[^\W\d_]+', re.UNICODE)
@@ -146,8 +146,26 @@ def _topical_roles(policy, sentence, tokens):
     return roles
 
 
+def check_source_content(sentence: str, *, source_kind=None, skill=None, person=None):
+    """Cheap source-specific exclusions; no new corpus or level vocabulary is loaded."""
+    from delearn.generation.models import CheckResult
+
+    reasons, evidence = [], {'source_kind': source_kind, 'skill': skill, 'person': person}
+    if source_kind == 'llm' and skill == 'passive_aux' and person == 1:
+        reasons.append('llm_first_person_process_passive')
+    if source_kind == 'tatoeba':
+        currencies = re.findall(r'(?<!\w)(?:dollar\w*|pfund\w*|yen\w*)(?!\w)|[$£¥]', sentence, re.I)
+        if currencies:
+            reasons.append('corpus_foreign_currency')
+            evidence['foreign_currency_matches'] = currencies
+        if re.search(r'\bdies(?:er|en|em|es)\s+satz(?:es|e|en)?\b', sentence, re.I):
+            reasons.append('corpus_meta_sentence')
+    return CheckResult(result='fail' if reasons else 'pass', reason_codes=reasons, evidence=evidence)
+
+
 def check_content(policy: ContentPolicy, sentence: str, *, nlp=None, key=None,
-                  target=None, common_words: set[str] | frozenset[str] | None = None):
+                  target=None, common_words: set[str] | frozenset[str] | None = None,
+                  source_kind=None):
     """Reject deterministic content defects; the independent judge assesses meaning.
 
     Optional common_words is a caller-frozen frequency vocabulary, not a CEFR claim.
@@ -231,6 +249,11 @@ def check_content(policy: ContentPolicy, sentence: str, *, nlp=None, key=None,
         evidence['potentially_rare_words'] = rare
         if len(rare) > policy.max_rare_words:
             reasons.append('b1_rare_words')
+    source_check = check_source_content(sentence, source_kind=source_kind,
+        skill=target.constraint.skill if target is not None else None,
+        person=target.constraint.expected_morph.person if target is not None and source_kind == 'llm' and target.constraint.skill == 'passive_aux' else None)
+    reasons.extend(source_check.reason_codes)
+    evidence['source_policy'] = source_check.evidence
     evidence['reason_counts'] = {reason: reasons.count(reason) for reason in reasons}
     result = 'fail' if set(reasons) - {'topic_role_unknown'} else 'abstain' if reasons else 'pass'
     return CheckResult(result=result, reason_codes=reasons, evidence=evidence)

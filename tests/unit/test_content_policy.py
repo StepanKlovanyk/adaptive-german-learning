@@ -397,3 +397,44 @@ def test_http_transport_invalid_environment_timeout_fails(monkeypatch, value):
     monkeypatch.setenv('LLM_REQUEST_TIMEOUT', value)
     with pytest.raises(ValueError):
         HTTPTransport(base_url='http://localhost:8000', api_key='authored-test-token')
+
+
+@pytest.mark.parametrize(('sentence', 'source', 'skill', 'person', 'reason'), [
+    ('Ich werde im Büro von meinem Kollegen gefunden.', 'llm', 'passive_aux', 1, 'llm_first_person_process_passive'),
+    ('Wir werden heute im Büro freundlich begrüßt.', 'llm', 'passive_aux', 1, 'llm_first_person_process_passive'),
+    ('Die Fahrkarte kostet heute nur fünf Dollar am Bahnhof.', 'tatoeba', None, None, 'corpus_foreign_currency'),
+    ('Der Preis im Geschäft beträgt heute zehn Pfund.', 'tatoeba', None, None, 'corpus_foreign_currency'),
+    ('Die Fahrkarte kostet am Bahnhof nur 300 Yen.', 'tatoeba', None, None, 'corpus_foreign_currency'),
+    ('Die Wohnung kostet monatlich 500 $ ohne Heizung.', 'tatoeba', None, None, 'corpus_foreign_currency'),
+    ('Kannst du diesen Satz im Unterricht noch einmal übersetzen?', 'tatoeba', None, None, 'corpus_meta_sentence'),
+])
+def test_source_specific_review_exclusions(sentence, source, skill, person, reason):
+    from delearn.generation.content import check_source_content
+    result = check_source_content(sentence, source_kind=source, skill=skill, person=person)
+    assert result.result == 'fail' and reason in result.reason_codes
+
+
+@pytest.mark.parametrize(('source', 'skill', 'person'), [
+    ('tatoeba', 'passive_aux', 1), ('llm', 'passive_aux', 3), ('llm', 'perfekt_aux', 1),
+])
+def test_source_policy_keeps_other_sourced_constructions(source, skill, person):
+    from delearn.generation.content import check_source_content
+    assert check_source_content('Ich werde heute im Krankenhaus freundlich begrüßt.',
+        source_kind=source, skill=skill, person=person).result == 'pass'
+
+
+def test_first_person_llm_passive_miss_stops_before_dispatch(tmp_path):
+    from tests.diagnosis_cases import all_tasks
+    key, lexicon, answer, _ = all_tasks()['passive_aux'][0]
+    constraint = key.tested_constraints[0]
+    assert constraint.expected_morph.person == 1
+    candidate = Target(target_id='first-person-passive', unit=key.target_units[0], constraint=constraint,
+        cells=[lexicon.cell(cid) for cid in key.accepted_cell_ids], required_surface=answer,
+        dictionary_manifest_sha256=lexicon.manifest_sha256, topics=['travel'],
+        fixed_argument_facts={'auxiliary': 'werden'}, content_policy=policy())
+    service, ledger, requests = gated_setup(tmp_path)
+    ledger.enqueue('excluded-passive', 'cohort', candidate)
+    result = service.run('excluded-passive')
+    assert result['status'] == 'pending' and result['reason'] == 'llm_first_person_process_passive'
+    assert result['retrieval_attempted'] == 1 and not result['corpus_hit']
+    assert requests == [] and ledger.report('cohort')['calls'] == 0

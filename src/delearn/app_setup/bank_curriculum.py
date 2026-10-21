@@ -544,7 +544,7 @@ def compile_curriculum(
             # Compiler does not assert coverage for the imported dictionary.
             lexicon = FrozenLexicon(lookup, manifest, enumeration=enumeration)
             material = Material(
-                cells=lookup,
+                cells=lookup + cells if policy is not None and pos == "NOUN" else lookup,
                 manifest_sha256=manifest,
                 licenses=[],
                 enumeration=enumeration,
