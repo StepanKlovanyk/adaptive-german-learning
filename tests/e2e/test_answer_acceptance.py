@@ -45,7 +45,8 @@ def test_answer_acceptance_learning_restart_replay_and_summary(tmp_path, lemma, 
         assert after.skills == before.skills
         assert after.units[0].weighted_failures == before.units[0].weighted_failures + 1
         assert after.units[0].half_life_days < before.units[0].half_life_days
-        assert 'Не зараховано. Правильна відповідь: ' + spelling + '.' in result['explanation']
+        assert 'Правильна відповідь: ' + spelling + '.' in result['explanation']
+        assert 'Не зараховано' not in result['explanation']
         assert ('Іменники пишуться з великої літери' if pos == 'NOUN' else
                 'Яку саме ознаку порушено, визначити не вдалося; навичку не змінено.') in result['explanation']
     with app.store().connection() as db:

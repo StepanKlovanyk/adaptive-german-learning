@@ -818,6 +818,10 @@ def test_browser_multiple_choice_and_explicit_unknown(browser_app):
     page.locator("#answer").fill("???")
     page.keyboard.press("Enter")
     expect(page.locator("#feedback-title")).to_contain_text("Не зараховано")
+    expect(page.locator(".note--verdict").first).to_have_text(
+        "Правильна відповідь: " + b.surfaces["partizip_ii"][0] + "."
+    )
+    expect(page.locator(".note--verdict").filter(has_text="Не зараховано")).to_have_count(0)
     expect(page.locator(".feature--neutral")).to_be_visible()
     b.snap("feedback-unknown")
     page.locator("#continue-btn").click()

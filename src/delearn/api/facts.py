@@ -91,7 +91,7 @@ def feedback_facts(key, diagnosis, material, acceptance=None):
             outcome = 'Зараховано з приміткою.'
             note = 'Правильне написання: ' + acceptance.proper_spelling
         elif acceptance.reason_code in {'answer_mismatch', 'noun_case'}:
-            outcome = 'Не зараховано. Правильна відповідь: ' + key.canonical_answer + '.'
+            outcome = 'Правильна відповідь: ' + key.canonical_answer + '.'
             note = ('Іменники пишуться з великої літери' if acceptance.reason_code == 'noun_case' else
                     'Яку саме ознаку порушено, визначити не вдалося; навичку не змінено.')
     facts = [

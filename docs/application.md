@@ -176,7 +176,7 @@ The UI shows correct, accepted with a spelling note, or not accepted. An unmatch
 nonempty answer gives the lexical unit one failure; it affects the skill only
 when feature diagnosis certifies a violated skill. Thus `gehst` for `geht` is not
 accepted even when incomplete dictionary coverage prevents feature blame.
-The feedback then says “Не зараховано. Правильна відповідь: geht.” and “Яку саме
+The heading says “Не зараховано”; the message says “Правильна відповідь: geht.” and “Яку саме
 ознаку порушено, визначити не вдалося; навичку не змінено.”
 
 `laeuft` for `läuft` and `DIE` for `die` count as correct with the proper spelling
