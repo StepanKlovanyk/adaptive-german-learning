@@ -1,9 +1,28 @@
-# Prepared work-topic bank
+# Packaged exercise banks
 
-`work-bank.json` is application content. Import it through the documented bank
-export, model setup and fresh-database import procedure. The adjacent
+`work-bank.json` contains 44 work-topic entries and is the default export.
+Import it through the documented bank export, model setup and fresh-database
+import procedure. The adjacent
 `work-bank.provenance.json` records the validation versions, editorial exclusions,
-scope and limitations. Neither artifact is held-out evaluation data.
+scope and limitations.
+
+`dtz-bank.json` adds 369 entries across twelve DTZ fields and seven skills:
+`authorities`, `work`, `job_search`, `education`, `finance`, `children`,
+`shopping`, `health`, `media`, `mobility`, `lessons` and `housing`.
+It contains 185 Tatoeba and 184 generated entries, with 287 typing and 82
+multiple-choice tasks. Its adjacent `dtz-bank.provenance.json` records the
+subset hash, per-item attribution and automated validation evidence. Independent
+editorial review remains pending. Neither bank is held-out evaluation data.
+
+To export the combined 413-entry bank from the repository root:
+
+```powershell
+uv run python -m delearn.app_setup.bank_bundle --general src/delearn/data/dtz-bank.json --output data/processed/app-dtz-bank.json
+```
+
+Use that same bundle for model setup and a single import into a fresh database,
+following [bank installation](../../../docs/bank-setup.md#install-the-additional-dtz-bank).
+Fitted predictor and calibration artifacts remain external prerequisites.
 
 Dictionary-derived material is redistributed under
 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Each source record
@@ -14,12 +33,12 @@ Only the narrow forms and facts needed for the exercises are included, together
 with their normalized representations and grammatical-rule bindings. No full
 dictionary dump is included.
 
-The two retained Tatoeba sentences preserve their authors, sentence URLs and source
+The 187 retained Tatoeba sentences preserve their authors, sentence URLs and source
 licenses in the items and exercises. Their attribution and licenses remain applicable;
 see [CC BY 2.0 FR](https://creativecommons.org/licenses/by/2.0/fr/).
 Generated contexts are identified separately from corpus sentences. Authored
 article and construction rules retain their IDS grammis source URLs.
 
-Editorial review is AI-assisted and excludes unsuitable automatic admissions.
+Editorial review of the work bank is AI-assisted and excludes unsuitable automatic admissions.
 It is not a human-expert review or a measured linguistic accuracy claim. Regenerate
 with the complete checks and review procedure in [bank setup](../../../docs/bank-setup.md).

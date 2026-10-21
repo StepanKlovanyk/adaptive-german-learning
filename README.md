@@ -393,8 +393,10 @@ load check; pandas is not a model dependency and the project lock is unchanged.
 ## Run the local learning app
 
 The local startup order is **setup → export bundled bank → model setup → import →
-serve**. The reviewed work-topic bank is included at `src/delearn/data/work-bank.json`,
-with its adjacent provenance manifest. The retained general bank, fitted weights
+serve**. The reviewed 44-entry work-topic bank is included at `src/delearn/data/work-bank.json`,
+with its adjacent provenance manifest. An optional 369-entry DTZ bank is also bundled;
+see [DTZ bank installation](docs/bank-setup.md#install-the-additional-dtz-bank) for
+exporting the combined 413-entry catalog before model setup. The retained general bank, fitted weights
 and calibration artifact remain external. A fresh checkout supplies exercises but
 cannot start a fitted predictor without those model inputs; see
 [model setup](docs/model-setup.md) for locating them or reproducing the research

@@ -436,4 +436,6 @@ The JSON report includes per-skill distinct-context coverage, threshold shortfal
 
 No source corpus, dictionary dump, private runtime config, cache, database or index
 belongs in version control. Generated bundles stay untracked except for the
-explicitly reviewed packaged work bank and its provenance.
+packaged 44-entry work bank, the 369-entry DTZ subset and their provenance
+manifests. The DTZ subset has passed automated gates; independent editorial
+review remains pending.
