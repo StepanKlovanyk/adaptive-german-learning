@@ -206,7 +206,7 @@ class Scheduler:
                  evaluate_gains: bool = True) -> tuple[Session, list[FeasibleAction], list[str]]:
         require(now_ms >= max(session.start_at_ms, checkpoint.effective_at_ms,
                               session.completed[-1].ended_at_ms if session.completed else 0), 'Session clock moved backwards')
-        if now_ms > session.horizon_at_ms:
+        if now_ms >= session.horizon_at_ms:
             return session.model_copy(deep=True), [], ['session_expired']
         if session.remaining_seconds <= 0:
             return session.model_copy(deep=True), [], ['budget_exhausted']
@@ -223,7 +223,7 @@ class Scheduler:
             reason = self._constraint(session, candidate, now_ms, constraint_index)
             if reason is None and cost > session.remaining_seconds:
                 reason = 'time_infeasible'
-            if reason is None and now_ms + round(cost * 1000) > session.horizon_at_ms:
+            if reason is None and now_ms + round(cost * 1000) >= session.horizon_at_ms:
                 reason = 'horizon_infeasible'
             if reason:
                 reasons.append(f'{candidate.item_id}:{reason}')

@@ -100,7 +100,10 @@ policy, not unconditional free-form correctness.
 
 ## Scheduling
 
-The session fixes its horizon at start plus budget plus seven days. The default
+The session fixes its horizon at start plus budget plus seven days. Its lifetime
+is half-open: active before the horizon, expired at or after it. A new action's
+reserved completion must precede the horizon; this does not censor accounting
+for an action already started. The default
 `direct_gain_v1` evaluates the tested unit only. It enumerates the two branches
 of `binary_recall_v1`, calls the actual reducer on separate cloned states, and
 acknowledges feedback at action end. A success emits ordinary assessed success
@@ -109,7 +112,9 @@ Reviews use recall probability, MC uses `1/m+(1-1/m)*recall`, and an unintroduce
 unit has success probability zero. Post-introduction half-life is computed after
 that first failure and feedback, not from untouched zero counts.
 
-Initial backlog is one capped reservation per due unit. Established inventories
+Initial backlog is one capped reservation per due unit eligible under the same
+skill, topic, unit and format filters as selection. The original catalog scope
+remains available for later bank arrivals. Established inventories
 allow `.30 * max(0, budget-backlog)` seconds of new material; completely empty
 inventories allow the entire budget. New actions must fit both their remaining
 quota and protected review reservation. Completing a reserved unit releases its
