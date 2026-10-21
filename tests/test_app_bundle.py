@@ -67,6 +67,35 @@ def test_combination_preserves_materials_and_rejects_duplicate_revisions():
         combine_bundles(source, source)
 
 
+def test_packaged_dtz_subset_has_attribution_and_exports_with_existing_bank(tmp_path):
+    package = files('delearn').joinpath('data')
+    raw = package.joinpath('dtz-bank.json').read_bytes()
+    provenance = json.loads(package.joinpath('dtz-bank.provenance.json').read_text(encoding='utf-8'))
+    assert sha256(raw).hexdigest() == provenance['bank_sha256']
+    bank = BankBundle.model_validate_json(raw)
+    assert len(bank.entries) == provenance['entries']
+    assert Counter(e.item.source_kind for e in bank.entries) == provenance['counts_by_source']
+    assert provenance['counts_by_source']['tatoeba'] > provenance['counts_by_source']['llm']
+    assert len(provenance['counts_by_field']) == 12
+    assert len({(e.exercise.topics[0], e.item.target_skill) for e in bank.entries}) == 84
+    by_id = {row['item_id']: row for row in provenance['items']}
+    assert len(by_id) == len(bank.entries)
+    for entry in bank.entries:
+        row = by_id[entry.item.item_id]
+        assert row['judge']['result'] == 'pass'
+        assert row['judge']['contract_sha256'] == entry.item.answer_key.contract_sha256
+        if row['source']['kind'] == 'tatoeba':
+            assert row['source']['author'] and row['source']['source_ref']['uri']
+        if entry.exercise.format == 'multiple_choice':
+            assert len(entry.exercise.choices) in {3, 4}
+    trusted = tmp_path / 'dtz-bank.json'
+    trusted.write_bytes(raw)
+    output = tmp_path / 'combined.json'
+    combined = export_bundle(output, general=trusted)
+    assert combined.entries[:len(bank.entries)] == bank.entries
+    assert len(combined.entries) == len(bank.entries) + 44
+
+
 def test_combination_rechecks_certificates_before_export():
     source = bundle()[0]
     entry = source.entries[0]

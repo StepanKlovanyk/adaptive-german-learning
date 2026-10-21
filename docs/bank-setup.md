@@ -45,6 +45,36 @@ in [model setup](model-setup.md). The prepared work/passive session needs no wor
 after import. Finite ready content does not guarantee arbitrary scopes or unlimited
 practice.
 
+## Install the additional DTZ bank
+
+`src/delearn/data/dtz-bank.json` contains 369 additional validated entries across
+all twelve DTZ fields and all seven existing skills. Its
+[provenance](../src/delearn/data/dtz-bank.provenance.json) records the subset hash,
+sentence authors, source links and independent machine-judge evidence. Independent
+editorial review remains pending; automated admission is not a CEFR certification.
+
+The new subset contains 185 Tatoeba and 184 generated entries, with 287 typing and
+82 multiple-choice tasks. Each field has 30 or 31 entries. New multiple-choice
+items have three or four options. The unchanged work bank remains the default.
+Export both banks explicitly, then use this same 413-entry bundle for model setup
+and a single import into a fresh application database:
+
+```powershell
+uv run python -m delearn.app_setup.bank_bundle --general src/delearn/data/dtz-bank.json --output data/processed/app-dtz-bank.json
+```
+
+The 420-new-entry target was not reached: 17 slots remained unfilled after the
+bounded candidate pool and existing gates; 34 further generated entries were
+omitted to retain a strict corpus majority in the new subset. The combined bank,
+including the older mostly generated content, has 187 corpus sentences out of 413.
+Sein-Perfekt and first/second-person Perfekt are present. New passive auxiliary
+keys remain third-person singular: the pinned analyzer does not certify the
+available second-person form, and the dictionary slice lacks plural finite
+auxiliary readings. Existing analyzer and model behavior are preserved.
+
+The packaged banks are explicit product-data exceptions. Source dumps, databases,
+recorded inference caches and build logs remain untracked.
+
 ## Regenerate work-topic content
 
 Use the ordinary build route below with a private copy of
