@@ -17,6 +17,11 @@ SKILL_ALIASES = {
 TOPIC_ALIASES = {
     "jobcenter": "work", "arzt": "appointments", "житло": "housing",
     "покупки": "shopping", "подорож": "travel",
+    "authorities": "authorities", "ämter und behörden": "authorities",
+    "ämter": "authorities", "behörden": "authorities", "bürgeramt": "authorities",
+    "органи влади": "authorities", "державні установи": "authorities",
+    "health": "health", "gesundheit": "health", "здоров’я": "health",
+    "здоров'я": "health", "здоровʼя": "health", "лікарня": "health",
 }
 
 

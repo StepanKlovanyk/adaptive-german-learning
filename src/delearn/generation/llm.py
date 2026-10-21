@@ -70,6 +70,9 @@ class Route(Strict):
     # Explicit endpoint extensions, frozen with the route; no provider SDK.
     thinking: ThinkingOptions | None = None
     response_format: ResponseFormatOptions | None = None
+    reasoning_effort: Literal['low', 'medium', 'high'] | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
 
     @model_validator(mode='after')
     def identity(self):
@@ -84,6 +87,8 @@ class Route(Strict):
         result = {'model': self.alias, 'messages': [{'role': 'user', 'content': message}], 'stream': False}
         if self.hard_output_limit:
             result['max_tokens'] = self.max_output_tokens
+        if self.reasoning_effort is not None:
+            result['reasoning_effort'] = self.reasoning_effort
         for name in ('thinking', 'response_format'):
             option = getattr(self, name)
             if option is not None:

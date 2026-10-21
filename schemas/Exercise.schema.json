@@ -116,7 +116,9 @@
           "work",
           "housing",
           "shopping",
-          "travel"
+          "travel",
+          "authorities",
+          "health"
         ],
         "type": "string"
       },

@@ -161,6 +161,61 @@ The command also supports `off`, `live`, and `replay_only`. `off` disables LLM c
 
 The first build creates the Tatoeba index at the configured path. Reservation IDs and every German corpus row with a matching NFC-and-whitespace-normalized sentence hash are excluded before indexing. IDs absent from this export remain reserved; the report records present and absent ID counts, a hash of missing IDs, matched and unmatched normalized-hash counts, and the source reservation file hash. For any selected ID that is present, its sentence hash must match the reservation. An existing index with a different source hash, release, or expanded-reservation hash is rejected rather than silently replaced.
 
+## Sharded topic builds
+
+`authorities` (Ämter und Behörden) and `health` (Gesundheit) are supported bank
+topics. The focus parser accepts their German and Ukrainian aliases. Existing
+`Jobcenter` and `Arzt` shortcuts retain their original meanings. The UI sends
+recognized topics through the ordinary session API.
+
+Set `topic_keywords` in each build config to an explicit list of German word
+forms. Corpus retrieval requires at least one whole-word match before selecting
+its two candidates. Omission preserves the previous retrieval behavior. This
+lexical filter does not certify semantic relevance or a CEFR level; retain that
+limitation in the content review. The generator already receives the target topic.
+
+Prepare one config and single-skill curriculum per topic/skill pair. Each shard
+needs its own ignored directory containing its database and bundle. Shared
+dictionary inputs and an already built corpus index are read-only. A plan contains
+repository-relative config and combined-output paths:
+
+```json
+{
+  "schema_version": "1.0",
+  "shards": [
+    "data/processed/topic-build/authorities-noun/config.json",
+    "data/processed/topic-build/health-noun/config.json"
+  ],
+  "bundle": "data/processed/topic-build/bank.json",
+  "report": "data/processed/topic-build/report.json"
+}
+```
+
+```powershell
+uv run python -m delearn.app_setup.bank_shards --plan data/processed/topic-build/plan.json --workers 2 --mode record --cache private/topic-build-cache
+```
+
+The runner uses separate processes and caches, waits before launching while less
+than 4 GiB RAM is available, and refuses existing or colliding outputs. Use one
+LanguageTool server and bound inference concurrency at the gateway independently;
+two workers are a conservative starting point on a shared machine. Child reports
+retain the ordinary cascade and token records; child logs contain only safe runner
+events. A worker failure stops further launches. Inspect its report before choosing
+fresh outputs for another attempt.
+
+Merging validates immutable entries and conflicting unit definitions, then sorts
+by topic, skill, unit and sentence. Identical prepared entries produce identical
+merged bytes regardless of worker completion order. Independently generated runs
+have fresh opaque IDs and clocks; compare their linguistic results and stage
+evidence separately. Per-shard coverage includes unused skills from the ordinary
+report, so assess the requested topic/skill cells across the plan.
+
+For a plan-backed OpenAI generator, `Route.reasoning_effort: "low"` is an explicit
+opt-in request. Omission preserves existing route serialization and payloads. Use
+a gateway that translates it to Responses `reasoning.effort`; omit DeepSeek-only
+`thinking`/`response_format` and unsupported hard output limits from that generator
+route. Freeze the actual model and independent judge family before dispatch.
+
 ## Retrieval and validation
 
 The compiler supplies per-target `host_surfaces`, `required_tokens` and optional

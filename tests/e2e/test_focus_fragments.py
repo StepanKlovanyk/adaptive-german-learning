@@ -7,6 +7,30 @@ from tests.e2e.support import setup
 pytestmark = pytest.mark.e2e
 
 
+@pytest.mark.parametrize("text,topic", [
+    ("Ämter und Behörden", "authorities"), ("Bürgeramt", "authorities"),
+    ("органи влади", "authorities"), ("державні установи", "authorities"),
+    ("Gesundheit", "health"), ("health", "health"), ("лікарня", "health"),
+    ("здоров’я", "health"), ("здоров'я", "health"), ("здоровʼя", "health"),
+])
+def test_new_topic_aliases_preserve_skill_focus(tmp_path, text, topic):
+    _, client, _, _ = setup(tmp_path / "app.sqlite")
+    parsed = client.post("/scope/parse", json={"text": text + ", більше Passiv"}).json()
+    assert parsed["topics"] == [topic]
+    assert {"authorities", "health"} <= set(parsed["allowed_topics"])
+    assert parsed["skills"] == ["passive_aux"]
+    assert parsed["unrecognized_fragments"] == []
+    assert parsed["unresolved"] is False
+
+
+def test_topic_aliases_leave_unsupported_fragments_visible(tmp_path):
+    _, client, _, _ = setup(tmp_path / "app.sqlite")
+    parsed = client.post("/scope/parse", json={"text": "Gesundheit, B1"}).json()
+    assert parsed["topics"] == ["health"]
+    assert parsed["unrecognized_fragments"] == ["B1"]
+    assert parsed["unresolved"] is True
+
+
 @pytest.mark.parametrize("text,skill", [
     ("Genus", "noun_gender"), ("noun gender", "noun_gender"), ("рід іменника", "noun_gender"),
     ("Präpositionen", "prep_case"), ("prepositional case", "prep_case"), ("прийменники", "prep_case"),

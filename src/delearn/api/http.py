@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import re
 from pathlib import Path
+from typing import get_args
 
 from fastapi import FastAPI, Header, Request
 from fastapi.exceptions import RequestValidationError
@@ -25,7 +26,7 @@ from delearn.api.models import (
 from delearn.api.service import Application
 from delearn.api.focus import parse_focus
 from delearn.api.summaries import skill_changes
-from delearn.domain.contracts import require
+from delearn.domain.contracts import Topic, require
 from delearn.learning.predictor import FrozenHLR
 from delearn.storage.repository import Conflict, StalePresentation
 from delearn.web import PUBLIC, authenticated, mount_ui
@@ -269,14 +270,7 @@ def create_app(application: Application, secret: str, *, allowed_origins=()):
     def scope(body: ScopeInput):
         return {
             **parse_focus(body.text),
-            "allowed_topics": [
-                "general",
-                "appointments",
-                "work",
-                "housing",
-                "shopping",
-                "travel",
-            ],
+            "allowed_topics": list(get_args(Topic)),
             "allowed_skills": list(SKILL_LABELS),
             "skill_labels": SKILL_LABELS,
         }

@@ -508,6 +508,7 @@ def compile_curriculum(
             targets.append(target)
             materials[target_id] = material
             hints[target_id] = {
+                "topic_keywords": config.topic_keywords,
                 "host_surfaces": host_surfaces,
                 "required_phrases": [
                     " ".join(

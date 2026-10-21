@@ -45,6 +45,7 @@ class BankBuildConfig(Strict):
         default_factory=lambda: ["general"]
     )
     minimum_contexts_per_skill: Annotated[int, Field(ge=1, le=100)] = 5
+    topic_keywords: list[Annotated[str, Field(pattern=r"^\w+$")]] = Field(default_factory=list)
 
     @model_validator(mode="after")
     def unique_outputs(self):

@@ -173,6 +173,21 @@ def test_source_phrase_retrieval_does_not_bind_an_unrelated_noun(tmp_path):
     assert corpus.report()[target.target_id]["required_phrase_rejected"] == 2
 
 
+def test_topic_keywords_filter_before_candidate_bound(tmp_path):
+    target = _target()
+    index = _index(tmp_path / "topics.sqlite", [
+        ("1", "Anna spricht mit dem Kind heute nach der Schule über ein Buch."),
+        ("2", "Anna spricht mit dem Kind heute nach der Schule über Musik."),
+        ("3", "Anna spricht mit dem Kind heute beim Arzt über die Behandlung."),
+    ])
+    corpus = TargetAwareCorpus(index, {target.target_id: {
+        "host_surfaces": ["Kind"], "required_tokens": ["mit"],
+        "topic_keywords": ["Arzt", "Krankenhaus"],
+    }}, reserved_ids=set())
+    assert [c.cluster_id for c in corpus.search(target, reserved_ids=set())] == ["tatoeba:3"]
+    assert corpus.report()[target.target_id]["topic_keyword_rejected"] == 2
+
+
 def test_reservation_expands_to_all_normalized_sentence_duplicates(tmp_path):
     detailed = tmp_path / "detailed.tsv.bz2"
     sentence = "Heute besucht Anna einen Termin am Morgen."
