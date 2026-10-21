@@ -6,15 +6,15 @@ import procedure. The adjacent
 `work-bank.provenance.json` records the validation versions, editorial exclusions,
 scope and limitations.
 
-`dtz-bank.json` adds 369 entries across twelve DTZ fields and seven skills:
+`dtz-bank.json` adds 365 entries across twelve DTZ fields and seven skills:
 `authorities`, `work`, `job_search`, `education`, `finance`, `children`,
 `shopping`, `health`, `media`, `mobility`, `lessons` and `housing`.
-It contains 185 Tatoeba and 184 generated entries, with 287 typing and 82
+It contains 185 Tatoeba and 180 generated entries, with 283 typing and 82
 multiple-choice tasks. Its adjacent `dtz-bank.provenance.json` records the
 subset hash, per-item attribution and automated validation evidence. Independent
 editorial review remains pending. Neither bank is held-out evaluation data.
 
-To export the combined 413-entry bank from the repository root:
+To export the combined 409-entry bank from the repository root:
 
 ```powershell
 uv run python -m delearn.app_setup.bank_bundle --general src/delearn/data/dtz-bank.json --output data/processed/app-dtz-bank.json

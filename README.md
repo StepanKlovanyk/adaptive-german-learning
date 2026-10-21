@@ -394,9 +394,9 @@ load check; pandas is not a model dependency and the project lock is unchanged.
 
 The local startup order is **setup → export bundled bank → model setup → import →
 serve**. The reviewed 44-entry work-topic bank is included at `src/delearn/data/work-bank.json`,
-with its adjacent provenance manifest. An optional 369-entry DTZ bank is also bundled;
+with its adjacent provenance manifest. An optional 365-entry DTZ bank is also bundled;
 see [DTZ bank installation](docs/bank-setup.md#install-the-additional-dtz-bank) for
-exporting the combined 413-entry catalog before model setup. The retained general bank, fitted weights
+exporting the combined 409-entry catalog before model setup. The retained general bank, fitted weights
 and calibration artifact remain external. A fresh checkout supplies exercises but
 cannot start a fitted predictor without those model inputs; see
 [model setup](docs/model-setup.md) for locating them or reproducing the research
@@ -460,7 +460,7 @@ The [application guide](docs/application.md) documents the authenticated loopbac
 FastAPI API, portable predictor/bank configuration, both response formats, durable
 feedback/session recovery, background content worker and Ukrainian explanations.
 The work bank is bundled; provider credentials and fitted weights are not.
-An additional 369-entry DTZ bank covers twelve fields and seven skills. It has
+An additional 365-entry DTZ bank covers twelve fields and seven skills. It has
 passed the automated gates and awaits independent editorial review. To export it
 with the unchanged 44-entry work bank, use
 `uv run python -m delearn.app_setup.bank_bundle --general src/delearn/data/dtz-bank.json --output data/processed/app-dtz-bank.json`.

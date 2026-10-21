@@ -340,9 +340,9 @@ The packaged work-topic bank supports prepared sessions with inference off and
 no worker. Export its 44 entries with `uv run python -m delearn.app_setup.bank_bundle --output <bundle.json>`
 and follow the ordered README setup. The retained general bank remains external;
 combine it using `--general <general-bank.json>` before model setup and import.
-The optional bundled DTZ bank adds 369 entries across twelve fields and seven
+The optional bundled DTZ bank adds 365 entries across twelve fields and seven
 skills. Pass `--general src/delearn/data/dtz-bank.json` to that export command
-to produce a combined 413-entry bundle, then use that same bundle for model
+to produce a combined 409-entry bundle, then use that same bundle for model
 setup and one import into a fresh database. Its independent editorial review
 remains pending; see [DTZ bank installation](bank-setup.md#install-the-additional-dtz-bank).
 The prepared passive expansion includes plural present and singular/plural past

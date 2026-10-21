@@ -1,36 +1,36 @@
 {
   "schema_version": "1.0",
-  "bank_sha256": "7dc6828b5f373660a7ddac208219d3901e647f2cf130fbe176a027219f0ad2d3",
-  "entries": 369,
+  "bank_sha256": "967d44c2ab1ed2e12789847fdef9d1a35f86cea78d6b60931d72ea0c0b6529c6",
+  "entries": 365,
   "counts_by_field": {
     "authorities": 31,
-    "children": 30,
+    "children": 29,
     "education": 31,
-    "finance": 31,
-    "health": 31,
+    "finance": 30,
+    "health": 30,
     "housing": 30,
     "job_search": 31,
     "lessons": 31,
     "media": 31,
     "mobility": 31,
-    "shopping": 30,
+    "shopping": 29,
     "work": 31
   },
   "counts_by_skill": {
     "noun_gender": 46,
     "partizip_ii": 59,
-    "passive_aux": 52,
+    "passive_aux": 49,
     "perfekt_aux": 57,
     "praesens_form": 54,
     "praeteritum_strong": 48,
-    "prep_case": 53
+    "prep_case": 52
   },
   "counts_by_format": {
     "multiple_choice": 82,
-    "type_form": 287
+    "type_form": 283
   },
   "counts_by_source": {
-    "llm": 184,
+    "llm": 180,
     "tatoeba": 185
   },
   "generator": {
@@ -5399,26 +5399,6 @@
       }
     },
     {
-      "item_id": "7770e545-01bc-48a5-a012-700fdd9b2762",
-      "revision": 1,
-      "field": "children",
-      "skill": "prep_case",
-      "format": "type_form",
-      "source": {
-        "kind": "llm",
-        "model": "gpt-6.1-sol",
-        "reasoning_effort": "low"
-      },
-      "judge": {
-        "result": "pass",
-        "revision": "independent-judge-content-v2",
-        "contract_sha256": "eacd447edeec02748242f8b9716ec5035a7d6dca7713da122dade7b2cb60b0e6",
-        "evidence_artifact_sha256": "a4a47603e6011c86568e2dd55d184c1e05c4e110ba9f888274849f43e661ea60",
-        "exercise_template_sha256": "fe64d93bf5babbedc9d2c2eac5cf5fa9cdfc04725dc5ca0b675cf148fd4298ed",
-        "resource_manifest_sha256": "020d626705f841c6901247fc51744a15653f4ae7ef52e91d7ed840f54bcabe19"
-      }
-    },
-    {
       "item_id": "81864864-7c7e-4f2e-b012-557de13356cb",
       "revision": 1,
       "field": "finance",
@@ -7502,26 +7482,6 @@
       }
     },
     {
-      "item_id": "ed3ad991-338c-49db-ad93-85872fa11077",
-      "revision": 1,
-      "field": "health",
-      "skill": "passive_aux",
-      "format": "type_form",
-      "source": {
-        "kind": "llm",
-        "model": "gpt-6.1-sol",
-        "reasoning_effort": "low"
-      },
-      "judge": {
-        "result": "pass",
-        "revision": "independent-judge-content-v2",
-        "contract_sha256": "1fc06e96c6e6b39fa12303a44912bf903e0ef1981173719415e1581200af0da3",
-        "evidence_artifact_sha256": "e49debdf9a0d3dc2d7ca68011b38166b261d51d2288c52296a4c91e3ee1ad7d0",
-        "exercise_template_sha256": "0990be654be577619111b16520c2a9d8a9c550bbef396423d3f7a3ee655dfbae",
-        "resource_manifest_sha256": "020d626705f841c6901247fc51744a15653f4ae7ef52e91d7ed840f54bcabe19"
-      }
-    },
-    {
       "item_id": "f2bbda4a-afa3-4af7-b314-f351e351d595",
       "revision": 1,
       "field": "job_search",
@@ -8617,26 +8577,6 @@
       }
     },
     {
-      "item_id": "d642cd1b-a66e-4580-9764-0937fac81a8d",
-      "revision": 1,
-      "field": "shopping",
-      "skill": "passive_aux",
-      "format": "type_form",
-      "source": {
-        "kind": "llm",
-        "model": "gpt-6.1-sol",
-        "reasoning_effort": "low"
-      },
-      "judge": {
-        "result": "pass",
-        "revision": "independent-judge-content-v2",
-        "contract_sha256": "642a7dcf4e1d44973c54807c83cd25abfdd7e4b9b5017cdd2d23deab7538dbfc",
-        "evidence_artifact_sha256": "2fac73719f2be996123f8b6f8f5ae337fb4e79588a39efae31a14b5e8780ff0f",
-        "exercise_template_sha256": "96d8a4a627b303529364d616039f2fbbd4a94f3738b24152f83d35db0435b6f7",
-        "resource_manifest_sha256": "020d626705f841c6901247fc51744a15653f4ae7ef52e91d7ed840f54bcabe19"
-      }
-    },
-    {
       "item_id": "d8bcc285-fea9-4a80-8840-b89e406a6716",
       "revision": 1,
       "field": "education",
@@ -8993,26 +8933,6 @@
         "contract_sha256": "3b6778615c440df337387fc82584814e2daf80cea76773c292ffe82dd14e31d9",
         "evidence_artifact_sha256": "8b1c9eea5b796bb690560f6cd818522c57274fc5658b993dd2090831d31ade1c",
         "exercise_template_sha256": "2328b87d4558d12c36b5ea91a765bbc00a2be527e7d953bf79eb6ee90eae47d1",
-        "resource_manifest_sha256": "020d626705f841c6901247fc51744a15653f4ae7ef52e91d7ed840f54bcabe19"
-      }
-    },
-    {
-      "item_id": "f2df5ff1-c6bd-4ff8-be89-6a038443f1cf",
-      "revision": 1,
-      "field": "finance",
-      "skill": "passive_aux",
-      "format": "type_form",
-      "source": {
-        "kind": "llm",
-        "model": "gpt-6.1-sol",
-        "reasoning_effort": "low"
-      },
-      "judge": {
-        "result": "pass",
-        "revision": "independent-judge-content-v2",
-        "contract_sha256": "1f4395149ce690b2975130f7474f03857d4a69acc7693bdd35cb26cff2527d5e",
-        "evidence_artifact_sha256": "684f38597531684b21d38ef84914465d4f340dfc18b117ce85eb3f2e8151878f",
-        "exercise_template_sha256": "85a598c78f30539739dc8c562226ae8a6a7a794e2951870a3c363afe742d2eb5",
         "resource_manifest_sha256": "020d626705f841c6901247fc51744a15653f4ae7ef52e91d7ed840f54bcabe19"
       }
     },

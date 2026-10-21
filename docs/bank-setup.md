@@ -47,16 +47,16 @@ practice.
 
 ## Install the additional DTZ bank
 
-`src/delearn/data/dtz-bank.json` contains 369 additional validated entries across
+`src/delearn/data/dtz-bank.json` contains 365 additional validated entries across
 all twelve DTZ fields and all seven existing skills. Its
 [provenance](../src/delearn/data/dtz-bank.provenance.json) records the subset hash,
 sentence authors, source links and independent machine-judge evidence. Independent
 editorial review remains pending; automated admission is not a CEFR certification.
 
-The new subset contains 185 Tatoeba and 184 generated entries, with 287 typing and
-82 multiple-choice tasks. Each field has 30 or 31 entries. New multiple-choice
+The new subset contains 185 Tatoeba and 180 generated entries, with 283 typing and
+82 multiple-choice tasks. Each field has 29 to 31 entries. New multiple-choice
 items have three or four options. The unchanged work bank remains the default.
-Export both banks explicitly, then use this same 413-entry bundle for model setup
+Export both banks explicitly, then use this same 409-entry bundle for model setup
 and a single import into a fresh application database:
 
 ```powershell
@@ -65,8 +65,9 @@ uv run python -m delearn.app_setup.bank_bundle --general src/delearn/data/dtz-ba
 
 The 420-new-entry target was not reached: 17 slots remained unfilled after the
 bounded candidate pool and existing gates; 34 further generated entries were
-omitted to retain a strict corpus majority in the new subset. The combined bank,
-including the older mostly generated content, has 187 corpus sentences out of 413.
+omitted to retain a strict corpus majority in the new subset. Four additional
+generated entries were excluded as unsuitable. The combined bank,
+including the older mostly generated content, has 187 corpus sentences out of 409.
 Sein-Perfekt and first/second-person Perfekt are present. New passive auxiliary
 keys remain third-person singular: the pinned analyzer does not certify the
 available second-person form, and the dictionary slice lacks plural finite
@@ -436,6 +437,6 @@ The JSON report includes per-skill distinct-context coverage, threshold shortfal
 
 No source corpus, dictionary dump, private runtime config, cache, database or index
 belongs in version control. Generated bundles stay untracked except for the
-packaged 44-entry work bank, the 369-entry DTZ subset and their provenance
+packaged 44-entry work bank, the 365-entry DTZ subset and their provenance
 manifests. The DTZ subset has passed automated gates; independent editorial
 review remains pending.
