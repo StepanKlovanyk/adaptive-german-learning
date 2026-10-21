@@ -6,6 +6,39 @@ known slot, not unrestricted German writing. Imported dictionary observations ar
 regression fixtures are not an independent accuracy benchmark or a precision
 certification for deployment.
 
+## Answer acceptance and feature diagnosis
+
+The application keeps answer acceptance separate from `diagnose_text`. The
+diagnosis algorithm, coverage requirements and evaluation outputs are unchanged.
+An exact or positively licensed correct diagnosis is accepted. Otherwise a
+nonempty answer that matches no licensed spelling is **not accepted**, even if
+feature diagnosis abstains. This records one lexical failure. A skill failure
+still requires a certified violated skill; unknown features stay unknown.
+
+Two spelling exceptions count as correct, with “Правильне написання: …”:
+transliterating a licensed spelling with `ä→ae`, `ö→oe`, `ü→ue`, `Ä→Ae`, `Ö→Oe`,
+`Ü→Ue`, `ß→ss`; or changing only letter case on a non-noun without a conflicting
+case-sensitive reading in the resource. Comparison is from the licensed spelling
+to the input only: `dass` does not license `daß`. Case comparison uses `lower`,
+never `casefold`. The exceptions are checked separately, without combining them
+or correcting typos.
+For `mann` instead of `Mann`, acceptance fails with “Іменники пишуться з великої
+літери”; only the lexical channel fails. The target is the form in the gap, so
+`DIE` for an article `die` remains a harmless case change even when its lexical
+host is a noun. Empty, invalid and explicit don't-know answers keep their existing
+handling. Certified incorrect diagnoses keep their existing feature credit.
+
+`accept_answer` returns a separate `AnswerAcceptance`, saved on `LearnerAnswer`.
+It does not rewrite the `Diagnosis`. Accepted spelling exceptions give the
+knowledge model correct-answer credit while the feature display retains the
+original diagnosis. Old answers without acceptance metadata retain their
+original credit on replay; no migration rewrites their outcomes.
+
+Observed zero false-incorrect results concern **feature diagnosis** on the
+evaluated panels. They do not certify answer acceptance: a valid form missing
+from the key's positively licensed variants can be marked not accepted. A
+partial dictionary cannot eliminate that answer-level risk.
+
 ## Interfaces
 
 ```python

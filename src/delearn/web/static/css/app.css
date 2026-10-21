@@ -312,7 +312,7 @@ kbd {
 /* Answer marked in place: the wrong word struck out, the expected form underlined. No padding, so punctuation sits right after it. */
 .prompt del,
 .prompt ins { position: relative; text-decoration: none; }
-.prompt del { color: var(--color-incorrect); }
+.prompt del { color: var(--color-incorrect); overflow-wrap: anywhere; }
 .prompt ins { color: var(--color-correct); font-weight: 500; }
 .prompt del::after,
 .prompt ins::after {

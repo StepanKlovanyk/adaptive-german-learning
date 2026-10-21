@@ -817,7 +817,7 @@ def test_browser_multiple_choice_and_explicit_unknown(browser_app):
     expect(page.locator("#answer")).to_be_visible()
     page.locator("#answer").fill("???")
     page.keyboard.press("Enter")
-    expect(page.locator("#feedback-title")).to_contain_text("Не вдалося визначити")
+    expect(page.locator("#feedback-title")).to_contain_text("Не зараховано")
     expect(page.locator(".feature--neutral")).to_be_visible()
     b.snap("feedback-unknown")
     page.locator("#continue-btn").click()
@@ -988,10 +988,10 @@ def _open_ambiguous_feedback(browser_app, tmp_path):
     expect(page.locator("#answer")).to_be_visible()
     page.locator("#answer").fill("der")
     page.keyboard.press("Enter")
-    expect(page.locator("#feedback-title")).to_contain_text("Неоднозначна відповідь")
+    expect(page.locator("#feedback-title")).to_contain_text("Не зараховано")
 
 
-def test_browser_ambiguous_is_neutral(browser_app, tmp_path):
+def test_browser_ambiguous_diagnosis_only_fails_unit(browser_app, tmp_path):
     b, page = browser_app, browser_app.page
     _open_ambiguous_feedback(b, tmp_path)
     b.snap("feedback-ambiguous")
@@ -999,7 +999,9 @@ def test_browser_ambiguous_is_neutral(browser_app, tmp_path):
         "JSON.parse(localStorage.getItem('delearn-local-action-v1')).sessionId"
     )
     result = b.app.session_status(sid)["pending_feedback"]
-    assert not result["projections"] and not result["skill_scoreable"]
+    assert result['feature_diagnosis']['outcome'] == 'ambiguous'
+    assert {p['namespace'] for p in result['projections']} == {'unit', 'lemma'}
+    assert not result['skill_scoreable']
     page.locator("#continue-btn").click()
     expect(page.locator("#continue-btn")).not_to_be_attached()
     assert b.app.store().verify_replay()["equal"]

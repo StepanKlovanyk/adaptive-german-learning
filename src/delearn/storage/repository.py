@@ -34,7 +34,7 @@ class StalePresentation(Conflict):
 
 
 def payload_hash(answer: LearnerAnswer) -> str:
-    return digest(answer.model_dump(mode='json', exclude={'answer_id', 'idempotency_key', 'payload_sha256'}))
+    return digest(answer.model_dump(mode='json', exclude={'answer_id', 'idempotency_key', 'payload_sha256', 'acceptance'}))
 
 
 def encoded(record) -> str:
@@ -250,7 +250,8 @@ class Store:
             atoms = [] if diagnosis.outcome == 'invalid_item' else credit(answer, diagnosis, key, exercise)
             db.execute('INSERT INTO answers(answer_id,presentation_id,idempotency_key,payload_hash,body) VALUES (?,?,?,?,?)', (answer.answer_id, answer.presentation_id, answer.idempotency_key, answer.payload_sha256, encoded(answer)))
             db.execute('INSERT INTO diagnoses VALUES (?,?,?)', (diagnosis.diagnosis_id, answer.answer_id, encoded(diagnosis)))
-            exposure = [u.unit_id for u in key.target_units] if diagnosis.scoreable and diagnosis.outcome == 'correct' else []
+            accepted = answer.acceptance is not None and answer.acceptance.outcome != 'not_accepted'
+            exposure = [u.unit_id for u in key.target_units] if accepted or (diagnosis.scoreable and diagnosis.outcome == 'correct') else []
             event = self._append(db, occurred_at_ms=answer.submitted_at_ms, recorded_at_ms=recorded_at_ms, kind='answer_scored', answer_id=answer.answer_id, diagnosis_id=diagnosis.diagnosis_id,
                                  item_id=item.item_id, item_revision=item.revision, format=exercise.format, atoms=atoms,
                                  exposure_unit_ids=exposure, supersedes_event_id=None, model_policy_version=model_policy_version)

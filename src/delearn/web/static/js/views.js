@@ -165,7 +165,7 @@ window.Views = (function () {
     var railed = Array.isArray(fb.features) && fb.features.length > 0;
     return fb.facts.filter(function (f) {
       if (railed && (f.fact_id === 'certain' || f.fact_id.indexOf('constraint-') === 0)) return false;
-      return f.fact_id !== 'key' && f.fact_id !== 'target' && !(f.fact_id === 'outcome' && fb.verdict !== 'invalid_item');
+      return f.fact_id !== 'key' && f.fact_id !== 'target' && f.fact_id !== 'acceptance' && !(f.fact_id === 'outcome' && fb.verdict !== 'invalid_item');
     }).map(function (f) { return f.statement; }).join(' ');
   }
 
@@ -173,6 +173,8 @@ window.Views = (function () {
   function feedback(fb, item, explaining, pos) {
     var ok = fb.verdict === 'correct';
     var dontKnow = fb.answer_kind === 'dont_know';
+    var spellingNote = fb.acceptance && fb.acceptance.outcome === 'accepted_with_note';
+    var rejected = fb.acceptance && (fb.acceptance.reason_code === 'answer_mismatch' || fb.acceptance.reason_code === 'noun_case');
     var uncertain = dontKnow || (fb.verdict !== 'correct' && fb.verdict !== 'incorrect');
     var compare = '<dl class="compare">' +
       '<div><dt>Ваша відповідь</dt><dd lang="de">' + esc(fb.your_answer) + '</dd></div>' +
@@ -183,7 +185,7 @@ window.Views = (function () {
     var cells = hasFeatures ? fb.features : fb.diagnosis;
     var rail = '<h2 class="visually-hidden">Розбір відповіді</h2><ul class="diagnosis" style="--cols:' + Math.max(2, Math.min(cells.length, 4)) + '">' + cells.map(function (d, i) {
       var good = d.status === 'ok', neutral = d.status === 'unknown';
-      var note = hasFeatures ? 'очікується: ' + d.expected : neutral && fb.verdict === 'incorrect' && fb.skill_scoreable === false ? 'Не зараховано: замало даних, помилку не зараховано' : d.note;
+      var note = hasFeatures ? 'очікується: ' + d.expected : neutral && fb.verdict === 'incorrect' && fb.skill_scoreable === false ? (rejected ? 'Навичку не оцінено: замало даних' : 'Не зараховано: замало даних, помилку не зараховано') : d.note;
       var glyph = neutral ? '<span class="feature__mark" aria-hidden="true">?</span>' : good ? ICON.ok : ICON.no;
       var state = neutral ? 'Без оцінки:' : good ? 'Правильно:' : 'Помилка:';
       var label = hasFeatures ? d.feature.charAt(0).toUpperCase() + d.feature.slice(1) : d.feature;
@@ -200,8 +202,10 @@ window.Views = (function () {
         (item.instruction ? '<p class="instruction">' + esc(item.instruction) + '</p>' : '') +
         '<p class="prompt" lang="de">' + markedSentence(fb, item) + '</p>' +
         '<h1 class="verdict ' + (uncertain ? 'verdict--uncertain' : ok ? 'verdict--correct' : 'verdict--incorrect') + '" id="feedback-title" tabindex="-1">' +
-          (uncertain ? '<span class="icon icon--mark" aria-hidden="true">?</span>' : ok ? ICON.ok : ICON.no) + ' ' + (dontKnow ? 'Ви обрали «Не знаю»' : ok ? 'Правильно' : uncertain ? (fb.verdict === 'ambiguous' ? 'Неоднозначна відповідь' : 'Не вдалося визначити') : 'Неправильно') + '</h1>' +
+          (uncertain ? '<span class="icon icon--mark" aria-hidden="true">?</span>' : ok ? ICON.ok : ICON.no) + ' ' + (dontKnow ? 'Ви обрали «Не знаю»' : spellingNote ? 'Зараховано з приміткою' : ok ? 'Правильно' : rejected ? 'Не зараховано' : uncertain ? (fb.verdict === 'ambiguous' ? 'Неоднозначна відповідь' : 'Не вдалося визначити') : 'Неправильно') + '</h1>' +
         (uncertain && !dontKnow ? '<p class="note note--verdict">Це не означає, що відповідь неправильна.</p>' : '') +
+        (rejected ? '<p class="note note--verdict">' + esc(fb.facts.find(function (f) { return f.fact_id === 'outcome'; }).statement) + '</p>' : '') +
+        (fb.acceptance ? fb.facts.filter(function (f) { return f.fact_id === 'acceptance'; }).map(function (f) { return '<p class="note note--verdict">' + esc(f.statement) + '</p>'; }).join('') : '') +
         compare + rail +
         (detail ? '<p class="explanation">' + esc(detail) + '</p>' : '') +
         '<p class="ledger skill-update">Оцінка навички «' + esc(fb.skill.label) + '»: було <span class="num">' + num(fb.skill.before) + '</span>, стало <span class="num">' + num(fb.skill.after) + '</span>.</p>' +

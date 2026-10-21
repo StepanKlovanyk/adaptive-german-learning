@@ -115,7 +115,7 @@ def test_wrong_certified_choice_is_graded_for_each_skill(tmp_path, skill):
 def test_wrong_unknown_and_dont_know_conservative_projections(tmp_path):
     for kind, raw, expected in [
         ("text", "machen", "incorrect"),
-        ("text", "???", "unknown"),
+        ("text", "???", "incorrect"),
         ("dont_know", None, "incorrect"),
     ]:
         app, client, clock, _ = setup(
@@ -139,11 +139,15 @@ def test_wrong_unknown_and_dont_know_conservative_projections(tmp_path):
             assert result["diagnosis"][0]["note"] == (
                 "відповідь не пригадано; помилку в навичці не оцінено"
             )
-        elif expected == "incorrect":
+        elif raw == "machen":
             assert result["diagnosis"][0]["status"] == "error"
             assert result["diagnosis"][0]["note"] == "є помилка"
-        if expected == "unknown":
-            assert not result["projections"]
+        if raw == "???":
+            assert result['acceptance']['outcome'] == 'not_accepted'
+            assert result['feature_diagnosis']['outcome'] == 'unknown'
+            assert {p['namespace'] for p in result['projections']} == {'unit', 'lemma'}
+            assert all(p['outcome'] == 'failure' for p in result['projections'])
+            assert not result['skill_scoreable']
             assert result["diagnosis"][0]["note"] == "замало даних, помилку не зараховано"
         assert ack(client, clock, result).status_code == 200
         assert app.store().verify_replay()["equal"]

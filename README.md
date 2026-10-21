@@ -156,6 +156,24 @@ separate from this builder.
 
 ## Deterministic answer diagnosis
 
+The app makes two decisions. **Answer acceptance** checks whether the submitted
+form is accepted for this exercise. **Feature diagnosis** identifies only errors
+supported by dictionary evidence or an approved rule. An unmatched nonempty
+answer is not accepted and gives the word a failure signal, even when the exact
+feature error is unknown; the skill then stays unchanged. Certified feature
+violations still update both word and skill.
+
+Umlaut/ß transliteration from the licensed spelling (`läuft` → `laeuft`, `ß` →
+`ss`) and harmless letter-case differences on non-nouns count as correct with a
+spelling note. The reverse spelling substitution is not accepted automatically.
+Wrong noun capitalization is not accepted and affects the word alone. Empty
+answers and explicit “don't know” retain their separate handling.
+
+An observed zero false-incorrect result applies to **feature diagnosis**, not
+answer acceptance. A valid form absent from the key's licensed variants can be
+marked not accepted. This residual risk requires maintaining the licensed
+variants; the app does not claim zero answer-level rejection errors.
+
 The known-slot checker compares all dictionary readings, keeps syncretism and unknown facts, separates certain skills from certain primitive errors, and uses source-bound malformed-form rules rather than parser guesses. Keys bind an explicit normalization policy and jointly licensed answer variants. Multiple-choice distractors require current, exhaustive-coverage certificates; partial dictionaries fall back to typing. No LLM or analyzer call grades a learner answer.
 
 ```powershell

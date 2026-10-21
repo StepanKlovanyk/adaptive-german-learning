@@ -169,6 +169,36 @@ are null. Exercise revisions are integers from 1 through `2**63 - 1`; larger
 values return 422 before resource lookup. Text is at most 256 code points. Exact NFC/outer-trim normalization is
 key-bound; there is no global lowercasing or spelling correction.
 
+Answer acceptance is a separate application decision above feature diagnosis.
+The UI shows correct, accepted with a spelling note, or not accepted. An unmatched
+nonempty answer gives the lexical unit one failure; it affects the skill only
+when feature diagnosis certifies a violated skill. Thus `gehst` for `geht` is not
+accepted even when incomplete dictionary coverage prevents feature blame.
+The feedback then says “Не зараховано. Правильна відповідь: geht.” and “Яку саме
+ознаку порушено, визначити не вдалося; навичку не змінено.”
+
+`laeuft` for `läuft` and `DIE` for `die` count as correct with the proper spelling
+shown. Umlaut/ß transliteration is checked from a licensed spelling to the input
+only; `dass` does not license `daß`. Case changes are allowed only for a non-noun
+form without case-significant resource evidence. `mann` for `Mann` fails only the
+lexical channel with “Іменники пишуться з великої літери”. Both spelling exceptions
+credit a correct answer; they do not rewrite feature diagnosis. Empty answers,
+explicit don't-know and invalid items retain their prior handling.
+
+The saved answer has nullable `acceptance:{outcome,reason_code,proper_spelling}`.
+New nonempty scored answers persist this decision before the learning event in
+the same transaction. Retry returns the original immutable result. Historical
+answers without this field keep their original credit and replay state; no SQL
+migration or historical rewriting is needed. The result's `verdict` is answer
+acceptance (`correct`/`incorrect`); `acceptance` gives the three-state detail and
+`feature_diagnosis` preserves the original outcome, reason and scoring flags.
+The result's top-level scoring flags describe the effective learning channels.
+Session correctness totals and progress use the saved answer verdict and events.
+
+Any observed zero false-incorrect claim applies to feature diagnosis. At answer
+level, a valid form absent from the key's licensed variants can still be marked
+not accepted; the app does not claim to eliminate this residual risk.
+
 `elapsed_ms` is cumulative **active** browser action time, measured with a browser
 monotonic clock, including feedback at acknowledgement. `interruption_ms` is the
 cumulative excluded interruption time. Both values are persisted, checked against
@@ -201,7 +231,7 @@ non-empty `features` list. Expected values are disclosed only after submission,
 never in a public exercise.
 
 The prototype's fake confidence intervals, forecasts, glosses, fixed due counts,
-precomputed right/wrong state changes, case-insensitive grading and public keys
+precomputed right/wrong state changes, blanket case-insensitive grading and public keys
 are deliberately absent. Null intervals/forecasts mean unmeasured, not zero.
 The seven actual skill IDs replace prototype aliases. `strengthened`/`weakened`
 contain observed propensity changes, not measured causal learning effects.
@@ -243,7 +273,7 @@ that evidence is missing; absence of a particle does not prove inseparability.
   explicitly ordered complete replay, not ordinary submission.
 - Acknowledgement commits the no-count feedback event, exposure reset, rich
   checkpoint and session/duration completion together. Failure counts do not imply
-  feedback receipt. Unknown/ambiguous responses give no count projections, but an
+  feedback receipt. Historical unresolved or empty responses give no count projections, but an
   acknowledged verified key can expose the unit. A repeated acknowledgement adds
   neither counts nor another completed action.
 - Replacing a bank revision cancels its attached open or answered action in the

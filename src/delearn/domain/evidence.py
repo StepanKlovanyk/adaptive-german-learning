@@ -25,6 +25,9 @@ def credit(answer: LearnerAnswer, diagnosis: Diagnosis, key: AnswerKey, exercise
         return []
     require(len(key.target_units) == 1, 'Current credit policy requires exactly one assessed unit')
     unit = key.target_units[0]
+    reason = (answer.acceptance.reason_code if answer.acceptance is not None
+              and answer.acceptance.reason_code not in {'diagnosis_correct', 'diagnosis_incorrect'}
+              else diagnosis.reason_code)
     constraints = {c.constraint_id: c for c in key.tested_constraints}
     for violation in diagnosis.violations:
         require(violation.constraint_id in constraints, 'Violation not assessed by this key')
@@ -33,15 +36,16 @@ def credit(answer: LearnerAnswer, diagnosis: Diagnosis, key: AnswerKey, exercise
     if answer.kind == 'dont_know':
         require(not diagnosis.skill_scoreable, 'Do-not-know cannot assert a grammatical diagnosis')
         unit_outcome, weight = 'failure', 1.0
-    elif diagnosis.unit_scoreable and diagnosis.outcome == 'correct':
+    elif (answer.acceptance is not None and answer.acceptance.outcome != 'not_accepted') or (diagnosis.unit_scoreable and diagnosis.outcome == 'correct'):
         unit_outcome = 'success'
         weight = 1.0 if exercise.format == 'type_form' else 1.0 - 1.0 / len(exercise.choices)
-    elif diagnosis.unit_scoreable and diagnosis.outcome == 'incorrect':
+    elif answer.acceptance is not None or (diagnosis.unit_scoreable and diagnosis.outcome == 'incorrect'):
         unit_outcome, weight = 'failure', 1.0
     else:
         unit_outcome, weight = 'neutral', 0.0
     atoms = [EvidenceAtom(atom_id=digest([answer.answer_id, unit.unit_id, 'unit']), unit_id=unit.unit_id,
-                          skill=None, outcome=unit_outcome, weight=weight, constraint_ids=sorted(constraints), reason_code=diagnosis.reason_code,
+                          skill=None, outcome=unit_outcome, weight=weight, constraint_ids=sorted(constraints),
+                          reason_code=reason,
                           assessment_id=sorted(constraints)[0], assessed_atom_name='unit_recall')]
     if diagnosis.evidence_kind == 'explicit_dont_know':
         return atoms
@@ -74,12 +78,12 @@ def credit(answer: LearnerAnswer, diagnosis: Diagnosis, key: AnswerKey, exercise
                 ids = [c.constraint_id for c in supporting]
                 atoms.append(EvidenceAtom(atom_id=digest([answer.answer_id, unit.unit_id, skill, 'skill']),
                                           unit_id=unit.unit_id, skill=skill, outcome='failure', weight=1.0,
-                                          constraint_ids=ids, reason_code=diagnosis.reason_code,
+                                          constraint_ids=ids, reason_code=reason,
                                           assessment_id=ids[0], assessed_atom_name='skill_incompatibility'))
     for (skill, feature), ids in sorted(assessed.items()):
         outcome = 'success' if unit_outcome == 'success' else 'failure' if (skill, feature) in violated else 'neutral'
         atoms.append(EvidenceAtom(atom_id=digest([answer.answer_id, unit.unit_id, skill, feature]), unit_id=unit.unit_id,
                                   skill=skill, outcome=outcome, weight=weight if outcome != 'neutral' else 0.0,
-                                  constraint_ids=ids, reason_code=diagnosis.reason_code, assessed_feature_names=[feature],
+                                  constraint_ids=ids, reason_code=reason, assessed_feature_names=[feature],
                                   assessment_id=ids[0], assessed_atom_name=feature))
     return atoms
