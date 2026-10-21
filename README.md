@@ -159,7 +159,7 @@ separate from this builder.
 The known-slot checker compares all dictionary readings, keeps syncretism and unknown facts, separates certain skills from certain primitive errors, and uses source-bound malformed-form rules rather than parser guesses. Keys bind an explicit normalization policy and jointly licensed answer variants. Multiple-choice distractors require current, exhaustive-coverage certificates; partial dictionaries fall back to typing. No LLM or analyzer call grades a learner answer.
 
 ```powershell
-uv run pytest tests/unit/test_diagnosis_*.py tests/property/test_paradigm_sets.py -q
+uv run pytest tests/unit tests/property/test_paradigm_sets.py -k "test_diagnosis_ or test_paradigm_sets" -q
 uv run dlab diagnosis evaluate-dev --dataset <dataset-id> --from-file <development-panel.json> --run diagnosis-dev
 uv run dlab distractors audit --from-file <development-panel.json> --run distractor-certificates
 uv run dlab verify diagnosis --run diagnosis-dev

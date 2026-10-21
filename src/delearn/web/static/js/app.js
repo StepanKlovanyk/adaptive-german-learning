@@ -512,7 +512,8 @@
   async function flag() {
     var reason = document.getElementById('flag-reason').value.trim(); if (!reason) return;
     var ticket = epoch;
-    await Api.post('/bank/' + encodeURIComponent(feedback.item_id) + '/flag', { revision: state.item.revision, reason: reason, void_evidence: false });
+    var revision = state.item ? state.item.revision : state.pending.body.exercise_revision;
+    await Api.post('/bank/' + encodeURIComponent(feedback.item_id) + '/flag', { revision: revision, reason: reason, void_evidence: false });
     if (ticket !== epoch) return;
     report = null;
     state.acknowledged = true; state.pending = null; state.ack = null; await persist(); feedback = null;

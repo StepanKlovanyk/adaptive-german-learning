@@ -13,7 +13,7 @@ from delearn.knowledge.pfa import propensity
 from delearn.learning.policy import Scheduler, Selection, Session
 from delearn.learning.state import Checkpoint, EffectiveEvent, initial, projections
 from delearn.repro import canonical, digest
-from delearn.storage.repository import Conflict, Store, encoded
+from delearn.storage.repository import Conflict, StalePresentation, Store, encoded
 
 
 def dump(value):
@@ -101,7 +101,7 @@ class AppStore(Store):
                 "checkpoint_sha256": digest(online.model_dump(mode="json")),
             }
 
-    def submission_exercise(self, db, answer, template):
+    def submission_exercise(self, db, answer, template, *, recorded_at_ms):
         row = db.execute(
             "SELECT exercise,material_sha256 FROM app_presentations WHERE presentation_id=?",
             (answer.presentation_id,),
@@ -116,6 +116,9 @@ class AppStore(Store):
             "Presentation resources changed",
         )
         public = Exercise.model_validate_json(row[0])
+        effective = max(recorded_at_ms, self.learning_checkpoint(db).effective_at_ms)
+        if public.expires_at_ms is not None and effective >= public.expires_at_ms:
+            raise StalePresentation("Presentation expired before commit")
         return Exercise.model_validate(
             {
                 **public.model_dump(),
