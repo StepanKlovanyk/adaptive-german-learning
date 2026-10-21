@@ -1,0 +1,598 @@
+{
+  "authorities": {
+    "content_policy": {
+      "expected_topic": "authorities",
+      "field_description": "Routine administrative appointments, applications and identity documents; strictly everyday public administration.",
+      "keyword_anchors": [
+        "Antrag",
+        "Formular",
+        "Ausweis",
+        "Anmeldung",
+        "Jobcenter",
+        "Ausländerbehörde",
+        "Bürgeramt",
+        "Meldeamt",
+        "Reisepass",
+        "Behörde",
+        "Bescheid",
+        "Gebühr"
+      ],
+      "lemma_anchors": [
+        "Antrag",
+        "Formular",
+        "Ausweis",
+        "Anmeldung",
+        "Jobcenter",
+        "Ausländerbehörde",
+        "Bürgeramt",
+        "Meldeamt",
+        "Reisepass",
+        "Behörde",
+        "Bescheid",
+        "Gebühr"
+      ],
+      "require_b1": true
+    },
+    "generation_settings": [
+      "appointment at the Bürgeramt",
+      "residence registration at the Meldeamt",
+      "passport collection counter",
+      "information desk at the Ausländerbehörde",
+      "application appointment at the Jobcenter",
+      "online public-service form",
+      "municipal document office",
+      "waiting area for a booked appointment",
+      "administrative fee payment counter",
+      "email confirming an administrative appointment"
+    ]
+  },
+  "work": {
+    "content_policy": {
+      "expected_topic": "work",
+      "field_description": "Everyday workplace routines, colleagues, shifts, leave and simple work instructions.",
+      "keyword_anchors": [
+        "Arbeitgeber",
+        "Kollege",
+        "Kollegin",
+        "Büro",
+        "Firma",
+        "Chef",
+        "Beruf",
+        "Schicht",
+        "Besprechung",
+        "Arbeitszeit",
+        "Werkstatt",
+        "Arbeitsplatz"
+      ],
+      "lemma_anchors": [
+        "Arbeitgeber",
+        "Kollege",
+        "Kollegin",
+        "Büro",
+        "Firma",
+        "Chef",
+        "Beruf",
+        "Schicht",
+        "Besprechung",
+        "Arbeitszeit",
+        "Werkstatt",
+        "Arbeitsplatz"
+      ],
+      "require_b1": true
+    },
+    "generation_settings": [
+      "morning meeting in an office",
+      "shift handover in a bakery",
+      "break room in a workshop",
+      "leave request in a small company",
+      "team meeting in a hotel",
+      "work schedule in a supermarket",
+      "training day in a warehouse",
+      "task discussion in a repair shop",
+      "reception desk at a workplace",
+      "email to a colleague"
+    ]
+  },
+  "job_search": {
+    "content_policy": {
+      "expected_topic": "job_search",
+      "field_description": "Finding vacancies, preparing applications, interviews and employment advice.",
+      "keyword_anchors": [
+        "Arbeitssuche",
+        "Bewerbung",
+        "Bewerbungsgespräch",
+        "Lebenslauf",
+        "Stellenangebot",
+        "Arbeitsamt",
+        "Vorstellungsgespräch",
+        "Qualifikation",
+        "Praktikum",
+        "Arbeitsvertrag"
+      ],
+      "lemma_anchors": [
+        "Arbeitssuche",
+        "Bewerbung",
+        "Bewerbungsgespräch",
+        "Lebenslauf",
+        "Stellenangebot",
+        "Arbeitsamt",
+        "Vorstellungsgespräch",
+        "Qualifikation",
+        "Praktikum",
+        "Arbeitsvertrag"
+      ],
+      "require_b1": true
+    },
+    "generation_settings": [
+      "employment advice appointment",
+      "job vacancy website",
+      "application email to a bakery",
+      "interview at a hotel",
+      "CV workshop at an adult education centre",
+      "telephone call about a vacancy",
+      "careers fair information stand",
+      "application document check",
+      "internship enquiry in a workshop",
+      "employment contract discussion"
+    ]
+  },
+  "education": {
+    "content_policy": {
+      "expected_topic": "education",
+      "field_description": "Vocational training, further study, qualifications and practical education routines.",
+      "keyword_anchors": [
+        "Ausbildung",
+        "Weiterbildung",
+        "Fortbildung",
+        "Studium",
+        "Universität",
+        "Berufsschule",
+        "Abschluss",
+        "Prüfung",
+        "Vorlesung",
+        "Seminar",
+        "Student",
+        "Studentin"
+      ],
+      "lemma_anchors": [
+        "Ausbildung",
+        "Weiterbildung",
+        "Fortbildung",
+        "Studium",
+        "Universität",
+        "Berufsschule",
+        "Abschluss",
+        "Prüfung",
+        "Vorlesung",
+        "Seminar",
+        "Student",
+        "Studentin"
+      ],
+      "require_b1": true
+    },
+    "generation_settings": [
+      "vocational school classroom",
+      "university registration office",
+      "further education advice desk",
+      "library borrowing counter",
+      "exam preparation group",
+      "training workshop",
+      "seminar room",
+      "student advice appointment",
+      "adult education registration",
+      "conversation about a qualification"
+    ]
+  },
+  "finance": {
+    "content_policy": {
+      "expected_topic": "finance",
+      "field_description": "Banking, bills, payment, household budgets and ordinary insurance administration.",
+      "keyword_anchors": [
+        "Bank",
+        "Konto",
+        "Kredit",
+        "Versicherung",
+        "Überweisung",
+        "Zins",
+        "Geldautomat",
+        "Zahlung",
+        "Dauerauftrag",
+        "Bargeld",
+        "Quittung"
+      ],
+      "lemma_anchors": [
+        "Bank",
+        "Konto",
+        "Kredit",
+        "Versicherung",
+        "Überweisung",
+        "Zins",
+        "Geldautomat",
+        "Zahlung",
+        "Dauerauftrag",
+        "Bargeld",
+        "Quittung"
+      ],
+      "require_b1": true
+    },
+    "generation_settings": [
+      "bank service counter",
+      "household budget discussion",
+      "online transfer screen",
+      "cash withdrawal at a bank",
+      "insurance advice appointment",
+      "monthly bill payment",
+      "standing order request",
+      "account opening appointment",
+      "receipt check at home",
+      "telephone enquiry about a payment"
+    ]
+  },
+  "children": {
+    "content_policy": {
+      "expected_topic": "children",
+      "field_description": "Childcare and children's education: kindergarten, school arrangements, parent-teacher communication and supervised activities for children. Generic family relationships or visits involving adult relatives do not establish this field.",
+      "keyword_anchors": [
+        "Kind",
+        "Kindergarten",
+        "Schule",
+        "Kita",
+        "Spielplatz",
+        "Elternabend",
+        "Betreuung",
+        "Schulweg",
+        "Klassenfahrt",
+        "Schüler",
+        "Lehrer",
+        "Lehrerin",
+        "Hort",
+        "Tagesmutter",
+        "Hausaufgabe",
+        "Schulkind"
+      ],
+      "lemma_anchors": [
+        "Kind",
+        "Kindergarten",
+        "Schule",
+        "Kita",
+        "Spielplatz",
+        "Elternabend",
+        "Betreuung",
+        "Schulweg",
+        "Klassenfahrt",
+        "Schüler",
+        "Lehrer",
+        "Lehrerin",
+        "Hort",
+        "Tagesmutter",
+        "Hausaufgabe",
+        "Schulkind"
+      ],
+      "require_b1": true
+    },
+    "generation_settings": [
+      "kindergarten collection appointment",
+      "school parents evening",
+      "childcare registration desk",
+      "supervised playground activity",
+      "school trip preparation with a parent",
+      "conversation with a primary school teacher",
+      "after-school care centre",
+      "packing a school bag for a child",
+      "homework help at the family table",
+      "arranging the school route with a parent"
+    ]
+  },
+  "shopping": {
+    "content_policy": {
+      "expected_topic": "shopping",
+      "field_description": "Buying food and everyday goods, prices, payment, exchanges and simple product questions.",
+      "keyword_anchors": [
+        "Supermarkt",
+        "Geschäft",
+        "Laden",
+        "Kasse",
+        "Einkauf",
+        "Ware",
+        "Angebot",
+        "Tüte",
+        "Brot",
+        "Milch",
+        "Gemüse",
+        "Obst",
+        "Kleidung",
+        "Kunde"
+      ],
+      "lemma_anchors": [
+        "Supermarkt",
+        "Geschäft",
+        "Laden",
+        "Kasse",
+        "Einkauf",
+        "Ware",
+        "Angebot",
+        "Tüte",
+        "Brot",
+        "Milch",
+        "Gemüse",
+        "Obst",
+        "Kleidung",
+        "Kunde"
+      ],
+      "require_b1": true
+    },
+    "generation_settings": [
+      "supermarket checkout",
+      "bakery counter",
+      "weekly market vegetable stall",
+      "clothing shop fitting room",
+      "online order enquiry",
+      "customer service exchange desk",
+      "small neighbourhood grocery",
+      "price comparison in a shop",
+      "shopping list at home",
+      "fruit purchase at a market"
+    ]
+  },
+  "health": {
+    "content_policy": {
+      "expected_topic": "health",
+      "field_description": "Routine non-emergency healthcare: appointments, checkups, prescriptions, pharmacies and dental care.",
+      "keyword_anchors": [
+        "Arzt",
+        "Ärztin",
+        "Patient",
+        "Krankenhaus",
+        "Medikament",
+        "Apotheke",
+        "Untersuchung",
+        "Arztpraxis",
+        "Rezept",
+        "Tablette",
+        "Zahnarzt",
+        "Krankenversicherung",
+        "Sprechstunde",
+        "Impfung",
+        "Gesundheitskarte",
+        "Wartezimmer"
+      ],
+      "lemma_anchors": [
+        "Arzt",
+        "Ärztin",
+        "Patient",
+        "Krankenhaus",
+        "Medikament",
+        "Apotheke",
+        "Untersuchung",
+        "Arztpraxis",
+        "Rezept",
+        "Tablette",
+        "Zahnarzt",
+        "Krankenversicherung",
+        "Sprechstunde",
+        "Impfung",
+        "Gesundheitskarte",
+        "Wartezimmer"
+      ],
+      "require_b1": true
+    },
+    "generation_settings": [
+      "family doctor reception",
+      "routine dental checkup",
+      "pharmacy prescription counter",
+      "vaccination appointment",
+      "health insurance service desk",
+      "waiting room in a medical practice",
+      "routine examination room",
+      "telephone booking with a doctor",
+      "prescription collection at a practice",
+      "pharmacist explaining a medicine label"
+    ]
+  },
+  "media": {
+    "content_policy": {
+      "expected_topic": "media",
+      "field_description": "Everyday digital devices, internet services, news, communication and simple technical help.",
+      "keyword_anchors": [
+        "Internet",
+        "Computer",
+        "Handy",
+        "Fernsehen",
+        "Radio",
+        "Zeitung",
+        "Smartphone",
+        "Webseite",
+        "Bildschirm",
+        "Passwort",
+        "Drucker",
+        "Datei",
+        "Sendung"
+      ],
+      "lemma_anchors": [
+        "Internet",
+        "Computer",
+        "Handy",
+        "Fernsehen",
+        "Radio",
+        "Zeitung",
+        "Smartphone",
+        "Webseite",
+        "Bildschirm",
+        "Passwort",
+        "Drucker",
+        "Datei",
+        "Sendung"
+      ],
+      "require_b1": true
+    },
+    "generation_settings": [
+      "library computer desk",
+      "smartphone help in a shop",
+      "printing a document at home",
+      "sending an email from an office",
+      "public Wi-Fi information desk",
+      "family television programme choice",
+      "radio programme discussion",
+      "online newspaper reading",
+      "saving a file on a computer",
+      "telephone support for an internet connection"
+    ]
+  },
+  "mobility": {
+    "content_policy": {
+      "expected_topic": "mobility",
+      "field_description": "Everyday local transport, journeys, tickets, timetables and cycling.",
+      "keyword_anchors": [
+        "Bus",
+        "Bahn",
+        "Zug",
+        "Auto",
+        "Bahnhof",
+        "Fahrkarte",
+        "Fahrrad",
+        "Flugzeug",
+        "Haltestelle",
+        "Bahnsteig",
+        "Fahrplan",
+        "Umstieg",
+        "Verspätung",
+        "Fahrt",
+        "Reise",
+        "Gepäck"
+      ],
+      "lemma_anchors": [
+        "Bus",
+        "Bahn",
+        "Zug",
+        "Auto",
+        "Bahnhof",
+        "Fahrkarte",
+        "Fahrrad",
+        "Flugzeug",
+        "Haltestelle",
+        "Bahnsteig",
+        "Fahrplan",
+        "Umstieg",
+        "Verspätung",
+        "Fahrt",
+        "Reise",
+        "Gepäck"
+      ],
+      "require_b1": true
+    },
+    "generation_settings": [
+      "bus stop timetable",
+      "railway ticket counter",
+      "station platform announcement",
+      "changing trains at a station",
+      "bicycle parking area",
+      "tram ticket machine",
+      "airport check-in desk",
+      "car park payment machine",
+      "journey planning at home",
+      "local transport information office"
+    ]
+  },
+  "lessons": {
+    "content_policy": {
+      "expected_topic": "lessons",
+      "field_description": "German language classes, classroom activities, homework and practical language learning.",
+      "keyword_anchors": [
+        "Unterricht",
+        "Deutschkurs",
+        "Sprachkurs",
+        "Hausaufgabe",
+        "Lehrerin",
+        "Grammatik",
+        "Vokabel",
+        "Wörterbuch",
+        "Übung",
+        "Satz",
+        "Tafel",
+        "Heft",
+        "Lehrbuch",
+        "Kursteilnehmer"
+      ],
+      "lemma_anchors": [
+        "Unterricht",
+        "Deutschkurs",
+        "Sprachkurs",
+        "Hausaufgabe",
+        "Lehrerin",
+        "Grammatik",
+        "Vokabel",
+        "Wörterbuch",
+        "Übung",
+        "Satz",
+        "Tafel",
+        "Heft",
+        "Lehrbuch",
+        "Kursteilnehmer"
+      ],
+      "require_b1": true
+    },
+    "generation_settings": [
+      "German classroom pair work",
+      "homework discussion before class",
+      "language school reception",
+      "dictionary exercise at a library",
+      "grammar practice at a whiteboard",
+      "vocabulary revision group",
+      "listening activity in a classroom",
+      "teacher feedback on a workbook",
+      "course break conversation",
+      "reading exercise in an integration course"
+    ]
+  },
+  "housing": {
+    "content_policy": {
+      "expected_topic": "housing",
+      "field_description": "Renting, moving, neighbours, utilities and routine household maintenance.",
+      "keyword_anchors": [
+        "Wohnung",
+        "Miete",
+        "Vermieter",
+        "Mieter",
+        "Nachbar",
+        "Heizung",
+        "Küche",
+        "Bad",
+        "Balkon",
+        "Schlüssel",
+        "Mietvertrag",
+        "Nebenkosten",
+        "Umzug",
+        "Hausmeister"
+      ],
+      "lemma_anchors": [
+        "Wohnung",
+        "Miete",
+        "Vermieter",
+        "Mieter",
+        "Nachbar",
+        "Heizung",
+        "Küche",
+        "Bad",
+        "Balkon",
+        "Schlüssel",
+        "Mietvertrag",
+        "Nebenkosten",
+        "Umzug",
+        "Hausmeister"
+      ],
+      "require_b1": true
+    },
+    "generation_settings": [
+      "rental apartment viewing",
+      "key handover with a landlord",
+      "moving day in an apartment building",
+      "heating repair appointment",
+      "conversation with a neighbour",
+      "caretaker office",
+      "rent payment at home",
+      "rental contract appointment",
+      "shared laundry room",
+      "utilities bill discussion"
+    ]
+  }
+}

@@ -7,7 +7,8 @@ from uuid import uuid4
 from delearn.domain.contracts import TaskBankItem, ValidationStage, require
 from delearn.domain.boundaries import validate_pair
 from delearn.generation.models import Target, Candidate, CheckResult, construct, INSTRUCTIONS
-from delearn.generation.llm import PortableClient, Route, JudgeOutput, LLMFailure
+from delearn.generation.llm import PortableClient, Route, JudgeOutput, TopicJudgeOutput, LLMFailure
+from delearn.generation.content import check_content, contract_revision
 from delearn.generation.ledger import Ledger
 from delearn.storage.repository import Store, encoded
 from delearn.storage.database import transaction
@@ -23,6 +24,9 @@ class IndependentJudge:
     def __call__(self, target, key, job_id, owner, number):
         return self.evaluate(target, key, job_id, owner, number)
 
+    def revision_for(self, target):
+        return self.revision if target.content_policy is None else 'independent-judge-content-v2'
+
     def evaluate(self, target, key, job_id, owner, number, *, candidate_sentence=None, candidate_span=None):
         # Construct an explicit allowlist, not a dump of the item/job/stage records.
         require(candidate_sentence is None or (candidate_span is not None and candidate_span.end <= len(candidate_sentence)), 'Shadow judge needs the actual span')
@@ -35,11 +39,33 @@ class IndependentJudge:
                 'fixed_context_morph': (target.constraint.hard_context_morph.model_dump(exclude_none=True)
                                         if target.constraint.hard_context_morph is not None else None),
                 'instruction_code': INSTRUCTIONS[target.constraint.skill]}
+        if target.content_policy is not None:
+            data['content_policy'] = target.content_policy.model_dump(mode='json')
+            data['instruction_context'] = {
+                'instruction_code': INSTRUCTIONS[target.constraint.skill],
+                'target_lemma_hint': target.unit.lemma,
+                'required_answer_features': target.constraint.expected_morph.model_dump(exclude_none=True),
+                'fixed_context_features': data['fixed_context_morph'],
+            }
         result, call_id, model = self.client.complete(job_id, owner, number, 'judge', self.route, data)
-        require(isinstance(result, JudgeOutput), 'Invalid judge response family')
+        expected = JudgeOutput if target.content_policy is None else TopicJudgeOutput
+        require(isinstance(result, expected), 'Invalid judge response family')
         invalid = result.grammaticality == 'invalid' or result.task_fit == 'invalid' or result.key_unique == 'no'
         passed = result.grammaticality == 'valid' and result.task_fit == 'valid' and result.key_unique == 'yes'
-        return CheckResult(result='pass' if passed else 'fail' if invalid else 'abstain', reason_codes=result.reason_codes,
+        reasons = list(result.reason_codes)
+        if target.content_policy is not None:
+            invalid = invalid or 'invalid' in (result.topic_fit, result.b1_plausibility, result.everyday_situation_fit)
+            passed = passed and all(verdict == 'valid' for verdict in (
+                result.topic_fit, result.b1_plausibility, result.everyday_situation_fit))
+            if result.topic_fit == 'invalid' and 'topic_mismatch' not in reasons:
+                reasons.append('topic_mismatch')
+            if result.b1_plausibility == 'invalid' and not {'b1_vocabulary', 'b1_syntax'} & set(reasons):
+                reasons.append('b1_level_unsuitable')
+            if result.everyday_situation_fit == 'invalid' and 'everyday_situation_mismatch' not in reasons:
+                reasons.append('everyday_situation_mismatch')
+            if not passed and not invalid and 'insufficient_context' not in reasons:
+                reasons.append('insufficient_context')
+        return CheckResult(result='pass' if passed else 'fail' if invalid else 'abstain', reason_codes=reasons,
                            evidence=result.model_dump(mode='json'), call_id=call_id, model_identity=model)
 
 
@@ -71,6 +97,10 @@ class GenerationService:
                     and key.tested_constraints[0].model_dump(exclude={'fixed_context_spans'}) == target.constraint.model_dump(exclude={'fixed_context_spans'})
                     and bool(set(item.topics) & set(target.topics)))
                 if compatible:
+                    if target.content_policy is not None and not any(
+                            s.stage == 'contract' and s.result == 'pass'
+                            and s.revision == contract_revision(target.content_policy) for s in item.validation):
+                        continue
                     return item.item_id, item.revision
         return None
 
@@ -127,6 +157,10 @@ class GenerationService:
                             'required_surface': target.required_surface, 'required_construction': target.constraint.construction,
                             'fixed_argument_facts': target.fixed_argument_facts, 'topic': target.topics,
                             'min_tokens': 8, 'max_tokens': 25, 'forbidden_surfaces': [], 'language': 'de'}
+                    if target.content_policy is not None:
+                        data['content_policy'] = target.content_policy.model_dump(mode='json')
+                        if target.content_policy.require_b1:
+                            data['max_tokens'] = 20
                     try:
                         output, call_id, model = self.client.complete(job_id, owner, number, 'context', self.generator_route, data)
                     except LLMFailure:
@@ -148,10 +182,19 @@ class GenerationService:
                     self.observer('contract_rejected')
                     continue
                 self.observer('key_constructed')
-                checks = [('contract', 'contract-preflight-v1', lambda: CheckResult(result='pass', reason_codes=[], evidence={'target_sha256': target.identity})),
+                def contract_check():
+                    if target.content_policy is None:
+                        return CheckResult(result='pass', reason_codes=[], evidence={'target_sha256': target.identity})
+                    result = check_content(target.content_policy, candidate.sentence,
+                                           nlp=getattr(self.analyzer, 'nlp', None),
+                                           key=item.answer_key, target=target)
+                    result.evidence['target_sha256'] = target.identity
+                    return result
+
+                checks = [('contract', contract_revision(target.content_policy), contract_check),
                           ('analyzer', self.analyzer.revision, lambda: self.analyzer(target, item.answer_key)),
                           ('languagetool', self.languagetool.revision, lambda: self.languagetool(target, item.answer_key)),
-                          ('judge', self.judge.revision, lambda: self.judge(target, item.answer_key, job_id, owner, number))]
+                          ('judge', self.judge.revision_for(target), lambda: self.judge(target, item.answer_key, job_id, owner, number))]
                 stages = []
                 judge_identity = None
                 for name, revision, action in checks:

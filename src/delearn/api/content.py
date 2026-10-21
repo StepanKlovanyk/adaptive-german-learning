@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 from delearn.api.models import Material, SessionInput
-from delearn.diagnosis.distractors import attach_choices, build_choices
+from delearn.diagnosis.distractors import ChoiceSet, attach_choices, build_choices
 from delearn.diagnosis.resources import FrozenLexicon, SlotLicense
 from delearn.domain.boundaries import template_hash
 from delearn.domain.contracts import Exercise, TaskBankItem, require
@@ -26,8 +27,12 @@ class CertifiedBank:
 
     def __init__(self, materials: dict[str, Material]):
         self.materials, self.prepared = materials, {}
+        self.preparation_report = {}
 
     def prepare(self, target, item, exercise):
+        if target.content_policy is not None:
+            require(item.status == "validating" and not item.validation,
+                    "Opt-in choices must be prepared before validation")
         material = self.materials[target.target_id]
         require(
             material.manifest_sha256 == target.dictionary_manifest_sha256,
@@ -55,6 +60,27 @@ class CertifiedBank:
             enumeration=material.enumeration,
         )
         choices = build_choices(item.answer_key, lexicon, rules=material.rules)
+        reason = choices.reason_code
+        available_options = len(choices.choices)
+        if target.content_policy is not None and choices.format == "multiple_choice":
+            # The opt-in bank uses only three or four fully certified options.
+            # Dropping the choices precedes validation and changes no sentence or key.
+            adjective = None
+            if constraint.skill == "prep_case":
+                adjective = re.search(
+                    r"\{gap\}\s+([\wÄÖÜäöüß]+(?:en|em|er|es|e))\s+"
+                    + re.escape(target.unit.lemma) + r"(?!\w)",
+                    exercise.sentence_with_marker, re.IGNORECASE)
+            if len(choices.choices) < 3 or adjective is not None:
+                reason = ("visible_adjective_case_cue" if adjective is not None
+                          else "fewer_than_three_certified_options")
+                choices = ChoiceSet(format="type_form", choices=[], distractors=[],
+                                    certificates=[], reason_code=reason)
+        self.preparation_report[item.item_id] = {
+            "target_id": target.target_id, "format": choices.format, "reason": reason,
+            "certified_options": len(choices.choices),
+            "available_certified_options": available_options,
+        }
         key = attach_choices(item.answer_key, choices)
         public = Exercise.model_validate(
             {

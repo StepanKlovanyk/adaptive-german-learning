@@ -1,10 +1,22 @@
 """Known focus fragments do not conceal unsupported parts of a request."""
 
+import json
+from pathlib import Path
+from typing import get_args
+
 import pytest
+
+from delearn.domain.contracts import Exercise, TaskBankItem, Topic
 
 from tests.e2e.support import setup
 
 pytestmark = pytest.mark.e2e
+
+EXPECTED_TOPICS = [
+    "general", "appointments", "work", "housing", "shopping", "travel",
+    "authorities", "health", "job_search", "education", "finance", "children",
+    "media", "lessons", "mobility",
+]
 
 
 @pytest.mark.parametrize("text,topic", [
@@ -12,15 +24,48 @@ pytestmark = pytest.mark.e2e
     ("органи влади", "authorities"), ("державні установи", "authorities"),
     ("Gesundheit", "health"), ("health", "health"), ("лікарня", "health"),
     ("здоров’я", "health"), ("здоров'я", "health"), ("здоровʼя", "health"),
+    ("Arbeit", "work"), ("робота", "work"), ("Jobcenter", "work"),
+    ("Arzt", "appointments"),
+    ("Arbeitssuche", "job_search"), ("пошук роботи", "job_search"),
+    ("Aus- und Weiterbildung", "education"), ("освіта та підвищення кваліфікації", "education"),
+    ("Banken und Versicherungen", "finance"), ("банки та страхування", "finance"),
+    ("Betreuung und Ausbildung der Kinder", "children"), ("догляд та освіта дітей", "children"),
+    ("догляд і навчання дітей", "children"),
+    ("Einkaufen", "shopping"), ("покупки", "shopping"),
+    ("Mediennutzung", "media"), ("використання медіа", "media"),
+    ("Mobilität", "mobility"), ("мобільність", "mobility"),
+    ("Unterricht", "lessons"), ("заняття", "lessons"),
+    ("Wohnen", "housing"), ("житло", "housing"),
+    ("подорож", "travel"),
 ])
-def test_new_topic_aliases_preserve_skill_focus(tmp_path, text, topic):
+def test_topic_aliases_preserve_skill_focus(tmp_path, text, topic):
     _, client, _, _ = setup(tmp_path / "app.sqlite")
     parsed = client.post("/scope/parse", json={"text": text + ", більше Passiv"}).json()
     assert parsed["topics"] == [topic]
-    assert {"authorities", "health"} <= set(parsed["allowed_topics"])
+    assert parsed["allowed_topics"] == EXPECTED_TOPICS
     assert parsed["skills"] == ["passive_aux"]
     assert parsed["unrecognized_fragments"] == []
     assert parsed["unresolved"] is False
+
+
+@pytest.mark.parametrize("topic", EXPECTED_TOPICS)
+def test_canonical_topics_are_in_focus_allowlist(tmp_path, topic):
+    _, client, _, _ = setup(tmp_path / "app.sqlite")
+    parsed = client.post("/scope/parse", json={"text": topic + ", Passiv"}).json()
+    assert parsed["allowed_topics"] == EXPECTED_TOPICS
+    assert parsed["topics"] == [topic]
+    assert parsed["skills"] == ["passive_aux"]
+    assert parsed["unrecognized_fragments"] == []
+    assert parsed["unresolved"] is False
+
+
+@pytest.mark.parametrize("contract", [Exercise, TaskBankItem])
+def test_topic_allowlist_matches_exported_schemas(contract):
+    assert list(get_args(Topic)) == EXPECTED_TOPICS
+    assert contract.model_json_schema()["properties"]["topics"]["items"]["enum"] == EXPECTED_TOPICS
+    schema_path = Path(__file__).resolve().parents[2] / "schemas" / (contract.__name__ + ".schema.json")
+    exported = json.loads(schema_path.read_text(encoding="utf-8"))
+    assert exported["properties"]["topics"]["items"]["enum"] == EXPECTED_TOPICS
 
 
 def test_topic_aliases_leave_unsupported_fragments_visible(tmp_path):

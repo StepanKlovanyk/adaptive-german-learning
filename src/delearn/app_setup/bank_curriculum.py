@@ -10,6 +10,9 @@ from __future__ import annotations
 import json
 import sqlite3
 from pathlib import Path
+from typing import Annotated, Literal
+
+from pydantic import Field, model_validator
 
 from delearn.api.models import Material
 from delearn.diagnosis.articles import (
@@ -117,9 +120,33 @@ PASSIVE_SOURCE = rule_source(
 )
 
 
+FINITE_SUBJECTS = {
+    (1, "Sing"): "ich", (2, "Sing"): "du", (3, "Sing"): "er",
+    (1, "Plur"): "wir", (2, "Plur"): "ihr", (3, "Plur"): "sie",
+}
+
+
 class Seed(Strict):
     skill: Skill
     lemma: str
+    person: Literal[1, 2, 3] | None = Field(default=None, exclude_if=lambda value: value is None)
+    number: Literal["Sing", "Plur"] | None = Field(default=None, exclude_if=lambda value: value is None)
+    subject: str | None = Field(default=None, exclude_if=lambda value: value is None)
+    generation_setting: Annotated[str, Field(min_length=1, max_length=500)] | None = Field(
+        default=None, exclude_if=lambda value: value is None)
+
+    @model_validator(mode="after")
+    def explicit_finite_slot(self):
+        require(self.generation_setting is None or bool(self.generation_setting.strip()),
+                "Generation setting must not be blank")
+        specified = (self.person is not None, self.number is not None, self.subject is not None)
+        require(not any(specified) or all(specified), "Finite seed needs person, number and subject")
+        if all(specified):
+            require(self.skill in {"perfekt_aux", "passive_aux", "praesens_form", "praeteritum_strong"},
+                    "Finite seed requires a finite-form skill")
+            require(self.subject == FINITE_SUBJECTS[(self.person, self.number)],
+                    "Finite seed subject differs from the explicit person and number")
+        return self
 
 
 def default_seeds() -> list[Seed]:
@@ -249,7 +276,7 @@ def compile_curriculum(
         ]
     )
     require(
-        len({(s.skill, s.lemma) for s in seeds}) == len(seeds),
+        len({s.model_dump_json() for s in seeds}) == len(seeds),
         "Duplicate curriculum seed",
     )
     manifest = digest(
@@ -280,10 +307,18 @@ def compile_curriculum(
         ]
         for seed in seeds:
             skill, lemma = seed.skill, seed.lemma
+            variant = seed.person is not None
+            policy = getattr(config, "content_policy", None)
+            if seed.generation_setting is not None:
+                require(policy is not None, "Generation setting requires an explicit content policy")
+                policy = type(policy).model_validate({**policy.model_dump(),
+                                                     "generation_setting": seed.generation_setting})
             pos = "NOUN" if skill in {"noun_gender", "prep_case"} else "VERB"
             cells, aux_values = load(lemma, pos)
             lookup, enumeration, facts, host_surfaces = cells, [], {}, []
             reason = None
+            if variant:
+                facts.update(subject=seed.subject, person=str(seed.person), number=seed.number)
             if pos == "NOUN":
                 nominal = selected(cells, case="Nom", number="Sing")
                 genders = {
@@ -340,14 +375,15 @@ def compile_curriculum(
                     ]
             elif skill in {"praesens_form", "praeteritum_strong"}:
                 tense = "Pres" if skill == "praesens_form" else "Past"
-                person = 3 if skill == "praesens_form" else 1
+                person = seed.person if variant else (3 if skill == "praesens_form" else 1)
+                number = seed.number if variant else "Sing"
                 chosen = [
                     c
                     for c in selected(
                         cells,
                         tense=tense,
                         person=person,
-                        number="Sing",
+                        number=number,
                         verb_form="Fin",
                     )
                     if c.morph.mood != "Sub"
@@ -355,7 +391,7 @@ def compile_curriculum(
                 # Headword summaries source ich for preterite. Keep that exact
                 # assessed person and require the corresponding subject, rather
                 # than silently repurposing the cell as third person.
-                if skill == "praeteritum_strong":
+                if skill == "praeteritum_strong" and not variant:
                     facts["subject"] = "ich"
                 if not chosen:
                     reason = "finite_slot_not_sourced"
@@ -404,6 +440,8 @@ def compile_curriculum(
                         hard = None
                         form = expected
                     else:
+                        person = seed.person if variant else 3
+                        number = seed.number if variant else "Sing"
                         lookup = aux_cells
                         chosen = [
                             c
@@ -411,8 +449,8 @@ def compile_curriculum(
                                 aux_cells,
                                 auxiliary=auxiliary,
                                 tense="Pres",
-                                person=3,
-                                number="Sing",
+                                person=person,
+                                number=number,
                                 verb_form="Fin",
                             )
                             if c.morph.mood != "Sub"
@@ -423,22 +461,23 @@ def compile_curriculum(
                             pos="AUX",
                             auxiliary=auxiliary,
                             tense="Pres",
-                            person=3,
-                            number="Sing",
+                            person=person,
+                            number=number,
                             verb_form="Fin",
                         )
                         assessed = ["auxiliary"]
                         hard = Morph(
                             pos="AUX",
                             tense="Pres",
-                            person=3,
-                            number="Sing",
+                            person=person,
+                            number=number,
                             verb_form="Fin",
                         )
-                        form = Morph(pos="VERB", auxiliary=auxiliary)
+                        form = Morph(pos="VERB", auxiliary=auxiliary,
+                                     **({"person": person, "number": number} if variant else {}))
                         host_surfaces = sorted({c.surface for c in parts})
             if reason:
-                excluded.append({"skill": skill, "lemma": lemma, "reason": reason})
+                excluded.append({**seed.model_dump(mode="json"), "reason": reason})
                 continue
             # Deterministically choose one representative cell per distinct
             # positive source reading; all retained cells share the assessed tuple.
@@ -447,7 +486,8 @@ def compile_curriculum(
                 unique.setdefault((cell.surface, cell.morph.model_dump_json()), cell)
             chosen = list(unique.values())
             require(bool(chosen), "Empty selected curriculum slot")
-            form_id = skill.replace("_", ".") + ".v1"
+            form_id = skill.replace("_", ".") + (
+                f".p{seed.person}.{seed.number.lower()}" if variant else "") + ".v1"
             unit = UnitRef(
                 unit_id=f"de:{pos}:{lemma}|{form_id}",
                 lemma_id=f"de:{pos}:{lemma}",
@@ -455,7 +495,12 @@ def compile_curriculum(
                 form_id=form_id,
                 form=form,
             )
-            target_id = "curriculum-" + digest([skill, lemma])[:24]
+            identity = [skill, lemma]
+            if variant:
+                identity.extend([seed.person, seed.number, seed.subject])
+            if seed.generation_setting is not None:
+                identity.append(seed.generation_setting)
+            target_id = "curriculum-" + digest(identity)[:24]
             cid = target_id + ":constraint"
             kind = {
                 "noun_gender": "noun_gender",
@@ -494,6 +539,7 @@ def compile_curriculum(
                 dictionary_manifest_sha256=manifest,
                 topics=list(config.topics),
                 fixed_argument_facts=facts,
+                content_policy=policy,
             )
             # Compiler does not assert coverage for the imported dictionary.
             lexicon = FrozenLexicon(lookup, manifest, enumeration=enumeration)
@@ -521,8 +567,8 @@ def compile_curriculum(
                 else [],
                 "required_tokens": ["mit"]
                 if skill == "prep_case"
-                else ["ich"]
-                if skill == "praeteritum_strong"
+                else [facts["subject"]]
+                if "subject" in facts
                 else [],
             }
     finally:

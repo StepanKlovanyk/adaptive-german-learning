@@ -18,7 +18,7 @@ from collections import Counter
 from dataclasses import dataclass
 from decimal import Decimal
 from pathlib import Path
-from typing import Annotated, Callable, Literal
+from typing import TYPE_CHECKING, Annotated, Callable, Literal
 
 import psutil
 from pydantic import BaseModel, ConfigDict, Field
@@ -28,6 +28,9 @@ from delearn.app_setup.bank_bundle import combine_bundles
 from delearn.app_setup.bank_config import load_build_config
 from delearn.domain.contracts import require
 from delearn.repro import ROOT, save_json, sha256
+
+if TYPE_CHECKING:
+    from delearn.app_setup.bank_build import PreparedInputs
 
 MINIMUM_AVAILABLE_BYTES = 4 * 1024**3
 MAX_WORKERS = 8
@@ -98,7 +101,7 @@ def _prepare(plan: ShardPlan, cache: Path | None) -> tuple[list[Shard], Path, Pa
         seeds = [Seed.model_validate(row) for row in json.loads(paths["curriculum"].read_text(encoding="utf-8"))]
         require(bool(seeds) and len({seed.skill for seed in seeds}) == 1,
                 "Each shard curriculum requires exactly one skill")
-        require(len({(seed.skill, seed.lemma) for seed in seeds}) == len(seeds),
+        require(len({seed.model_dump_json() for seed in seeds}) == len(seeds),
                 "Duplicate curriculum seed")
         require(paths["corpus_index"].is_file(), "Prebuild the read-only corpus index before sharding")
         database, bundle = paths["database"].resolve(), paths["bundle"].resolve()
@@ -130,13 +133,15 @@ def _prepare(plan: ShardPlan, cache: Path | None) -> tuple[list[Shard], Path, Pa
     return shards, output, report
 
 
-def _ordinary_build(config: Path, *, mode: str, cache: Path | None) -> dict:
+def _ordinary_build(
+    config: Path, *, mode: str, cache: Path | None, _prepared: PreparedInputs | None = None,
+) -> dict:
     from delearn.app_setup.bank_build import execute_build
 
-    return execute_build(config, mode=mode, cache=cache)
+    return execute_build(config, mode=mode, cache=cache, _prepared=_prepared)
 
 
-def _child(shard: Shard, mode: str, build: Build) -> None:
+def _child(shard: Shard, mode: str, build: Build, prepared: PreparedInputs | None = None) -> None:
     # Libraries and transports may put request bodies or credentials in errors.
     # Persist only runner-authored events, never raw library output/tracebacks.
     with (shard.directory / "stdout.log").open("x", encoding="utf-8") as stdout, (
@@ -146,7 +151,10 @@ def _child(shard: Shard, mode: str, build: Build) -> None:
         stdout.flush()
         try:
             with contextlib.redirect_stdout(sink), contextlib.redirect_stderr(sink):
-                result = build(shard.config, mode=mode, cache=shard.cache)
+                if build is _ordinary_build:
+                    result = build(shard.config, mode=mode, cache=shard.cache, _prepared=prepared)
+                else:
+                    result = build(shard.config, mode=mode, cache=shard.cache)
             save_json(shard.report, {"status": "complete", "build": result})
             stdout.write('{"event":"complete"}\n')
         except Exception as error:
@@ -205,6 +213,11 @@ def execute_plan(
     require(0 < memory_wait_seconds <= 3600, "Memory wait must be positive and at most 3600 seconds")
     plan = ShardPlan.model_validate_json(plan_path.read_text(encoding="utf-8"))
     shards, output, report = _prepare(plan, cache)
+    prepared = {}
+    if _build is _ordinary_build:
+        from delearn.app_setup.bank_build import prepare_build_inputs
+
+        prepared = prepare_build_inputs([shard.config for shard in shards])
     context = multiprocessing.get_context("spawn")
     active = {}
     completed: dict[int, dict] = {}
@@ -239,7 +252,10 @@ def execute_plan(
                     shard.directory.mkdir(parents=True, exist_ok=True)
                     if shard.cache is not None:
                         shard.cache.mkdir(parents=True, exist_ok=True)
-                    process = context.Process(target=_child, args=(shard, mode, _build))
+                    snapshot = prepared[shard.config.resolve()] if _build is _ordinary_build else None
+                    process = context.Process(target=_child, args=(
+                        shard, mode, _build, snapshot,
+                    ))
                     process.start()
                     active[next_shard] = process
                     next_shard += 1

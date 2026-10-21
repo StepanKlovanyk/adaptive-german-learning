@@ -11,6 +11,7 @@ import sys
 import unicodedata
 from collections import Counter
 from contextlib import closing
+from dataclasses import dataclass
 from decimal import Decimal
 from pathlib import Path
 from typing import Literal
@@ -153,7 +154,7 @@ def _artifact_inventory(manifest: dict) -> tuple[dict[str, str], set[str]]:
     return by_name, hashes
 
 
-def _verify_inputs(config: BankBuildConfig, paths: dict[str, Path]) -> dict:
+def _verify_input_paths(paths: dict[str, Path]) -> None:
     outputs = [paths[name].resolve() for name in ("database", "bundle", "corpus_index")]
     inputs = {
         path.resolve()
@@ -181,6 +182,10 @@ def _verify_inputs(config: BankBuildConfig, paths: dict[str, Path]) -> dict:
         if label == "corpus_index":
             continue
         require(paths[label].is_file(), f"Configured {label} file is missing")
+
+
+def _verify_inputs(config: BankBuildConfig, paths: dict[str, Path]) -> dict:
+    _verify_input_paths(paths)
     require(
         sha256(paths["dictionary_database"]) == config.dictionary.database_sha256,
         "Dictionary database hash mismatch",
@@ -283,6 +288,113 @@ def _build_or_check_index(
             "Existing corpus index has a different reservation; inspect it before rebuilding",
         )
     return metadata
+
+
+_SHARED_INPUTS = (
+    "dictionary_database", "dictionary_manifest", "corpus_detailed", "corpus_cc0",
+    "corpus_manifest", "reservation", "corpus_index",
+)
+
+
+@dataclass(frozen=True)
+class _InputFile:
+    path: Path
+    identity: tuple[int, int, int, int, int]
+
+    @classmethod
+    def capture(cls, path: Path) -> _InputFile:
+        resolved = path.resolve()
+        require(resolved.is_file(), "Prepared input file is missing")
+        stat = resolved.stat()
+        return cls(resolved, (stat.st_dev, stat.st_ino, stat.st_size,
+                              stat.st_mtime_ns, stat.st_ctime_ns))
+
+    def check(self) -> None:
+        require(self == self.capture(self.path), "Prepared input file changed")
+
+
+@dataclass(frozen=True)
+class PreparedInputs:
+    """In-memory validation result passed only by the spawned build runner."""
+
+    group: str
+    sources: tuple[_InputFile, ...]
+    configurations: tuple[tuple[_InputFile, str, str, tuple[_InputFile, ...]], ...]
+    reserved_ids: frozenset[str]
+    pinned_inputs_json: str
+    reservation_report_json: str
+    index_report_json: str
+
+
+def _input_group(config: BankBuildConfig, paths: dict[str, Path]) -> str:
+    return digest({
+        "dictionary": config.dictionary.model_dump(mode="json"),
+        "corpus": config.corpus.model_dump(mode="json"),
+        "paths": {name: str(paths[name].resolve()) for name in _SHARED_INPUTS},
+    })
+
+
+def _resolved_paths_hash(paths: dict[str, Path]) -> str:
+    return digest({name: str(path.resolve()) for name, path in paths.items()})
+
+
+def prepare_build_inputs(config_paths: list[Path]) -> dict[Path, PreparedInputs]:
+    """Verify immutable resources and reservation once for each pinned source group."""
+    groups: dict[str, list[tuple[BankBuildConfig, dict[str, Path], tuple]]] = {}
+    for path in config_paths:
+        file = _InputFile.capture(path)
+        config_hash = sha256(path)
+        config, paths = load_build_config(path)
+        file.check()
+        _verify_input_paths(paths)
+        local_inputs = tuple(_InputFile.capture(paths[name]) for name in
+                             ("runtime_config", "curriculum") if name in paths)
+        group = _input_group(config, paths)
+        binding = (file, config_hash, _resolved_paths_hash(paths), local_inputs)
+        groups.setdefault(group, []).append((config, paths, binding))
+    prepared = {}
+    for group, members in groups.items():
+        config, paths, _ = members[0]
+        # Capture before validation, then reject mutation during the expensive reads.
+        sources = tuple(_InputFile.capture(paths[name]) for name in _SHARED_INPUTS
+                        if name != "corpus_index")
+        existing_index = (_InputFile.capture(paths["corpus_index"])
+                          if paths["corpus_index"].exists() else None)
+        pinned = _verify_inputs(config, paths)
+        reserved_ids, reservation = expand_reservation(paths["reservation"], paths["corpus_detailed"])
+        index = _build_or_check_index(config, paths, reserved_ids)
+        for source in sources:
+            source.check()
+        if existing_index is not None:
+            existing_index.check()
+        sources += (_InputFile.capture(paths["corpus_index"]),)
+        configurations = tuple(member[2] for member in members)
+        for file, _, _, local_inputs in configurations:
+            file.check()
+            for source in local_inputs:
+                source.check()
+        snapshot = PreparedInputs(group, sources, configurations, frozenset(reserved_ids),
+                                  json.dumps(pinned), json.dumps(reservation), json.dumps(index))
+        prepared.update({member[1]["build_config"].resolve(): snapshot for member in members})
+    return prepared
+
+
+def _use_prepared_inputs(
+    prepared: PreparedInputs, config: BankBuildConfig, paths: dict[str, Path],
+) -> tuple[dict, set[str], dict, dict]:
+    _verify_input_paths(paths)
+    require(_input_group(config, paths) == prepared.group, "Prepared input group mismatch")
+    binding = next((row for row in prepared.configurations
+                    if row[0].path == paths["build_config"].resolve()), None)
+    require(binding is not None, "Config was not included in prepared inputs")
+    file, expected_hash, paths_hash, local_inputs = binding
+    file.check()
+    require(sha256(file.path) == expected_hash, "Prepared config hash mismatch")
+    require(_resolved_paths_hash(paths) == paths_hash, "Prepared config paths changed")
+    for source in prepared.sources + local_inputs:
+        source.check()
+    return (json.loads(prepared.pinned_inputs_json), set(prepared.reserved_ids),
+            json.loads(prepared.reservation_report_json), json.loads(prepared.index_report_json))
 
 
 def _runtime(path: Path) -> tuple[Decimal, Route, Route, str, RulePolicy]:
@@ -463,6 +575,7 @@ def execute_build(
     *,
     mode: Literal["off", "live", "record", "replay_only"] = "off",
     cache: Path | None = None,
+    _prepared: PreparedInputs | None = None,
 ) -> dict:
     """Compile, retrieve, run the ordinary cascade, and export validated active entries."""
     require(mode in {"off", "live", "record", "replay_only"}, "Unsupported build mode")
@@ -471,7 +584,12 @@ def execute_build(
             cache is not None, "Record/replay mode requires a private cache directory"
         )
     config, paths = load_build_config(config_path)
-    pinned_inputs = _verify_inputs(config, paths)
+    if _prepared is None:
+        pinned_inputs = _verify_inputs(config, paths)
+    else:
+        pinned_inputs, reserved_ids, reservation_report, index_report = _use_prepared_inputs(
+            _prepared, config, paths
+        )
     cap, generator, judge, languagetool_url, policy = _runtime(paths["runtime_config"])
 
     # Import lazily so app-bank construction stays independent of model setup.
@@ -502,10 +620,11 @@ def execute_build(
         flush=True,
     )
 
-    reserved_ids, reservation_report = expand_reservation(
-        paths["reservation"], paths["corpus_detailed"]
-    )
-    index_report = _build_or_check_index(config, paths, reserved_ids)
+    if _prepared is None:
+        reserved_ids, reservation_report = expand_reservation(
+            paths["reservation"], paths["corpus_detailed"]
+        )
+        index_report = _build_or_check_index(config, paths, reserved_ids)
 
     migrate(paths["database"])
     store = Store(paths["database"])
@@ -584,5 +703,9 @@ def execute_build(
             "cap_usd": str(cap),
         },
         "bundle": bundle_report,
+        **({"content_preparation": {
+            "counts": dict(sorted(Counter(row["reason"] for row in adapter.preparation_report.values()).items())),
+            "items": adapter.preparation_report,
+        }} if config.content_policy is not None else {}),
         **summary,
     }

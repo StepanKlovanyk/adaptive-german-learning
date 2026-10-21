@@ -118,7 +118,14 @@
           "shopping",
           "travel",
           "authorities",
-          "health"
+          "health",
+          "job_search",
+          "education",
+          "finance",
+          "children",
+          "media",
+          "lessons",
+          "mobility"
         ],
         "type": "string"
       },

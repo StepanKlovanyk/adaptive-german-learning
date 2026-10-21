@@ -218,6 +218,74 @@ route. Freeze the actual model and independent judge family before dispatch.
 
 ## Retrieval and validation
 
+### DTZ topic and level policy
+
+The twelve integration-course fields use `authorities`, `work`, `job_search`,
+`education`, `finance`, `children`, `shopping`, `health`, `media`, `mobility`,
+`lessons` and `housing`. German and Ukrainian names are accepted by focus parsing.
+Legacy `travel`, `appointments` and their existing shortcuts remain available.
+
+[`configs/dtz-topics.json`](../configs/dtz-topics.json) contains curated field
+descriptions, noun anchors and varied generation settings. Copy the appropriate
+`content_policy` into each single-field build config. Omission preserves the
+ordinary generation and experiment prompts. With the policy enabled, admission
+requires a noun anchor in a predicate-connected topical role, one sentence,
+standard orthography and the existing contract, analyzer, LanguageTool and
+independent-judge checks. The judge must additionally return valid topic fit,
+everyday-situation fit and B1 plausibility. Unknown judgments do not admit content.
+Authorities means everyday administration; police/crime contexts are excluded.
+Crime, violence, weapons and death vocabulary is rejected across these fields.
+
+The deterministic level screen rejects Konjunktiv I, literary patterns and
+contexts exceeding twenty whitespace words. Without an offline frequency list,
+words over fifteen letters are a conservative rarity proxy, with explicit
+everyday compound exceptions and a maximum of two such words. This heuristic
+does not establish a CEFR level; the independent B1 judgment remains mandatory.
+Visible repetitions of the lexical answer's stem, including compounds, are
+rejected. Required article/auxiliary host words and the learner's lemma hint are
+not treated as answer leakage. Existing tense/person/number instructions still
+define the requested answer; alternative tenses or hidden-lemma assumptions do
+not replace those instructions.
+
+Curriculum seeds can opt into sourced finite slots and rotate settings:
+
+```json
+{
+  "skill": "perfekt_aux",
+  "lemma": "gehen",
+  "person": 1,
+  "number": "Plur",
+  "subject": "wir",
+  "generation_setting": "an appointment at the Bürgeramt"
+}
+```
+
+The compiler requires all three finite-slot fields together and sources the
+exact person/number from the dictionary. It never fills an absent slot from a
+matching surface. Legacy seeds keep their identifiers. Settings diversify
+generation; they are not additional acceptance constraints on corpus contexts.
+
+For policy-enabled content, multiple choice retains only three or four certified
+options. Two-option sets and visible adjective case cues use typing before
+validation. No additional distractor or negative-coverage certificate is invented.
+Build reports include the preparation decisions. Collection selection in
+`delearn.app_setup.bank_diversity` preserves admitted entries and records n-gram
+near duplicates, repeated masked templates, lemma caps and cell caps. It reports
+coverage deficits and the observed shares of sein-Perfekt and passive forms
+outside third-person singular; reported deficits are not silently filled.
+
+The shard runner verifies shared pinned resources and the expanded reservation
+once per source group. Children check the bound config hash, resolved paths and
+immutable-file identities before reuse. Standalone builds retain full input
+verification. Use separate fresh paths for every attempt and retain rejected
+candidate evidence. Generation remains restricted to retrieval misses; rejection
+of a retrieved candidate does not trigger generation.
+
+`LLM_REQUEST_TIMEOUT` optionally sets the portable transport timeout, with the
+ordinary default unchanged. A gateway using bounded rate-window waiting can use
+a larger explicit value. Route concurrency, request and token limits remain
+gateway responsibilities; failed transport calls are not retried by this client.
+
 The compiler supplies per-target `host_surfaces`, `required_tokens` and optional
 `required_phrases`. Nominal queries require the selected article directly before
 a sourced host form; governed-case queries require `mit` + article + host. Retrieval

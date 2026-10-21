@@ -10,6 +10,7 @@ from delearn.domain.contracts import (Strict, UnitRef, Constraint, FormCell, Sou
     Topic, Digest, AnswerKey, Span, Exercise, TaskBankItem, require)
 from delearn.domain.boundaries import contract_hash, template_hash, validate_pair
 from delearn.repro import digest
+from delearn.generation.content import ContentPolicy
 
 INSTRUCTIONS = dict(zip(
     ['noun_gender', 'prep_case', 'perfekt_aux', 'partizip_ii', 'praeteritum_strong', 'praesens_form', 'passive_aux'],
@@ -25,6 +26,7 @@ class Target(Strict):
     dictionary_manifest_sha256: Digest
     topics: list[Topic] = ['general']
     fixed_argument_facts: dict[str, str] = Field(default_factory=dict)
+    content_policy: ContentPolicy | None = Field(default=None, exclude_if=lambda value: value is None)
 
     @model_validator(mode='after')
     def fixed_key(self):
@@ -36,6 +38,8 @@ class Target(Strict):
         require(len({cell.cell_id for cell in self.cells}) == len(self.cells), 'Repeated cell')
         require(self.required_surface in self.answers, 'Required surface must be dictionary selected')
         require(bool(self.topics) and bool(c.evidence_sources), 'Topics and sourced construction required')
+        require(self.content_policy is None or self.content_policy.expected_topic in self.topics,
+                'Content policy topic must be a target topic')
         require(set(self.fixed_argument_facts) <= {'auxiliary', 'preposition', 'separable_particle',
                 'subject', 'person', 'number', 'gender', 'case', 'government', 'construction_license'},
                 'Fixed argument facts must not carry model identities, verdicts or arbitrary metadata')
