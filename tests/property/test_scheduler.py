@@ -111,13 +111,26 @@ def test_started_real_action_can_overrun_but_no_next_action_starts():
     assert after.completed[0].duration.active_seconds == 500.
 
 
-def test_session_expires_at_fixed_value_horizon():
+@pytest.mark.parametrize('offset_ms', [0, 1])
+def test_session_expires_at_fixed_value_horizon(offset_ms):
     reducer, items = fixture(2)
     state = initial(reducer.predictor)
     scheduler = Scheduler(reducer, items)
     session = scheduler.start(state, session_id='expired', now_ms=0, budget_seconds=600.)
-    selected = scheduler.choose(session, state, session.horizon_at_ms + 1)
+    selected = scheduler.choose(session, state, session.horizon_at_ms + offset_ms)
     assert selected.action is None and 'session_expired' in selected.decision.constraint_reasons
+
+
+@pytest.mark.parametrize('offset_ms', [-1, 0, 1])
+def test_session_action_must_finish_before_horizon(offset_ms):
+    reducer, items = fixture(2)
+    state = initial(reducer.predictor)
+    scheduler = Scheduler(reducer, items)
+    session = scheduler.start(state, session_id='boundary', now_ms=0, budget_seconds=600.)
+    selected = scheduler.choose(session, state, session.horizon_at_ms - 60_000 + offset_ms)
+    assert (selected.action is not None) == (offset_ms == -1)
+    if offset_ms >= 0:
+        assert any('horizon_infeasible' in reason for reason in selected.decision.constraint_reasons)
 
 
 def test_typing_fallback_and_explicit_format_scope():
