@@ -1,7 +1,64 @@
 {
+  "$defs": {
+    "AnswerAcceptance": {
+      "additionalProperties": false,
+      "properties": {
+        "outcome": {
+          "enum": [
+            "accepted",
+            "accepted_with_note",
+            "not_accepted"
+          ],
+          "title": "Outcome",
+          "type": "string"
+        },
+        "proper_spelling": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Proper Spelling"
+        },
+        "reason_code": {
+          "enum": [
+            "diagnosis_correct",
+            "diagnosis_incorrect",
+            "umlaut_transliteration",
+            "letter_case",
+            "noun_case",
+            "answer_mismatch"
+          ],
+          "title": "Reason Code",
+          "type": "string"
+        }
+      },
+      "required": [
+        "outcome",
+        "reason_code"
+      ],
+      "title": "AnswerAcceptance",
+      "type": "object"
+    }
+  },
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
   "properties": {
+    "acceptance": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/AnswerAcceptance"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
     "answer_id": {
       "maxLength": 200,
       "minLength": 1,

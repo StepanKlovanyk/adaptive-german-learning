@@ -83,9 +83,19 @@ def feedback_features(key, diagnosis):
     return features
 
 
-def feedback_facts(key, diagnosis, material):
+def feedback_facts(key, diagnosis, material, acceptance=None):
+    outcome = OUTCOMES[diagnosis.outcome]
+    note = None
+    if acceptance is not None:
+        if acceptance.outcome == 'accepted_with_note':
+            outcome = 'Зараховано з приміткою.'
+            note = 'Правильне написання: ' + acceptance.proper_spelling
+        elif acceptance.reason_code in {'answer_mismatch', 'noun_case'}:
+            outcome = 'Не зараховано. Правильна відповідь: ' + key.canonical_answer + '.'
+            note = ('Іменники пишуться з великої літери' if acceptance.reason_code == 'noun_case' else
+                    'Яку саме ознаку порушено, визначити не вдалося; навичку не змінено.')
     facts = [
-        {"fact_id": "outcome", "statement": OUTCOMES[diagnosis.outcome]},
+        {"fact_id": "outcome", "statement": outcome},
         {
             "fact_id": "key",
             "statement": "Очікувана форма: «" + key.canonical_answer + "».",
@@ -97,6 +107,8 @@ def feedback_facts(key, diagnosis, material):
             + ".",
         },
     ]
+    if note is not None:
+        facts.append({'fact_id': 'acceptance', 'statement': note})
     for index, constraint in enumerate(key.tested_constraints):
         expected = []
         dictionary_form = False

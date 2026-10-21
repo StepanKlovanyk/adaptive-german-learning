@@ -262,6 +262,23 @@ class AnswerKey(Strict):
         return self.canonical_sentence[:self.gap_span.start] + '{gap}' + self.canonical_sentence[self.gap_span.end:]
 
 
+class AnswerAcceptance(Strict):
+    outcome: Literal['accepted', 'accepted_with_note', 'not_accepted']
+    reason_code: Literal['diagnosis_correct', 'diagnosis_incorrect', 'umlaut_transliteration',
+                         'letter_case', 'noun_case', 'answer_mismatch']
+    proper_spelling: str | None = None
+
+    @model_validator(mode='after')
+    def consistent(self):
+        expected = ('accepted' if self.reason_code == 'diagnosis_correct' else
+                    'accepted_with_note' if self.reason_code in {'umlaut_transliteration', 'letter_case'}
+                    else 'not_accepted')
+        require(self.outcome == expected, 'Acceptance outcome differs from reason')
+        require((self.proper_spelling is not None) == (self.reason_code in {
+            'umlaut_transliteration', 'letter_case', 'noun_case'}), 'Spelling reason needs the licensed spelling')
+        return self
+
+
 class LearnerAnswer(Strict):
     schema_version: Literal["1.0"] = "1.0"
     answer_id: ID
@@ -275,6 +292,8 @@ class LearnerAnswer(Strict):
     elapsed_ms: Millis
     idempotency_key: ID
     payload_sha256: Digest
+    # Absent on historical records: retain their original evidence policy.
+    acceptance: AnswerAcceptance | None = None
 
     @model_validator(mode='after')
     def payload_kind(self):

@@ -144,15 +144,17 @@ def test_ambiguous_article_answer_is_neutral_but_ack_teaches_key(tmp_path):
     result, _ = submit(client, clock, exercise, raw="der")
     assert result.status_code == 200, result.text
     result = result.json()
-    assert result["verdict"] == "ambiguous" and not result["projections"]
+    assert result["verdict"] == "incorrect"
+    assert result['feature_diagnosis']['outcome'] == 'ambiguous'
+    assert {p['namespace'] for p in result['projections']} == {'unit', 'lemma'}
     assert result["features"] == [
         {"feature": "відмінок", "expected": "давальний", "status": "unknown"},
         {"feature": "рід", "expected": "чоловічий", "status": "unknown"},
     ]
-    assert not result["unit_scoreable"] and not result["skill_scoreable"]
+    assert result["unit_scoreable"] and not result["skill_scoreable"]
     assert ack(client, clock, result).status_code == 200
     state = app.store().model_state()
-    assert state.units[0].introduced and state.units[0].weighted_failures == 0
+    assert state.units[0].introduced and state.units[0].weighted_failures == 1
     assert app.store().verify_replay()["equal"]
 
 

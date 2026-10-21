@@ -7,6 +7,7 @@ import time
 from pathlib import Path
 from uuid import uuid4
 
+from delearn.acceptance import accept_answer
 from delearn.api.instructions import instruction
 from delearn.api.models import (
     SKILL_LABELS,
@@ -627,6 +628,10 @@ class Application:
             rules=material.rules,
             certificates={c.choice_id: c for c in material.certificates},
         )
+        answer = LearnerAnswer.model_validate({
+            **answer.model_dump(),
+            'acceptance': accept_answer(item.answer_key, answer, diagnosis, material.lexicon()),
+        })
         saved, _, _ = store.submit(
             answer,
             diagnosis,

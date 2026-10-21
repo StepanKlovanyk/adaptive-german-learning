@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 
+from delearn.acceptance import answer_verdict
 from delearn.api.facts import feedback_facts, feedback_features
 from delearn.api.models import DIAGNOSIS_NOTES, SKILL_LABELS, Material
 from delearn.api.summaries import checkpoint_at, save_skill_boundary
@@ -161,11 +162,19 @@ class AppStore(Store):
                 (answer.exercise_id, answer.exercise_revision),
             ).fetchone()[0]
         )
-        text, facts = feedback_facts(key, diagnosis, material)
+        text, facts = feedback_facts(key, diagnosis, material, answer.acceptance)
+        verdict = answer_verdict(answer, diagnosis)
         result = {
             "answer_id": answer.answer_id,
             "item_id": answer.exercise_id,
-            "verdict": diagnosis.outcome,
+            "verdict": verdict,
+            "acceptance": answer.acceptance.model_dump(mode='json') if answer.acceptance else None,
+            "feature_diagnosis": {
+                'outcome': diagnosis.outcome,
+                'reason_code': diagnosis.reason_code,
+                'unit_scoreable': diagnosis.unit_scoreable,
+                'skill_scoreable': diagnosis.skill_scoreable,
+            },
             "answer_kind": answer.kind,
             "your_answer": diagnosis.raw_answer,
             "accepted": key.accepted_answers,
@@ -189,8 +198,8 @@ class AppStore(Store):
             "features": feedback_features(key, diagnosis),
             "certain_features": diagnosis.certain_features,
             "certain_skills": diagnosis.certain_skills,
-            "unit_scoreable": diagnosis.unit_scoreable,
-            "skill_scoreable": diagnosis.skill_scoreable,
+            "unit_scoreable": answer.acceptance is not None or diagnosis.unit_scoreable,
+            "skill_scoreable": verdict == 'correct' or diagnosis.skill_scoreable,
             "task_compatibility": diagnosis.task_compatibility,
             "grammaticality": diagnosis.grammaticality,
             "explanation": text,

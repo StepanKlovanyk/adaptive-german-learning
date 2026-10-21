@@ -136,7 +136,7 @@ def test_answer_comparison_stays_inside_feedback_card(browser_app, answer_kind):
     page.locator("#answer").fill(answer)
     page.keyboard.press("Enter")
     verdict = {
-        "long": "Не вдалося визначити",
+        "long": "Не зараховано",
         "wrong": "Неправильно",
         "correct": "Правильно",
     }[answer_kind]
