@@ -194,7 +194,7 @@ class Store:
             require(derived.state_revision == (prior.state_revision + 1 if prior else 1), 'Model checkpoint revision mismatch')
             db.execute("INSERT INTO records VALUES ('ModelState',?,?)", (str(event.sequence), encoded(derived)))
 
-    def submission_exercise(self, db: sqlite3.Connection, answer: LearnerAnswer, template: Exercise) -> Exercise:
+    def submission_exercise(self, db: sqlite3.Connection, answer: LearnerAnswer, template: Exercise, *, recorded_at_ms: int) -> Exercise:
         return template
 
     def submission_committed(self, db: sqlite3.Connection, answer: LearnerAnswer, diagnosis: Diagnosis, event: LearningEvent) -> None:
@@ -241,7 +241,7 @@ class Store:
             require(answer.submitted_at_ms >= presentation.presented_at_ms and recorded_at_ms >= answer.submitted_at_ms, 'Invalid submission clock')
             if presentation.expires_at_ms is not None and recorded_at_ms >= presentation.expires_at_ms:
                 raise StalePresentation('Presentation expired before commit')
-            exercise = self.submission_exercise(db, answer, Exercise.model_validate_json(row['exercise']))
+            exercise = self.submission_exercise(db, answer, Exercise.model_validate_json(row['exercise']), recorded_at_ms=recorded_at_ms)
             validate_submission(answer, diagnosis, key, exercise)
             if self.projector is not None:
                 decision = SchedulerDecision.model_validate_json(db.execute('SELECT body FROM scheduler_decisions WHERE decision_id=?', (presentation.scheduler_decision_id,)).fetchone()[0])
