@@ -2,33 +2,10 @@
 from __future__ import annotations
 
 import re
-from typing import Annotated
 
-from pydantic import Field, model_validator
-
-from delearn.domain.contracts import Strict, Topic, require
+from delearn.domain.contracts import require
+from delearn.generation.models import CheckResult, ContentPolicy
 from delearn.repro import digest
-
-
-class ContentPolicy(Strict):
-    expected_topic: Topic
-    field_description: Annotated[str, Field(min_length=1, max_length=1000)]
-    keyword_anchors: list[Annotated[str, Field(pattern=r'^\w+$')]] = Field(default_factory=list)
-    lemma_anchors: list[Annotated[str, Field(pattern=r'^\w+$')]] = Field(default_factory=list)
-    require_b1: bool = True
-    generation_setting: Annotated[str, Field(min_length=1, max_length=500)] | None = Field(
-        default=None, exclude_if=lambda value: value is None)
-    max_rare_words: Annotated[int, Field(ge=0, le=2)] = 2
-
-    @model_validator(mode='after')
-    def explicit_anchors(self):
-        require(bool(self.field_description.strip()), 'Field description required')
-        require(self.generation_setting is None or bool(self.generation_setting.strip()),
-                'Generation setting must be nonempty')
-        require(bool(self.keyword_anchors or self.lemma_anchors), 'Explicit field anchors required')
-        for anchors in (self.keyword_anchors, self.lemma_anchors):
-            require(len({a.casefold() for a in anchors}) == len(anchors), 'Repeated field anchor')
-        return self
 
 
 def contract_revision(policy: ContentPolicy | None) -> str:
@@ -148,8 +125,6 @@ def _topical_roles(policy, sentence, tokens):
 
 def check_source_content(sentence: str, *, source_kind=None, skill=None, person=None):
     """Cheap source-specific exclusions; no new corpus or level vocabulary is loaded."""
-    from delearn.generation.models import CheckResult
-
     reasons, evidence = [], {'source_kind': source_kind, 'skill': skill, 'person': person}
     if source_kind == 'llm' and skill == 'passive_aux' and person == 1:
         reasons.append('llm_first_person_process_passive')
@@ -173,8 +148,6 @@ def check_content(policy: ContentPolicy, sentence: str, *, nlp=None, key=None,
     everyday compound exceptions; any other word over 24 letters fails. This bounded
     heuristic cannot establish B1 vocabulary, so the judge's B1 verdict is required.
     """
-    from delearn.generation.models import CheckResult
-
     doc = nlp(sentence) if nlp is not None else None
     tokens = list(doc) if doc is not None else []
     words = [word.casefold() for word in WORDS.findall(sentence)]

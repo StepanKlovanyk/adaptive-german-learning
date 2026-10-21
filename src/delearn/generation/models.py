@@ -10,11 +10,31 @@ from delearn.domain.contracts import (Strict, UnitRef, Constraint, FormCell, Sou
     Topic, Digest, AnswerKey, Span, Exercise, TaskBankItem, require)
 from delearn.domain.boundaries import contract_hash, template_hash, validate_pair
 from delearn.repro import digest
-from delearn.generation.content import ContentPolicy
 
 INSTRUCTIONS = dict(zip(
     ['noun_gender', 'prep_case', 'perfekt_aux', 'partizip_ii', 'praeteritum_strong', 'praesens_form', 'passive_aux'],
     ['fill_gender', 'fill_case', 'fill_perfekt_aux', 'fill_participle', 'fill_preterite', 'fill_present', 'fill_process_passive_aux']))
+
+
+class ContentPolicy(Strict):
+    expected_topic: Topic
+    field_description: Annotated[str, Field(min_length=1, max_length=1000)]
+    keyword_anchors: list[Annotated[str, Field(pattern=r'^\w+$')]] = Field(default_factory=list)
+    lemma_anchors: list[Annotated[str, Field(pattern=r'^\w+$')]] = Field(default_factory=list)
+    require_b1: bool = True
+    generation_setting: Annotated[str, Field(min_length=1, max_length=500)] | None = Field(
+        default=None, exclude_if=lambda value: value is None)
+    max_rare_words: Annotated[int, Field(ge=0, le=2)] = 2
+
+    @model_validator(mode='after')
+    def explicit_anchors(self):
+        require(bool(self.field_description.strip()), 'Field description required')
+        require(self.generation_setting is None or bool(self.generation_setting.strip()),
+                'Generation setting must be nonempty')
+        require(bool(self.keyword_anchors or self.lemma_anchors), 'Explicit field anchors required')
+        for anchors in (self.keyword_anchors, self.lemma_anchors):
+            require(len({a.casefold() for a in anchors}) == len(anchors), 'Repeated field anchor')
+        return self
 
 
 class Target(Strict):
