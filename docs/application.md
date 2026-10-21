@@ -74,11 +74,13 @@ The server binds **127.0.0.1**, one worker, and disables access logs and interac
 API documentation. Supply `Authorization: Bearer <local application secret>` on
 every API request except `/health`, or enter it privately at the browser login
 form to receive a purpose-bound HttpOnly, SameSite=Strict cookie. `/`, `/static/`
-and `/ui/login` are public but still reject cross-site browser requests. The
-secret is not a provider credential. Never
+and `/ui/login` are public. Public static GETs, including `/` and `/static/`,
+are served even on cross-site requests. The secret is not a provider credential. Never
 put either secret in a URL, browser bundle, committed config or log. Origin and
-`Sec-Fetch-Site` checks reject cross-site browser requests, including stateful
-`GET .../next`. Successful application responses use `Cache-Control: no-store`.
+`Sec-Fetch-Site` checks cover unsafe methods (including `POST /ui/login`) and the
+stateful `GET /sessions/{id}/next`, which selects and reserves an exercise. They
+reject an untrusted origin or `Sec-Fetch-Site: cross-site`; other safe requests
+are outside this guard. Successful application responses use `Cache-Control: no-store`.
 Hostnames are restricted
 to loopback (and the in-memory test hostname). This is not multi-user auth or TLS.
 
@@ -89,7 +91,7 @@ interface](browser.md) for recovery, keyboard controls and browser verification.
 ## HTTP contracts
 
 Every JSON input rejects extra fields. Invalid input is 422; missing records 404;
-idempotency/lifecycle conflicts 409; missing auth 401; cross-origin requests 403.
+idempotency/lifecycle conflicts 409; missing auth 401; origin-guard rejection 403.
 Protocol errors have `code` and a Ukrainian `message`; internal exception text and
 submitted input are not echoed. All request bodies are limited to **16,384 received
 bytes**, including chunked/streamed bodies, public and GET endpoints, and routes
