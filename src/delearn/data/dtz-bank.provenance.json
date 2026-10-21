@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "bank_sha256": "e421a743bbc91b37df5ba838d91182ffac3112226ec737768daecc9e04dbd30c",
+  "bank_sha256": "7dc6828b5f373660a7ddac208219d3901e647f2cf130fbe176a027219f0ad2d3",
   "entries": 369,
   "counts_by_field": {
     "authorities": 31,
