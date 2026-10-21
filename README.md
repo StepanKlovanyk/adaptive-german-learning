@@ -458,6 +458,13 @@ The [application guide](docs/application.md) documents the authenticated loopbac
 FastAPI API, portable predictor/bank configuration, both response formats, durable
 feedback/session recovery, background content worker and Ukrainian explanations.
 The work bank is bundled; provider credentials and fitted weights are not.
+An additional 369-entry DTZ bank covers twelve fields and seven skills. It has
+passed the automated gates and awaits independent editorial review. To export it
+with the unchanged 44-entry work bank, use
+`uv run python -m delearn.app_setup.bank_bundle --general src/delearn/data/dtz-bank.json --output data/processed/app-dtz-bank.json`.
+Use that same combined bundle for `setup-model` and a single import into a fresh
+database. See [DTZ bank installation](docs/bank-setup.md#install-the-additional-dtz-bank)
+for provenance, coverage and remaining limits.
 Prepared work-topic passive tasks include `wird`, `werden`, `wurde` and `wurden`,
 with explicit Ukrainian time/person/number/mood conditions; see
 [bank coverage and regeneration](docs/bank-setup.md).
@@ -512,7 +519,7 @@ single-user app, not provider latency, production-bank scale or human learning.
 
 ## Sources and licenses
 
-**Software:** the original code and documentation are released under the [MIT License](LICENSE). Third-party code, fonts, models and data keep their own licenses; the scope notice in [`LICENSE`](LICENSE) lists the material shipped here, including CC BY-SA 4.0 dictionary-derived records and two CC BY 2.0 FR Tatoeba sentences.
+**Software:** the original code and documentation are released under the [MIT License](LICENSE). Third-party code, fonts, models and data keep their own licenses; the scope notice in [`LICENSE`](LICENSE) lists the material shipped here, including CC BY-SA 4.0 dictionary-derived records and CC BY 2.0 FR Tatoeba sentences with per-item attribution.
 
 **Duolingo learning traces:** Burr Settles, *Replication Data for: A Trainable Spaced Repetition Model for Language Learning*, Harvard Dataverse, version 1.0, [DOI 10.7910/DVN/N8XJME](https://doi.org/10.7910/DVN/N8XJME). Dataset terms: **[CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)**. Noncommercial research use; the dataset is not redistributed here. The metadata's terms of use govern the data, separately from the software license.
 

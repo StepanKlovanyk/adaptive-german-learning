@@ -116,7 +116,16 @@
           "work",
           "housing",
           "shopping",
-          "travel"
+          "travel",
+          "authorities",
+          "health",
+          "job_search",
+          "education",
+          "finance",
+          "children",
+          "media",
+          "lessons",
+          "mobility"
         ],
         "type": "string"
       },

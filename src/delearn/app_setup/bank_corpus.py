@@ -19,6 +19,7 @@ _WORD = re.compile(r"\w+", re.UNICODE)
 
 
 class RetrievalHint(Strict):
+    topic_keywords: list[str] = Field(default_factory=list)
     host_surfaces: list[str] = Field(default_factory=list)
     required_tokens: list[str] = Field(default_factory=list)
     required_phrases: list[str] = Field(default_factory=list)
@@ -31,6 +32,10 @@ class RetrievalHint(Strict):
                 for value in self.host_surfaces
             ),
             "Each host surface hint must be one nonempty trimmed token",
+        )
+        require(
+            all(re.fullmatch(r"\w+", value) for value in self.topic_keywords),
+            "Each topic keyword must be one nonempty word",
         )
         require(
             all(
@@ -105,6 +110,11 @@ class TargetAwareCorpus:
                     counts["non_unique_or_absent_answer"] += 1
                     continue
                 tokens = self._tokens(sentence)
+                if hint.topic_keywords and not tokens.intersection(
+                    keyword.casefold() for keyword in hint.topic_keywords
+                ):
+                    counts["topic_keyword_rejected"] += 1
+                    continue
                 if hint.host_surfaces and not any(
                     surface.casefold() in tokens for surface in hint.host_surfaces
                 ):

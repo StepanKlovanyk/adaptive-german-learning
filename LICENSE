@@ -48,6 +48,11 @@ not relicensed by the MIT grant above.
   https://tatoeba.org/en/sentences/show/610589
   Their source identifiers, attribution and license information are
   preserved in src/delearn/data/work-bank.json.
+- The additional Tatoeba sentences in src/delearn/data/dtz-bank.json retain
+  the same Creative Commons Attribution 2.0 France license. Sentence identifiers,
+  authors and source links are preserved in the bank and its companion
+  dtz-bank.provenance.json. Dictionary-derived records retain CC BY-SA 4.0
+  as described above. These notices apply independently of the software license.
 - Other dependencies, separately obtained models, servers and datasets
   remain subject to their own licenses, including the notices supplied
   with them and the resource provenance records.

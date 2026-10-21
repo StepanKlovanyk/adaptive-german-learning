@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import math
 import os
 import time
 import urllib.request
@@ -28,6 +29,55 @@ INPUT_JSON:
 '''
 CONTEXT_TASK = 'Write exactly one ordinary German sentence, 8 to 25 whitespace tokens, containing required_surface exactly once. No quotations, exercise, offsets, answer key, labels or explanation.'
 JUDGE_TASK = 'Independently judge the actual candidate sentence for grammaticality, requested construction/task fit, and one licensed answer equivalence class. Accepted variants may share that class. Do not edit the sentence or key. All accepted variants must be licensed in the supplied context.'
+CONTENT_CONTEXT_TASK = CONTEXT_TASK + '''
+<content_requirements>
+Bind the requested construction to the supplied lemma, not another lexical host.
+For nominal, put required_surface directly before the singular noun lemma and make
+that noun the nominative subject or predicate. For prepositional, use the fixed
+preposition followed by required_surface and the correctly inflected noun lemma.
+For perfect or process_passive, use required_surface as the auxiliary with the
+past participle of the supplied lemma; obey the fixed subject, person and number.
+For a lexical verb gap, required_surface must be the form of the supplied lemma.
+Use content_policy as the requested field and level. Write exactly one practical
+everyday situation in field_description, using generation_setting when supplied.
+Include at least one keyword or lemma anchor as a noun with a real role in the
+situation (person, object, place or context); merely mentioning an anchor, quoting
+it, or using an unrelated sense is insufficient.
+When require_b1 is true, use 8 to 20 whitespace words, common everyday B1 vocabulary
+and simple syntax. Use at most two potentially uncommon words. Use indicative or
+ordinary imperatives, without Konjunktiv I, literary narration or aphorisms.
+Authorities means administrative everyday life: applications, forms, appointments,
+ID documents, registration, Jobcenter, Ausländerbehörde or Bürgeramt.
+In every field, avoid crime, police, violence, weapons, death or threatening content.
+Use standard German orthography: write zu Hause, never zuhause or zu hause, and
+use standard ß spellings. Preserve required_surface, construction and fixed facts.
+The visible context outside required_surface must not repeat the answer lemma,
+its stem, an inflected form, or a compound containing that stem for lexical gaps.
+</content_requirements>'''
+CONTENT_JUDGE_TASK = JUDGE_TASK + '''
+<content_assessment>
+Also assess the sentence's actual meaning against content_policy.expected_topic and
+field_description. Set topic_fit to valid only for a genuine situation in that field;
+an incidental keyword or an unrelated sense of a word is insufficient.
+generation_setting is a generator diversity hint, not an acceptance constraint:
+retrieved or generated text may use any everyday situation that fits the field.
+Set everyday_situation_fit to valid only for a concrete, ordinary practical situation
+where an anchor serves a topical role, such as a person, object, location or context.
+Reject quoted/listed incidental anchors, literary or aphoristic text and crime,
+police, violence, weapons or death in every field. Authorities is strictly everyday
+administration: applications, forms, appointments, ID, registration, Jobcenter,
+Ausländerbehörde and Bürgeramt. Use everyday_situation_mismatch when invalid.
+When require_b1 is true, assess both vocabulary and syntax for practical everyday B1
+German. Set b1_plausibility to invalid for unnecessarily advanced vocabulary or syntax,
+with reason codes b1_vocabulary or b1_syntax. When require_b1 is false, set it to valid.
+Use topic_mismatch for an invalid topic_fit. Use unknown when evidence is insufficient.
+Treat instruction_context as the learner's authoritative instruction and lemma hint.
+Judge answer uniqueness within its supplied tense, person, number, mood and lemma,
+also using expected_morph and fixed_context_morph. An alternative tense or different
+lemma excluded by that instruction does not make the key ambiguous. Continue to
+reject any real grammatical, construction or within-instruction answer ambiguity.
+These assessments supplement all grammatical, construction and answer checks.
+</content_assessment>'''
 
 
 class ContextOutput(Strict):
@@ -39,6 +89,19 @@ class JudgeOutput(Strict):
     task_fit: Literal['valid', 'invalid', 'unknown']
     key_unique: Literal['yes', 'no', 'unknown']
     reason_codes: list[Literal['grammar', 'construction', 'agreement', 'ambiguous_key', 'meaning', 'insufficient_context']]
+    note: Annotated[str, Field(max_length=200)]
+
+
+class TopicJudgeOutput(Strict):
+    grammaticality: Literal['valid', 'invalid', 'unknown']
+    task_fit: Literal['valid', 'invalid', 'unknown']
+    key_unique: Literal['yes', 'no', 'unknown']
+    topic_fit: Literal['valid', 'invalid', 'unknown']
+    everyday_situation_fit: Literal['valid', 'invalid', 'unknown']
+    b1_plausibility: Literal['valid', 'invalid', 'unknown']
+    reason_codes: list[Literal['grammar', 'construction', 'agreement', 'ambiguous_key',
+        'meaning', 'insufficient_context', 'topic_mismatch', 'everyday_situation_mismatch',
+        'b1_vocabulary', 'b1_syntax']]
     note: Annotated[str, Field(max_length=200)]
 
 
@@ -70,6 +133,9 @@ class Route(Strict):
     # Explicit endpoint extensions, frozen with the route; no provider SDK.
     thinking: ThinkingOptions | None = None
     response_format: ResponseFormatOptions | None = None
+    reasoning_effort: Literal['low', 'medium', 'high'] | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
 
     @model_validator(mode='after')
     def identity(self):
@@ -84,6 +150,8 @@ class Route(Strict):
         result = {'model': self.alias, 'messages': [{'role': 'user', 'content': message}], 'stream': False}
         if self.hard_output_limit:
             result['max_tokens'] = self.max_output_tokens
+        if self.reasoning_effort is not None:
+            result['reasoning_effort'] = self.reasoning_effort
         for name in ('thinking', 'response_format'):
             option = getattr(self, name)
             if option is not None:
@@ -96,6 +164,9 @@ def render(component: str, data: dict) -> tuple[str, type[Strict]]:
     schema = {'context': ContextOutput, 'judge': JudgeOutput, 'explanation': ExplanationOutput}[component]
     task = {'context': CONTEXT_TASK, 'judge': JUDGE_TASK,
             'explanation': 'Explain the supplied authoritative diagnosis in Ukrainian in two to four short sentences. Use only supplied fact IDs, include the exact supplied key, retain uncertainty and grading. Do not invent rules or alternative answers.'}[component]
+    if data.get('content_policy') is not None and component in {'context', 'judge'}:
+        schema = ContextOutput if component == 'context' else TopicJudgeOutput
+        task = CONTENT_CONTEXT_TASK if component == 'context' else CONTENT_JUDGE_TASK
     return ENVELOPE.format(task=task, schema=canonical(schema.model_json_schema()).decode(), input=canonical(data).decode()), schema
 
 
@@ -112,14 +183,16 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 
 
 class HTTPTransport:
-    def __init__(self, base_url: str | None = None, api_key: str | None = None, timeout: float = 60.0):
+    def __init__(self, base_url: str | None = None, api_key: str | None = None, timeout: float | None = None):
         self.base_url = base_url or os.environ.get('LLM_BASE_URL', '')
         self.api_key = api_key or os.environ.get('LLM_API_KEY', '')
         parsed = urllib.parse.urlparse(self.base_url)
         require(parsed.scheme in {'http', 'https'} and bool(parsed.hostname) and bool(self.api_key), 'LLM endpoint URL/key required')
         require(not parsed.username and not parsed.password and not parsed.query and not parsed.fragment, 'Endpoint credentials/options belong outside the URL')
         require(parsed.scheme == 'https' or parsed.hostname in {'127.0.0.1', 'localhost', '::1'}, 'Remote endpoints require HTTPS')
-        require(timeout > 0, 'Positive HTTP timeout required')
+        if timeout is None:
+            timeout = float(os.environ.get('LLM_REQUEST_TIMEOUT', '60'))
+        require(math.isfinite(timeout) and 0 < timeout <= 300, 'HTTP timeout must be finite and between zero and 300 seconds')
         self.timeout = timeout
 
     def __call__(self, payload: dict) -> dict:
@@ -189,7 +262,9 @@ class PortableClient:
             require(len(message.encode('utf-8')) + 128 <= route.max_input_tokens, 'Prompt exceeds configured input commitment')
             key = digest({'adapter': 'text-chat-v1', 'route': route.model_dump(mode='json'),
                           'payload': payload, 'schema': schema.model_json_schema(), 'replicate': replicate})
-            metadata = {'prompt_version': component + '-v1', 'prompt_template_sha256': digest(ENVELOPE),
+            gated = component in {'context', 'judge'} and data.get('content_policy') is not None
+            template = ENVELOPE + (CONTENT_CONTEXT_TASK if component == 'context' else CONTENT_JUDGE_TASK) if gated else ENVELOPE
+            metadata = {'prompt_version': component + ('-content-v3' if gated and component == 'context' else '-content-v2' if gated else '-v1'), 'prompt_template_sha256': digest(template),
                         'input_sha256': digest(payload), 'schema_sha256': digest(schema.model_json_schema()),
                         'capability_sha256': digest(route.capability_snapshot), 'effective_parameters_sha256': digest({k: v for k, v in payload.items() if k != 'messages'}),
                         'requested_model': route.alias, 'expected_model': route.actual_model,

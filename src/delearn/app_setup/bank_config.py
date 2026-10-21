@@ -11,6 +11,7 @@ from pydantic import Field, model_validator
 
 from delearn.domain.contracts import ID, Digest, Strict, Topic, require
 from delearn.repro import ROOT
+from delearn.generation.content import ContentPolicy
 
 
 class DictionaryInput(Strict):
@@ -45,10 +46,14 @@ class BankBuildConfig(Strict):
         default_factory=lambda: ["general"]
     )
     minimum_contexts_per_skill: Annotated[int, Field(ge=1, le=100)] = 5
+    topic_keywords: list[Annotated[str, Field(pattern=r"^\w+$")]] = Field(default_factory=list)
+    content_policy: ContentPolicy | None = Field(default=None, exclude_if=lambda value: value is None)
 
     @model_validator(mode="after")
     def unique_outputs(self):
         require(self.database != self.bundle, "Database and bundle paths must differ")
+        require(self.content_policy is None or self.content_policy.expected_topic in self.topics,
+                "Content policy topic must be a build topic")
         return self
 
 

@@ -15,8 +15,27 @@ SKILL_ALIASES = {
     "passive_aux": ("Passiv", "passive", "пасив", "пасивний стан"),
 }
 TOPIC_ALIASES = {
-    "jobcenter": "work", "arzt": "appointments", "житло": "housing",
-    "покупки": "shopping", "подорож": "travel",
+    "general": "general", "appointments": "appointments",
+    "arzt": "appointments", "termine": "appointments", "зустрічі": "appointments",
+    "work": "work", "jobcenter": "work", "arbeit": "work", "робота": "work",
+    "housing": "housing", "wohnen": "housing", "житло": "housing",
+    "shopping": "shopping", "einkaufen": "shopping", "покупки": "shopping",
+    "travel": "travel", "reisen": "travel", "подорож": "travel", "подорожі": "travel",
+    "authorities": "authorities", "ämter und behörden": "authorities",
+    "ämter": "authorities", "behörden": "authorities", "bürgeramt": "authorities",
+    "органи влади": "authorities", "державні установи": "authorities",
+    "health": "health", "gesundheit": "health", "здоров’я": "health",
+    "здоров'я": "health", "здоровʼя": "health", "лікарня": "health",
+    "job_search": "job_search", "arbeitssuche": "job_search", "пошук роботи": "job_search",
+    "education": "education", "aus- und weiterbildung": "education",
+    "освіта та підвищення кваліфікації": "education", "освіта": "education",
+    "finance": "finance", "banken und versicherungen": "finance",
+    "банки та страхування": "finance", "фінанси": "finance",
+    "children": "children", "betreuung und ausbildung der kinder": "children",
+    "догляд та освіта дітей": "children", "догляд і навчання дітей": "children", "діти": "children",
+    "media": "media", "mediennutzung": "media", "використання медіа": "media", "медіа": "media",
+    "lessons": "lessons", "unterricht": "lessons", "заняття": "lessons", "уроки": "lessons",
+    "mobility": "mobility", "mobilität": "mobility", "мобільність": "mobility", "транспорт": "mobility",
 }
 
 

@@ -45,6 +45,36 @@ in [model setup](model-setup.md). The prepared work/passive session needs no wor
 after import. Finite ready content does not guarantee arbitrary scopes or unlimited
 practice.
 
+## Install the additional DTZ bank
+
+`src/delearn/data/dtz-bank.json` contains 369 additional validated entries across
+all twelve DTZ fields and all seven existing skills. Its
+[provenance](../src/delearn/data/dtz-bank.provenance.json) records the subset hash,
+sentence authors, source links and independent machine-judge evidence. Independent
+editorial review remains pending; automated admission is not a CEFR certification.
+
+The new subset contains 185 Tatoeba and 184 generated entries, with 287 typing and
+82 multiple-choice tasks. Each field has 30 or 31 entries. New multiple-choice
+items have three or four options. The unchanged work bank remains the default.
+Export both banks explicitly, then use this same 413-entry bundle for model setup
+and a single import into a fresh application database:
+
+```powershell
+uv run python -m delearn.app_setup.bank_bundle --general src/delearn/data/dtz-bank.json --output data/processed/app-dtz-bank.json
+```
+
+The 420-new-entry target was not reached: 17 slots remained unfilled after the
+bounded candidate pool and existing gates; 34 further generated entries were
+omitted to retain a strict corpus majority in the new subset. The combined bank,
+including the older mostly generated content, has 187 corpus sentences out of 413.
+Sein-Perfekt and first/second-person Perfekt are present. New passive auxiliary
+keys remain third-person singular: the pinned analyzer does not certify the
+available second-person form, and the dictionary slice lacks plural finite
+auxiliary readings. Existing analyzer and model behavior are preserved.
+
+The packaged banks are explicit product-data exceptions. Source dumps, databases,
+recorded inference caches and build logs remain untracked.
+
 ## Regenerate work-topic content
 
 Use the ordinary build route below with a private copy of
@@ -161,7 +191,139 @@ The command also supports `off`, `live`, and `replay_only`. `off` disables LLM c
 
 The first build creates the Tatoeba index at the configured path. Reservation IDs and every German corpus row with a matching NFC-and-whitespace-normalized sentence hash are excluded before indexing. IDs absent from this export remain reserved; the report records present and absent ID counts, a hash of missing IDs, matched and unmatched normalized-hash counts, and the source reservation file hash. For any selected ID that is present, its sentence hash must match the reservation. An existing index with a different source hash, release, or expanded-reservation hash is rejected rather than silently replaced.
 
+## Sharded topic builds
+
+`authorities` (Ämter und Behörden) and `health` (Gesundheit) are supported bank
+topics. The focus parser accepts their German and Ukrainian aliases. Existing
+`Jobcenter` and `Arzt` shortcuts retain their original meanings. The UI sends
+recognized topics through the ordinary session API.
+
+Set `topic_keywords` in each build config to an explicit list of German word
+forms. Corpus retrieval requires at least one whole-word match before selecting
+its two candidates. Omission preserves the previous retrieval behavior. This
+lexical filter does not certify semantic relevance or a CEFR level; retain that
+limitation in the content review. The generator already receives the target topic.
+
+Prepare one config and single-skill curriculum per topic/skill pair. Each shard
+needs its own ignored directory containing its database and bundle. Shared
+dictionary inputs and an already built corpus index are read-only. A plan contains
+repository-relative config and combined-output paths:
+
+```json
+{
+  "schema_version": "1.0",
+  "shards": [
+    "data/processed/topic-build/authorities-noun/config.json",
+    "data/processed/topic-build/health-noun/config.json"
+  ],
+  "bundle": "data/processed/topic-build/bank.json",
+  "report": "data/processed/topic-build/report.json"
+}
+```
+
+```powershell
+uv run python -m delearn.app_setup.bank_shards --plan data/processed/topic-build/plan.json --workers 2 --mode record --cache private/topic-build-cache
+```
+
+The runner uses separate processes and caches, waits before launching while less
+than 4 GiB RAM is available, and refuses existing or colliding outputs. Use one
+LanguageTool server and bound inference concurrency at the gateway independently;
+two workers are a conservative starting point on a shared machine. Child reports
+retain the ordinary cascade and token records; child logs contain only safe runner
+events. A worker failure stops further launches. Inspect its report before choosing
+fresh outputs for another attempt.
+
+Merging validates immutable entries and conflicting unit definitions, then sorts
+by topic, skill, unit and sentence. Identical prepared entries produce identical
+merged bytes regardless of worker completion order. Independently generated runs
+have fresh opaque IDs and clocks; compare their linguistic results and stage
+evidence separately. Per-shard coverage includes unused skills from the ordinary
+report, so assess the requested topic/skill cells across the plan.
+
+For a plan-backed OpenAI generator, `Route.reasoning_effort: "low"` is an explicit
+opt-in request. Omission preserves existing route serialization and payloads. Use
+a gateway that translates it to Responses `reasoning.effort`; omit DeepSeek-only
+`thinking`/`response_format` and unsupported hard output limits from that generator
+route. Freeze the actual model and independent judge family before dispatch.
+
 ## Retrieval and validation
+
+### DTZ topic and level policy
+
+The twelve integration-course fields use `authorities`, `work`, `job_search`,
+`education`, `finance`, `children`, `shopping`, `health`, `media`, `mobility`,
+`lessons` and `housing`. German and Ukrainian names are accepted by focus parsing.
+Legacy `travel`, `appointments` and their existing shortcuts remain available.
+
+[`configs/dtz-topics.json`](../configs/dtz-topics.json) contains curated field
+descriptions, noun anchors and varied generation settings. Copy the appropriate
+`content_policy` into each single-field build config. Omission preserves the
+ordinary generation and experiment prompts. With the policy enabled, admission
+requires a noun anchor in a predicate-connected topical role, one sentence,
+standard orthography and the existing contract, analyzer, LanguageTool and
+independent-judge checks. The judge must additionally return valid topic fit,
+everyday-situation fit and B1 plausibility. Unknown judgments do not admit content.
+Authorities means everyday administration; police/crime contexts are excluded.
+Crime, violence, weapons and death vocabulary is rejected across these fields.
+Corpus contexts with foreign currency names or symbols and meta references to
+"dieser Satz" are excluded. Policy-enabled LLM process-passive targets in the
+first person are excluded; corpus examples retain the ordinary linguistic checks.
+
+The deterministic level screen rejects Konjunktiv I, literary patterns and
+contexts exceeding twenty whitespace words. Without an offline frequency list,
+words over fifteen letters are a conservative rarity proxy, with explicit
+everyday compound exceptions and a maximum of two such words. This heuristic
+does not establish a CEFR level; the independent B1 judgment remains mandatory.
+Visible repetitions of the lexical answer's stem, including compounds, are
+rejected. Required article/auxiliary host words and the learner's lemma hint are
+not treated as answer leakage. Existing tense/person/number instructions still
+define the requested answer; alternative tenses or hidden-lemma assumptions do
+not replace those instructions.
+
+Curriculum seeds can opt into sourced finite slots and rotate settings:
+
+```json
+{
+  "skill": "perfekt_aux",
+  "lemma": "gehen",
+  "person": 1,
+  "number": "Plur",
+  "subject": "wir",
+  "generation_setting": "an appointment at the Bürgeramt"
+}
+```
+
+The compiler requires all three finite-slot fields together and sources the
+exact person/number from the dictionary. It never fills an absent slot from a
+matching surface. Legacy seeds keep their identifiers. Settings diversify
+generation; they are not additional acceptance constraints on corpus contexts.
+
+For policy-enabled content, multiple choice retains only three or four certified
+options. Two-option sets and visible adjective case cues use typing before
+validation. No additional distractor or negative-coverage certificate is invented.
+Nominal choices also check authentic noun readings in the visible context. A foil
+that is grammatical for a sourced plural reading is removed with its certificate.
+If fewer than two foils remain, or noun readings are unknown, the item is rejected.
+These checks precede validation and do not rewrite already admitted entries.
+Build reports include the preparation decisions. Collection selection in
+`delearn.app_setup.bank_diversity` preserves admitted entries and records n-gram
+near duplicates, repeated masked templates, lemma caps and cell caps. It reports
+coverage deficits and the observed shares of sein-Perfekt and passive forms
+outside third-person singular; reported deficits are not silently filled.
+Use `prefer_corpus=True` for corpus-first collection when caps require choosing
+between admitted entries; source preference never skips linguistic validation.
+
+The shard runner verifies shared pinned resources and the expanded reservation
+once per source group. Children check the bound config hash, resolved paths and
+immutable-file identities before reuse. Standalone builds retain full input
+verification. Use separate fresh paths for every attempt and retain rejected
+candidate evidence. Generation remains restricted to retrieval misses; rejection
+of a retrieved candidate does not trigger generation.
+
+`LLM_REQUEST_TIMEOUT` optionally sets the portable transport timeout, with the
+ordinary default unchanged. A gateway using bounded rate-window waiting can use
+a larger explicit value. Route concurrency, request and token limits remain
+gateway responsibilities; failed transport calls are not retried by this client.
 
 The compiler supplies per-target `host_surfaces`, `required_tokens` and optional
 `required_phrases`. Nominal queries require the selected article directly before

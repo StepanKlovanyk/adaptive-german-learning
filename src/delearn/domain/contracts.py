@@ -21,7 +21,11 @@ Skill = Literal[
     "praeteritum_strong", "praesens_form", "passive_aux"
 ]
 Format = Literal["multiple_choice", "type_form"]
-Topic = Literal["general", "appointments", "work", "housing", "shopping", "travel"]
+Topic = Literal[
+    "general", "appointments", "work", "housing", "shopping", "travel",
+    "authorities", "health", "job_search", "education", "finance", "children",
+    "media", "lessons", "mobility",
+]
 
 SKILLS = get_args(Skill)
 Feature = Literal['case', 'gender', 'number', 'person', 'tense', 'mood', 'verb_form', 'auxiliary', 'separable']
