@@ -42,3 +42,7 @@ article and construction rules retain their IDS grammis source URLs.
 Editorial review of the work bank is AI-assisted and excludes unsuitable automatic admissions.
 It is not a human-expert review or a measured linguistic accuracy claim. Regenerate
 with the complete checks and review procedure in [bank setup](../../../docs/bank-setup.md).
+
+`lexical-inventory.json` is derived from German and Russian Wiktionary extracts and the
+hand-written `lexical-curation.json`; it is redistributed under CC BY-SA 4.0 and each
+key field records its provenance. See [lexical inventory](../../../docs/lexical-inventory.md).

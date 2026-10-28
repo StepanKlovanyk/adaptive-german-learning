@@ -154,6 +154,10 @@ No live corpus-coverage, language-quality or provider-cost result is implied by 
 offline tests. The application UI and certified multiple-choice integration remain
 separate from this builder.
 
+## Lexical inventory
+
+A data-only inventory of the 202 noun and verb lemmas of the DTZ bank (constructions, Ukrainian translations per direction, gender, plural and verb forms, each with provenance). Build, validate and report with `uv run python -m delearn.lexicon build|validate|report`; see [`docs/lexical-inventory.md`](docs/lexical-inventory.md).
+
 ## Deterministic answer diagnosis
 
 The app makes two decisions. **Answer acceptance** checks whether the submitted
