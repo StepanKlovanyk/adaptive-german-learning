@@ -4,13 +4,14 @@ from __future__ import annotations
 
 from typing import Annotated, Literal
 
-from pydantic import Field
+from pydantic import Field, field_validator
 
-from delearn.diagnosis import FrozenLexicon, validate_key
-from delearn.diagnosis.distractors import DistractorCertificate, verify_certificate
+from delearn.diagnosis import FrozenLexicon
+from delearn.diagnosis.distractors import DistractorCertificate
 from delearn.diagnosis.resources import EnumerationCertificate, SlotLicense
 from delearn.diagnosis.rules import RuleBook
 from delearn.domain.boundaries import validate_pair
+from delearn.domain.handlers import handlers
 from delearn.domain.kinds import CURRENT as KINDS
 from delearn.domain.contracts import (
     ID,
@@ -18,13 +19,13 @@ from delearn.domain.contracts import (
     Exercise,
     FormCell,
     Millis,
-    Skill,
     Strict,
     TaskBankItem,
     Topic,
     require,
 )
 from delearn.learning.predictor import Calibration, UnitEncoding
+from delearn.translation.models import TranslationFacts
 
 
 class Material(Strict):
@@ -32,8 +33,10 @@ class Material(Strict):
     manifest_sha256: Digest
     licenses: list[SlotLicense]
     enumeration: list[EnumerationCertificate] = Field(default_factory=list)
-    rules: RuleBook
+    rules: RuleBook = Field(default_factory=RuleBook)
     certificates: list[DistractorCertificate] = Field(default_factory=list)
+    # Translation tasks carry these facts instead of dictionary cells; absent (and not dumped) for grammar items.
+    translation: TranslationFacts | None = Field(default=None, exclude_if=lambda value: value is None)
 
     def lexicon(self):
         return FrozenLexicon(
@@ -45,15 +48,18 @@ class Material(Strict):
 
     def validate_for(self, item: TaskBankItem, exercise: Exercise):
         validate_pair(exercise, item)
-        lexicon = self.lexicon()
-        validate_key(item.answer_key, lexicon)
+        kind = handlers(item.target_skill)
+        kind.validate_key(item.answer_key, self)
         certs = {c.choice_id: c for c in self.certificates}
         require(len(certs) == len(self.certificates), "Duplicate certificate identity")
+        if kind.certify is None:
+            require(
+                exercise.format == "type_form" and not certs and not item.answer_key.distractors,
+                "A typing-only kind carries no choices or certificates",
+            )
         for tag in item.answer_key.distractors:
             require(tag.choice_id in certs, "Missing distractor certificate")
-            verify_certificate(
-                item.answer_key, tag, certs[tag.choice_id], lexicon, rules=self.rules
-            )
+            kind.certify(item.answer_key, tag, certs[tag.choice_id], self)
 
 
 class BankEntry(Strict):
@@ -88,10 +94,16 @@ class PredictorConfig(Strict):
 
 class SessionInput(Strict):
     budget_seconds: Annotated[float, Field(ge=0, le=86400, allow_inf_nan=False)] = 600
-    skills: list[Skill] = Field(default_factory=list)
+    skills: list[ID] = Field(default_factory=list)  # slot kinds of the kind registry
     topics: list[Topic] = Field(default_factory=list)
     unit_ids: list[ID] = Field(default_factory=list)
     format: Literal["auto", "type_form", "multiple_choice"] = "auto"
+
+    @field_validator("skills")
+    @classmethod
+    def _known_kinds(cls, skills):
+        require(all(skill in KIND_LABELS for skill in skills), "Unknown skill")
+        return skills
 
 
 class AnswerInput(Strict):
@@ -123,7 +135,9 @@ class ScopeInput(Strict):
     text: Annotated[str, Field(max_length=1000)]
 
 
-SKILL_LABELS = {k.kind: k.label for k in KINDS.slot_kinds}
+# The learner's tracked skills, and every slot kind the learner can ask to practise.
+SKILL_LABELS = {k.kind: k.label for k in KINDS.slot_kinds if k.skill_state}
+KIND_LABELS = {k.kind: k.label for k in KINDS.slot_kinds}
 OUTCOMES = {
     "correct": "Правильно.",
     "incorrect": "Відповідь не збігається з очікуваною.",

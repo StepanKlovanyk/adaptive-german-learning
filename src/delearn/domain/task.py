@@ -85,7 +85,8 @@ def task_from_bank(item: TaskBankItem, exercise: Exercise) -> Task:
     require(len(key.target_units) == 1, 'The one-slot adapter requires exactly one target unit')
     unit = key.target_units[0]
     require(exercise.exercise_id == item.item_id and exercise.revision == item.revision, 'Exercise/item revision mismatch')
-    require(exercise.instruction_code == CURRENT.slot(item.target_skill).instruction_code and exercise.target_lemma == unit.lemma,
+    kind = CURRENT.slot(item.target_skill)
+    require(exercise.instruction_code == kind.instruction_code and exercise.target_lemma == (unit.lemma if kind.lemma_hint else None),
             'Exercise differs from the slot it derives')
     return Task(
         registry_id=CURRENT.registry_id, task_id=item.item_id, revision=item.revision, status=item.status,
@@ -104,6 +105,7 @@ def task_to_bank(task: Task) -> tuple[TaskBankItem, Exercise]:
     """Inverse of ``task_from_bank``."""
     require(task.bank is not None and len(task.slots) == 1, 'Only a banked one-slot task has a v1 form')
     slot, bank = task.slots[0], task.bank
+    kind = registry(task.registry_id).slot(slot.kind)
     item = TaskBankItem(
         item_id=task.task_id, revision=task.revision, exercise_template_sha256=bank.exercise_template_sha256,
         answer_key=slot.key, source_kind=bank.source_kind, sources=bank.sources, status=task.status,
@@ -113,8 +115,8 @@ def task_to_bank(task: Task) -> tuple[TaskBankItem, Exercise]:
         updated_at_ms=bank.updated_at_ms, quarantine_reason=bank.quarantine_reason)
     exercise = Exercise(
         exercise_id=task.task_id, revision=task.revision, presentation_id=bank.presentation_id, format=slot.mode,
-        sentence_with_marker=task.sentence_with_marker, instruction_code=registry(task.registry_id).slot(slot.kind).instruction_code,
-        target_lemma=slot.unit.lemma, choices=slot.choices, topics=bank.exercise_topics, attribution=bank.attribution,
+        sentence_with_marker=task.sentence_with_marker, instruction_code=kind.instruction_code,
+        target_lemma=slot.unit.lemma if kind.lemma_hint else None, choices=slot.choices, topics=bank.exercise_topics, attribution=bank.attribution,
         estimated_seconds=bank.estimated_seconds, expires_at_ms=bank.expires_at_ms)
     return item, exercise
 

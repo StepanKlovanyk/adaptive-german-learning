@@ -22,7 +22,7 @@ Skill = Literal[
     "praeteritum_strong", "praesens_form", "passive_aux"
 ]
 Format = Literal["multiple_choice", "type_form"]
-SourceKind = Literal["tatoeba", "llm", "curated_fixture"]
+SourceKind = Literal["tatoeba", "llm", "curated_fixture", "lexical_inventory"]
 BankStatus = Literal["draft", "validating", "ready", "pending", "quarantined", "retired"]
 Topic = Literal[
     "general", "appointments", "work", "housing", "shopping", "travel",
@@ -135,11 +135,8 @@ class Contrasts(TypedDict, total=False):
 
 class Constraint(Strict):
     constraint_id: ID
-    skill: Skill
-    kind: Literal[
-        "noun_gender", "governed_case", "paradigm_cell",
-        "perfect_auxiliary", "process_passive_auxiliary"
-    ]
+    skill: ID                    # slot kind of the kind registry
+    kind: ID                     # constraint kind of that slot kind
     target_lemma_id: ID          # lexical host whose knowledge is assessed
     lookup_lemma_ids: list[ID]   # lemmas of forms that can occupy this slot
     assessed_feature_names: list[Assessment]
@@ -148,7 +145,7 @@ class Constraint(Strict):
     fixed_context_spans: list[Span]
     construction: Literal[
         "nominal", "prepositional", "present", "preterite",
-        "perfect", "process_passive"
+        "perfect", "process_passive", "lexical"
     ]
     government_rule_id: ID | None = None
     auxiliary_license_id: ID | None = None
@@ -189,11 +186,8 @@ class Exercise(Strict):
     presentation_id: ID
     format: Format
     sentence_with_marker: str   # exactly one literal {gap}
-    instruction_code: Literal[
-        "fill_gender", "fill_case", "fill_perfekt_aux", "fill_participle",
-        "fill_preterite", "fill_present", "fill_process_passive_aux"
-    ]
-    target_lemma: str
+    instruction_code: ID        # instruction code of a slot kind of the kind registry
+    target_lemma: str | None    # absent for kinds whose public exercise must not name the lemma
     choices: list[Choice]       # empty for type_form; 2..4 for MC
     topics: list[Topic]
     attribution: list[str]
@@ -203,6 +197,7 @@ class Exercise(Strict):
     @model_validator(mode='after')
     def public_contract(self):
         require(self.sentence_with_marker.count('{gap}') == 1, 'Exactly one gap required')
+        require(self.instruction_code in KINDS.instruction_codes, 'Unknown instruction code')
         if self.format == 'multiple_choice':
             require(2 <= len(self.choices) <= 4, 'Multiple choice requires 2..4 choices')
             unique([c.choice_id for c in self.choices], 'choice IDs')
@@ -538,7 +533,7 @@ class TaskBankItem(Strict):
     sources: list[SourceRef]
     status: BankStatus
     validation: list[ValidationStage]
-    target_skill: Skill
+    target_skill: ID             # slot kind of the kind registry
     topics: list[Topic]
     source_sentence_cluster_id: ID
     generator_call_id: ID | None
@@ -554,7 +549,8 @@ class TaskBankItem(Strict):
         unique([v.stage for v in self.validation], 'validation stages')
         if self.status == 'ready':
             require(len(self.answer_key.target_units) == 1, 'Ready requires exactly one target unit')
-            require([v.stage for v in self.validation] == ['contract', 'analyzer', 'languagetool', 'judge'] and all(v.result == 'pass' for v in self.validation), 'Ready requires four ordered passing checks')
+            stages = list(KINDS.slot(self.target_skill).ready_stages)
+            require([v.stage for v in self.validation] == stages and all(v.result == 'pass' for v in self.validation), 'Ready requires the ordered passing checks of its slot kind')
             require(self.quarantine_reason is None, 'Quarantined item cannot be ready')
             require(all(v.item_revision == self.revision and v.contract_sha256 == self.answer_key.contract_sha256
                         and v.resource_manifest_sha256 == self.answer_key.dictionary_manifest_sha256

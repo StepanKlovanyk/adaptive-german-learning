@@ -24,8 +24,8 @@ pytestmark = pytest.mark.e2e
 
 
 class BrowserApp:
-    def __init__(self, tmp_path, page):
-        bank, self.predictor, self.surfaces = bundle()
+    def __init__(self, tmp_path, page, source=bundle):
+        bank, self.predictor, self.surfaces = source()
         self.app = Application(tmp_path / "browser.sqlite", self.predictor)
         self.app.import_bank(bank)
         self.client = TestClient(

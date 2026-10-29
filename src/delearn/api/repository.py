@@ -5,10 +5,11 @@ from __future__ import annotations
 import json
 
 from delearn.acceptance import answer_verdict
-from delearn.api.facts import feedback_facts, feedback_features
-from delearn.api.models import DIAGNOSIS_NOTES, SKILL_LABELS, Material
+from delearn.api.models import KIND_LABELS, Material
 from delearn.api.summaries import checkpoint_at, save_skill_boundary
+from delearn.api.wording import wording_for
 from delearn.domain.contracts import Exercise, require
+from delearn.domain.kinds import CURRENT
 from delearn.domain.replay import replay as evidence_replay
 from delearn.knowledge.pfa import propensity
 from delearn.learning.policy import Scheduler, Selection, Session
@@ -146,7 +147,6 @@ class AppStore(Store):
         selection = Selection.model_validate_json(row[0])
         key = self.reducer.keys[(answer.exercise_id, answer.exercise_revision)]
         skill = key.tested_constraints[0].skill
-        current = next(s for s in checkpoint.model.skills if s.skill == skill)
         snapshot = json.loads(
             db.execute(
                 "SELECT snapshot FROM app_presentations WHERE presentation_id=?",
@@ -154,15 +154,21 @@ class AppStore(Store):
             ).fetchone()[0]
         )
         # Before is the propensity at the immutable presentation prefix, not at submission.
-        before = snapshot["skill_propensity"]
-        after = propensity(current, checkpoint.effective_at_ms)
+        # A kind without a tracked skill (translation) has no skill ledger.
+        if CURRENT.slot(skill).skill_state:
+            before = snapshot["skill_propensity"]
+            after = propensity(next(s for s in checkpoint.model.skills if s.skill == skill), checkpoint.effective_at_ms)
+        else:
+            before = after = None
         material = Material.model_validate_json(
             db.execute(
                 "SELECT body FROM app_materials WHERE item_id=? AND revision=?",
                 (answer.exercise_id, answer.exercise_revision),
             ).fetchone()[0]
         )
-        text, facts = feedback_facts(key, diagnosis, material, answer.acceptance)
+        wording = wording_for(key)
+        text, facts = wording.facts(key, diagnosis, material, answer.acceptance)
+        accepted, filled = wording.answers(key, material)
         verdict = answer_verdict(answer, diagnosis)
         result = {
             "answer_id": answer.answer_id,
@@ -177,25 +183,10 @@ class AppStore(Store):
             },
             "answer_kind": answer.kind,
             "your_answer": diagnosis.raw_answer,
-            "accepted": key.accepted_answers,
-            "filled": key.canonical_answer,
-            "diagnosis": [
-                {
-                    "feature": SKILL_LABELS[skill],
-                    "status": "ok"
-                    if diagnosis.outcome == "correct"
-                    else "error"
-                    if diagnosis.skill_scoreable
-                    else "unknown",
-                    "note": (
-                        "відповідь не пригадано; помилку в навичці не оцінено"
-                        if diagnosis.evidence_kind == "explicit_dont_know"
-                        and not diagnosis.skill_scoreable
-                        else DIAGNOSIS_NOTES[diagnosis.outcome]
-                    ),
-                }
-            ],
-            "features": feedback_features(key, diagnosis),
+            "accepted": accepted,
+            "filled": filled,
+            "diagnosis": wording.rows(key, diagnosis),
+            "features": wording.features(key, diagnosis),
             "certain_features": diagnosis.certain_features,
             "certain_skills": diagnosis.certain_skills,
             "unit_scoreable": answer.acceptance is not None or diagnosis.unit_scoreable,
@@ -206,7 +197,7 @@ class AppStore(Store):
             "facts": facts,
             "skill": {
                 "id": skill,
-                "label": SKILL_LABELS[skill],
+                "label": KIND_LABELS[skill],
                 "before": before,
                 "after": after,
                 "ci": None,

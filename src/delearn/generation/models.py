@@ -12,7 +12,8 @@ from delearn.domain.boundaries import contract_hash, template_hash, validate_pai
 from delearn.domain.kinds import CURRENT as KINDS
 from delearn.repro import digest
 
-INSTRUCTIONS = {k.kind: k.instruction_code for k in KINDS.slot_kinds}
+# Generation fills grammar kinds; translation tasks are built from the inventory, never generated.
+INSTRUCTIONS = {k.kind: k.instruction_code for k in KINDS.slot_kinds if k.skill_state}
 
 
 class ContentPolicy(Strict):

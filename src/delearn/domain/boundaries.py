@@ -30,8 +30,9 @@ def validate_pair(exercise: Exercise, item: TaskBankItem) -> None:
     key = item.answer_key
     require(exercise.exercise_id == item.item_id and exercise.revision == item.revision, 'Exercise/item revision mismatch')
     require(key.masked_sentence() == exercise.sentence_with_marker, 'Mask does not reconstruct public sentence')
-    require(exercise.instruction_code == KINDS.slot(item.target_skill).instruction_code, 'Public instruction differs from tested skill')
-    require(exercise.target_lemma in {u.lemma for u in key.target_units}, 'Public lexical host differs from target unit')
+    kind = KINDS.slot(item.target_skill)
+    require(exercise.instruction_code == kind.instruction_code, 'Public instruction differs from tested skill')
+    require(exercise.target_lemma == (key.target_units[0].lemma if kind.lemma_hint else None), 'Public lexical host differs from target unit')
     require(contract_hash(key) == key.contract_sha256, 'Key contract hash mismatch')
     require(template_hash(exercise) == item.exercise_template_sha256, 'Public template hash mismatch')
     if exercise.format == 'multiple_choice':

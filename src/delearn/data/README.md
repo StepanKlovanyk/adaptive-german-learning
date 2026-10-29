@@ -46,3 +46,8 @@ with the complete checks and review procedure in [bank setup](../../../docs/bank
 `lexical-inventory.json` is derived from German and Russian Wiktionary extracts and the
 hand-written `lexical-curation.json`; it is redistributed under CC BY-SA 4.0 and each
 key field records its provenance. See [lexical inventory](../../../docs/lexical-inventory.md).
+
+`translation-bank.json` holds 204 typing tasks (Ukrainian to German and German to Ukrainian) built
+from the lexical inventory by `uv run python -m delearn.translation build`; `translation-curation.json`
+lists the few display forms and the one grammar-function exclusion that a rule cannot derive.
+See [translation bank](../../../docs/lexical-inventory.md#translation-bank).

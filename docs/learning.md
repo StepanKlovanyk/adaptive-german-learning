@@ -100,6 +100,18 @@ training-only support, prospective splits and acceptance validation are availabl
 Any fitted propensity concerns scoreable outcomes under the frozen task/format
 policy, not unconditional free-form correctness.
 
+## Meaning units
+
+A translation task (see [lexical inventory](lexical-inventory.md#translation-bank)) is a unit
+of its own: one per sense and direction, with the lemma history shared with the grammar units
+of the same lemma. A meaning unit carries no morphological tags, so the frozen history
+model sees only its unit and lemma history. Applying `hlr_history` to such units is an
+**unvalidated transfer**: the model was fitted and checked on word-level traces and the
+app calibration was not evaluated for meaning units, so their forecasts are engineering
+defaults, not evidence of recall. Because the predictor schema hash covers every encoding,
+meaning units need a new predictor setup and a fresh learner database; an existing
+database and its predictor configuration are never changed.
+
 ## Scheduling
 
 The session fixes its horizon at start plus budget plus seven days. Its lifetime

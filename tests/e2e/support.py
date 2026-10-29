@@ -13,6 +13,7 @@ from delearn.domain.boundaries import template_hash
 from delearn.domain.contracts import Exercise, TaskBankItem, ValidationStage
 from delearn.learning.predictor import FrozenHLR, UnitEncoding
 from delearn.repro import digest
+from delearn.translation.build import build_bundle
 from tests.diagnosis_cases import all_tasks
 
 SECRET = "authored-test-secret-not-a-credential"
@@ -117,6 +118,26 @@ def bundle():
         model_sha256=digest("authored-control-coefficients"),
     )
     return BankBundle(entries=entries), predictor, surfaces
+
+
+TRANSLATION_SENSES = ("Bildschirm#screen", "Computer#computer", "lüften#ventilate")
+
+
+def bundle_with_translation():
+    """The grammar fixtures plus the translation tasks of three senses; no unit of either kind has history."""
+    grammar, _, surfaces = bundle()
+    tasks, _, _ = build_bundle()
+    chosen = [e for e in tasks.entries if e.material.translation.sense_id in TRANSLATION_SENSES]
+    assert len(chosen) == 6
+    bank = BankBundle(entries=[*grammar.entries, *chosen])
+    encodings = {e.item.answer_key.target_units[0].unit_id: UnitEncoding(unit=e.item.answer_key.target_units[0]) for e in bank.entries}
+    predictor = FrozenHLR(
+        ("bias", "unit_success", "unit_failure", "lemma_success", "lemma_failure"),
+        (-1.0, 1.3, -0.25, 0.15, -0.1),
+        list(encodings.values()),
+        model_sha256=digest("authored-control-coefficients"),
+    )
+    return bank, predictor, surfaces
 
 
 def setup(path: Path, clock=None):

@@ -7,9 +7,8 @@ import time
 from pathlib import Path
 from uuid import uuid4
 
-from delearn.acceptance import accept_answer
-from delearn.api.instructions import instruction
 from delearn.api.models import (
+    KIND_LABELS,
     SKILL_LABELS,
     AckInput,
     AnswerInput,
@@ -19,8 +18,10 @@ from delearn.api.models import (
 )
 from delearn.api.repository import AppStore, dump
 from delearn.api.summaries import save_skill_boundary, selection_availability
-from delearn.diagnosis import diagnose
+from delearn.api.wording import wording_for
 from delearn.domain.contracts import Exercise, LearnerAnswer, TaskBankItem, require
+from delearn.domain.handlers import handlers
+from delearn.domain.kinds import CURRENT as KINDS
 from delearn.domain.supporting import Presentation
 from delearn.domain.task import task_from_bank
 from delearn.knowledge.pfa import propensity
@@ -73,7 +74,7 @@ class Application:
     def import_bank(self, bundle: BankBundle):
         # All linguistic/certificate validation is outside the write transaction.
         for entry in bundle.entries:
-            require(entry.item.target_skill in SKILL_LABELS, "Unknown skill")
+            require(entry.item.target_skill in KIND_LABELS, "Unknown skill")
             entry.material.validate_for(entry.item, entry.exercise)
             unit = entry.item.answer_key.target_units[0]
             require(
@@ -203,10 +204,8 @@ class Application:
         for item, exercise, material in entries:
             # A certified MC key can also be used for typing without weakening its
             # contract. The immutable per-presentation public form is saved separately.
-            from delearn.diagnosis import validate_key
-            from delearn.diagnosis.distractors import verify_certificate
-
-            validate_key(item.answer_key, material.lexicon())
+            kind = handlers(item.target_skill)
+            kind.validate_key(item.answer_key, material)
             formats = [exercise]
             if exercise.format == "multiple_choice":
                 typed = Exercise.model_validate(
@@ -216,13 +215,7 @@ class Application:
                     certs = {c.choice_id: c for c in material.certificates}
                     for tag in item.answer_key.distractors:
                         require(tag.choice_id in certs, "Missing current certificate")
-                        verify_certificate(
-                            item.answer_key,
-                            tag,
-                            certs[tag.choice_id],
-                            material.lexicon(),
-                            rules=material.rules,
-                        )
+                        kind.certify(item.answer_key, tag, certs[tag.choice_id], material)
                 except ValueError:
                     formats = [typed]
                 else:
@@ -343,6 +336,8 @@ class Application:
     def _public(self, exercise, snapshot_data, selection, key):
         before, after = exercise.sentence_with_marker.split("{gap}")
         skill = selection.action.candidate.target_skill
+        wording = wording_for(key)
+        prompt_language, answer_language = wording.languages(key)
         return {
             **exercise.model_dump(mode="json"),
             "id": exercise.exercise_id,
@@ -354,11 +349,13 @@ class Application:
             "before": before,
             "after": after,
             "hint": exercise.target_lemma,
-            "instruction": instruction(key),
+            "instruction": wording.instruction(key),
+            "prompt_lang": prompt_language,
+            "answer_lang": answer_language,
             "options": [{"id": c.choice_id, "text": c.text} for c in exercise.choices],
             "skill": {
                 "id": skill,
-                "label": SKILL_LABELS[skill],
+                "label": KIND_LABELS[skill],
                 "before": snapshot_data["skill_propensity"],
                 "ci": None,
             },
@@ -505,8 +502,11 @@ class Application:
             prediction = snapshot(
                 cp, self.predictor, selection.action.candidate.unit_id, now
             ).model_dump(mode="json")
-            prediction["skill_propensity"] = propensity(
-                next(s for s in cp.model.skills if s.skill == item.target_skill), now
+            # Only tracked skills have a propensity; a translation task has none.
+            prediction["skill_propensity"] = (
+                propensity(next(s for s in cp.model.skills if s.skill == item.target_skill), now)
+                if KINDS.slot(item.target_skill).skill_state
+                else None
             )
             db.execute(
                 "INSERT INTO presentations VALUES (?,?,?,?,?)",
@@ -612,17 +612,11 @@ class Application:
         )
         item = store.get_item(answer.exercise_id, answer.exercise_revision)
         # Pure dictionary diagnosis is outside BEGIN IMMEDIATE.
-        diagnosis = diagnose(
-            item.answer_key,
-            answer,
-            material.lexicon(),
-            exercise=exercise,
-            rules=material.rules,
-            certificates={c.choice_id: c for c in material.certificates},
-        )
+        kind = handlers(item.target_skill)
+        diagnosis = kind.diagnose(item.answer_key, answer, material, exercise)
         answer = LearnerAnswer.model_validate({
             **answer.model_dump(),
-            'acceptance': accept_answer(item.answer_key, answer, diagnosis, material.lexicon()),
+            'acceptance': kind.accept(item.answer_key, answer, diagnosis, material),
         })
         saved, _, _ = store.submit(
             answer,
@@ -770,7 +764,7 @@ class Application:
                 "lexeme": self.predictor.encodings[u.unit_id].unit.lemma,
                 # Units that share a lemma differ by the skill they train.
                 "skill_label": ", ".join(
-                    SKILL_LABELS[skill] for skill in sorted(unit_skills.get(u.unit_id, ()))
+                    KIND_LABELS[skill] for skill in sorted(unit_skills.get(u.unit_id, ()))
                 ),
                 "recall": self.predictor.probability(cp.model, u.unit_id, now),
             }

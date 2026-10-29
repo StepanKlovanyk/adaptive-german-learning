@@ -471,6 +471,14 @@ with the unchanged 44-entry work bank, use
 Use that same combined bundle for `setup-model` and a single import into a fresh
 database. See [DTZ bank installation](docs/bank-setup.md#install-the-additional-dtz-bank)
 for provenance, coverage and remaining limits.
+The app can also serve translation tasks in both directions (Ukrainian to German and
+German to Ukrainian, typing only), built from the committed lexical inventory by
+`uv run python -m delearn.translation build` (204 tasks packaged in
+`src/delearn/data/translation-bank.json`; see
+[translation bank](docs/lexical-inventory.md#translation-bank)). Add `--translation` to the
+export command, then run a **new** `setup-model` and import into a **fresh** database: meaning
+units change the predictor feature schema, and their forecasts apply the history model to
+units without validation ([meaning units](docs/learning.md#meaning-units)).
 Prepared work-topic passive tasks include `wird`, `werden`, `wurde` and `wurden`,
 with explicit Ukrainian time/person/number/mood conditions; see
 [bank coverage and regeneration](docs/bank-setup.md).

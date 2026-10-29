@@ -1,4 +1,4 @@
-"""Export the packaged work bank, optionally joined with a trusted general bank."""
+"""Export the packaged work bank, optionally joined with a trusted general bank and the packaged translation bank."""
 
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ def combine_bundles(*bundles: BankBundle) -> BankBundle:
     return result
 
 
-def export_bundle(output: Path, *, general: Path | None = None) -> BankBundle:
+def export_bundle(output: Path, *, general: Path | None = None, translation: bool = False) -> BankBundle:
     require(not output.exists(), "Refusing to overwrite bank output")
     work = BankBundle.model_validate_json(
         files("delearn").joinpath("data/work-bank.json").read_text(encoding="utf-8")
@@ -30,6 +30,10 @@ def export_bundle(output: Path, *, general: Path | None = None) -> BankBundle:
     bundles = [work]
     if general is not None:
         bundles.insert(0, BankBundle.model_validate_json(general.read_text(encoding="utf-8")))
+    if translation:
+        bundles.append(BankBundle.model_validate_json(
+            files("delearn").joinpath("data/translation-bank.json").read_text(encoding="utf-8")
+        ))
     result = combine_bundles(*bundles)
     output.parent.mkdir(parents=True, exist_ok=True)
     with output.open("x", encoding="utf-8") as handle:
@@ -41,8 +45,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--general", type=Path, help="Optional trusted external general BankBundle")
+    parser.add_argument("--translation", action="store_true",
+                        help="Add the packaged translation tasks (meaning units need a new predictor setup and a new learner database)")
     args = parser.parse_args()
-    result = export_bundle(args.output, general=args.general)
+    result = export_bundle(args.output, general=args.general, translation=args.translation)
     print(f"Exported {len(result.entries)} validated entries")
 
 

@@ -114,7 +114,8 @@ class Scheduler:
                  scope: set[str], format_scope: str) -> tuple[list[Candidate], list[str]]:
         skills = {s.skill: s for s in checkpoint.model.skills}
         active_skills = {c.target_skill for c in self.candidates if c.ready and c.unit_id in scope}
-        weak = {skill: propensity(skills[skill], now_ms) < .55 for skill in sorted(active_skills)} if format_scope == 'auto' else {}
+        # Kinds without a tracked skill (typing-only translation) are never "weak".
+        weak = {skill: propensity(skills[skill], now_ms) < .55 for skill in sorted(active_skills & set(skills))} if format_scope == 'auto' else {}
         cache_key = frozenset(scope), format_scope, tuple(weak.items())
         with self.reducer.forecast_lock:
             cached = self._format_cache.get(cache_key)
@@ -134,8 +135,8 @@ class Scheduler:
             if format_scope != 'auto':
                 preferred = format_scope
             else:
-                preferred = 'multiple_choice' if weak[skill] and any(c.format == 'multiple_choice' for c in items) else 'type_form'
-                if weak[skill] and not any(c.format == 'multiple_choice' for c in items):
+                preferred = 'multiple_choice' if weak.get(skill) and any(c.format == 'multiple_choice' for c in items) else 'type_form'
+                if weak.get(skill) and not any(c.format == 'multiple_choice' for c in items):
                     reasons.append(f'{items[0].item_id}:bank_constrained_typing')
             for candidate in items:
                 if candidate.format == preferred:

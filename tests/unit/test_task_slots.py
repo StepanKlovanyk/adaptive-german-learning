@@ -4,9 +4,11 @@ from importlib.resources import files
 import pytest
 from pydantic import ValidationError
 
-from delearn.api.models import SKILL_LABELS, BankBundle
+from delearn.api.models import KIND_LABELS, SKILL_LABELS, BankBundle
+from delearn.api.wording import WORDINGS
 from delearn.domain.contracts import SKILLS, Exercise
-from delearn.domain.kinds import KINDS_V1, Registry, SimulatorSpec, SlotKind, registry
+from delearn.domain.handlers import CERTIFIERS, CREDITS, DIAGNOSERS, KEY_VALIDATORS, check_support, handlers
+from delearn.domain.kinds import CURRENT, KINDS_V1, KINDS_V2, Registry, SimulatorSpec, SlotKind, registry
 from delearn.domain.task import Slot, Task, task_from_bank, task_from_key, task_to_bank
 from delearn.generation.models import INSTRUCTIONS
 from delearn.learning.forecast import Candidate
@@ -16,9 +18,14 @@ BANKS = [BankBundle.model_validate_json(files("delearn").joinpath(f"data/{name}.
 ENTRIES = [entry for bundle in BANKS for entry in bundle.entries]
 
 
+MAPPINGS = dict(key_validator="dictionary_cells", certifier="choice_certificate", diagnosis="paradigm_sets",
+                credit="assessed_features", wording="grammar", skill_state=True, lemma_hint=True, ready_stages=("contract",))
+TRANSLATION_KINDS = ("translate_uk_de", "translate_de_uk")
+
+
 def slot_kind(**update) -> SlotKind:
     fields = dict(kind="k", unit_kind="form", constraint_kind="paradigm_cell", instruction_code="fill_present",
-                  label="Мітка", aliases=("alias",), simulator=None)
+                  label="Мітка", aliases=("alias",), simulator=None, **MAPPINGS)
     return SlotKind(**{**fields, **update})
 
 
@@ -26,6 +33,7 @@ def test_registry_holds_exactly_the_v1_skills_with_every_mapping():
     assert tuple(k.kind for k in KINDS_V1.slot_kinds) == SKILLS
     assert registry("kinds_v1") is KINDS_V1
     assert set(SKILL_LABELS) == set(INSTRUCTIONS) == set(SKILLS)
+    assert all(k.skill_state and k.lemma_hint and k.certifier for k in KINDS_V1.slot_kinds)
     assert {k.kind for k in KINDS_V1.slot_kinds if k.simulator} == {"noun_gender", "praesens_form"}
     with pytest.raises(ValueError, match="Unknown kind registry"):
         registry("kinds_v0")
@@ -34,8 +42,10 @@ def test_registry_holds_exactly_the_v1_skills_with_every_mapping():
 
 
 def test_a_kind_missing_a_mapping_fails_fast():
-    for missing in ("unit_kind", "constraint_kind", "instruction_code", "label", "aliases", "simulator"):
-        fields = dict(kind="k", unit_kind="form", constraint_kind="c", instruction_code="i", label="l", aliases=("a",), simulator=None)
+    for missing in ("unit_kind", "constraint_kind", "instruction_code", "label", "aliases", "simulator", "key_validator",
+                    "certifier", "diagnosis", "credit", "wording", "skill_state", "lemma_hint", "ready_stages"):
+        fields = dict(kind="k", unit_kind="form", constraint_kind="c", instruction_code="i", label="l", aliases=("a",), simulator=None,
+                      **MAPPINGS)
         del fields[missing]
         with pytest.raises(ValidationError, match=missing):
             SlotKind(**fields)
@@ -44,6 +54,38 @@ def test_a_kind_missing_a_mapping_fails_fast():
             slot_kind(**empty)
     with pytest.raises(ValidationError):
         SimulatorSpec(assessed_features=(), construction="present")
+
+
+def test_registry_v2_adds_two_translation_kinds_with_their_meaning_units():
+    assert CURRENT is KINDS_V2 and registry("kinds_v2") is KINDS_V2
+    assert KINDS_V2.slot_kinds[:len(SKILLS)] == KINDS_V1.slot_kinds
+    assert KINDS_V2.unit_kinds == ("form", "meaning_uk_de", "meaning_de_uk")
+    uk_de, de_uk = (KINDS_V2.slot(kind) for kind in TRANSLATION_KINDS)
+    assert (uk_de.unit_kind, de_uk.unit_kind) == ("meaning_uk_de", "meaning_de_uk")
+    for kind in (uk_de, de_uk):
+        assert (kind.certifier, kind.skill_state, kind.lemma_hint) == (None, False, False)
+        assert (kind.key_validator, kind.diagnosis, kind.credit) == ("translation_pair", "translation", "unit_recall")
+        assert kind.kind in KIND_LABELS and kind.kind not in SKILL_LABELS
+        assert handlers(kind.kind).certify is None
+    assert all(handlers(kind).certify is not None for kind in SKILLS)
+
+
+def test_every_shipped_kind_maps_every_handler_and_wording():
+    for current in (KINDS_V1, KINDS_V2):
+        check_support(current)
+        for kind in current.slot_kinds:
+            assert kind.key_validator in KEY_VALIDATORS and kind.diagnosis in DIAGNOSERS and kind.credit in CREDITS
+            assert kind.certifier is None or kind.certifier in CERTIFIERS
+            assert kind.wording in WORDINGS
+
+
+def test_a_kind_naming_an_unknown_handler_is_refused_when_the_registry_is_checked():
+    for update, name in (({"key_validator": "nothing"}, "nothing"), ({"diagnosis": "nothing"}, "nothing"),
+                         ({"credit": "nothing"}, "nothing"), ({"certifier": "nothing"}, "nothing")):
+        broken = Registry(registry_id="broken", unit_kinds=("form",), slot_kinds=(slot_kind(**update),))
+        with pytest.raises(ValueError, match=name):
+            check_support(broken)
+    check_support(Registry(registry_id="typing", unit_kinds=("form",), slot_kinds=(slot_kind(certifier=None),)))
 
 
 def test_a_registry_rejects_duplicates_and_unit_kinds_without_a_user():

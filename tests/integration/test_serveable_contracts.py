@@ -83,7 +83,7 @@ def test_invalid_item_submission_does_not_call_the_credit_engine(tmp_path, monke
     diagnosis = Diagnosis.model_validate({**diagnosis.model_dump(), 'outcome': 'invalid_item', 'scoreable': False, 'evidence_kind': 'abstention'})
     def forbidden_credit(*args):
         raise AssertionError('Invalid items must bypass credit computation')
-    monkeypatch.setattr('delearn.storage.repository.credit', forbidden_credit)
+    monkeypatch.setattr('delearn.storage.repository.handlers_for', forbidden_credit)
     event = store.submit(answer, diagnosis, expected_contract_hash=item.answer_key.contract_sha256,
                          model_policy_version='authored-v1', recorded_at_ms=2001)[2]
     assert event.atoms == [] and event.exposure_unit_ids == []

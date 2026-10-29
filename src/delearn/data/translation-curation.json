@@ -1,0 +1,10 @@
+{
+  "schema_version": "1.0",
+  "senses": {
+    "abheben#withdraw-money": {"display": "Geld abheben", "attested": "de.wiktionary abheben, Beispiele [5]: Wir müssen dringend etwas Geld abheben."},
+    "ausgeben#spend": {"display": "Geld ausgeben", "attested": "de.wiktionary ausgeben, Charakteristische Wortkombinationen [1]: Geld ausgeben"},
+    "bestehen#pass-exam": {"display": "eine Prüfung bestehen", "attested": "de.wiktionary bestehen, Beispiele [1]: Er hat die Prüfung bestanden."},
+    "geben#there-is": {"display": "es gibt", "attested": "de.wiktionary geben, Bedeutungen [2]: unpersönlich, in Verbindung mit es: da sein; vorhanden sein; Beispiele [2]: Es gibt Neuigkeiten."},
+    "werden#passive-auxiliary": {"exclude": "grammar_function"}
+  }
+}

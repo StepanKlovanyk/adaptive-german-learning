@@ -2,7 +2,7 @@
 
 import re
 
-from delearn.api.models import SKILL_LABELS
+from delearn.api.models import KIND_LABELS
 from delearn.domain.kinds import CURRENT as KINDS
 
 
@@ -36,7 +36,7 @@ def parse_focus(text):
     aliases = {
         alias.casefold(): ("skills", skill)
         for skill, names in SKILL_ALIASES.items()
-        for alias in (skill, SKILL_LABELS[skill], *names)
+        for alias in (skill, KIND_LABELS[skill], *names)
     }
     aliases.update({alias: ("topics", topic) for alias, topic in TOPIC_ALIASES.items()})
     pattern = re.compile(

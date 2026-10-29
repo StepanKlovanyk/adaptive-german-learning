@@ -143,8 +143,11 @@ recalculate them. Older saved records can omit the new count.
 
 The public exercise contains the domain `Exercise` fields, plus UI conveniences:
 `id`, `type` (`typed` or `multiple_choice`), Ukrainian `kind`/`instruction`,
-`situation` (a topic code), `before`/`after`, `hint`, `options:[{id,text}]`,
-`skill:{id,label,before,ci:null}` and `recall`. There is **no** accepted-answer list,
+`situation` (a topic code), `before`/`after`, `hint`, `prompt_lang`/`answer_lang`
+(`de` for grammar tasks; `uk`/`de` or `de`/`uk` for the two translation directions),
+`options:[{id,text}]`, `skill:{id,label,before,ci:null}` and `recall`. Translation tasks
+have no `target_lemma` or `hint` (they would reveal a German answer) and no skill
+propensity (`skill.before` is `null`). There is **no** accepted-answer list,
 answer key, certificate, correct-choice ID or post-answer propensity in this JSON.
 Choice order is randomly shuffled per presentation; all visible choice IDs are
 random aliases, not private labels such as an accepted-answer identifier. Aliases,

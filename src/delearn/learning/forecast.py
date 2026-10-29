@@ -6,7 +6,7 @@ from typing import Literal
 from pydantic import Field, model_validator
 
 from delearn.domain.boundaries import validate_pair
-from delearn.domain.contracts import (EvidenceAtom, Exercise, Format, ID, LearningEvent, Skill,
+from delearn.domain.contracts import (EvidenceAtom, Exercise, Format, ID, LearningEvent,
                                       Strict, TaskBankItem, require)
 from delearn.domain.replay import event_hash
 from delearn.domain.task import Task, task_from_bank
@@ -22,7 +22,7 @@ class Candidate(Strict):
     item_id: ID
     revision: int = Field(ge=1)
     unit_id: ID
-    target_skill: Skill
+    target_skill: ID
     format: Format
     choice_count: int = Field(ge=0, le=4)
     certified_distractors: bool = False

@@ -192,7 +192,8 @@
             "present",
             "preterite",
             "perfect",
-            "process_passive"
+            "process_passive",
+            "lexical"
           ],
           "title": "Construction",
           "type": "string"
@@ -261,13 +262,8 @@
           "type": "array"
         },
         "kind": {
-          "enum": [
-            "noun_gender",
-            "governed_case",
-            "paradigm_cell",
-            "perfect_auxiliary",
-            "process_passive_auxiliary"
-          ],
+          "maxLength": 200,
+          "minLength": 1,
           "title": "Kind",
           "type": "string"
         },
@@ -281,15 +277,8 @@
           "type": "array"
         },
         "skill": {
-          "enum": [
-            "noun_gender",
-            "prep_case",
-            "perfekt_aux",
-            "partizip_ii",
-            "praeteritum_strong",
-            "praesens_form",
-            "passive_aux"
-          ],
+          "maxLength": 200,
+          "minLength": 1,
           "title": "Skill",
           "type": "string"
         },

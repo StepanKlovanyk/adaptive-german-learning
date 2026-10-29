@@ -12,7 +12,7 @@ from uuid import uuid4
 from delearn.domain.boundaries import validate_pair, validate_submission
 from delearn.domain.contracts import (Diagnosis, Exercise, LearnerAnswer, LearningEvent, LLMCallRecord,
                                       ModelState, TaskBankItem, require)
-from delearn.domain.evidence import credit
+from delearn.domain.handlers import handlers_for
 from delearn.domain.projector import ModelProjector
 from delearn.domain.replay import EvidenceCheckpoint, advance, event_hash, replay
 from delearn.domain.supporting import (AuditFinding, BudgetReservation, Job, ModelArtifact,
@@ -247,7 +247,7 @@ class Store:
                 decision = SchedulerDecision.model_validate_json(db.execute('SELECT body FROM scheduler_decisions WHERE decision_id=?', (presentation.scheduler_decision_id,)).fetchone()[0])
                 if decision.predictor_artifact_sha256 != self.projector.model_artifact_sha256:
                     raise StalePresentation('Predictor artifact changed since presentation')
-            atoms = [] if diagnosis.outcome == 'invalid_item' else credit(answer, diagnosis, key, exercise)
+            atoms = [] if diagnosis.outcome == 'invalid_item' else handlers_for(key).credit(answer, diagnosis, key, exercise)
             db.execute('INSERT INTO answers(answer_id,presentation_id,idempotency_key,payload_hash,body) VALUES (?,?,?,?,?)', (answer.answer_id, answer.presentation_id, answer.idempotency_key, answer.payload_sha256, encoded(answer)))
             db.execute('INSERT INTO diagnoses VALUES (?,?,?)', (diagnosis.diagnosis_id, answer.answer_id, encoded(diagnosis)))
             accepted = answer.acceptance is not None and answer.acceptance.outcome != 'not_accepted'

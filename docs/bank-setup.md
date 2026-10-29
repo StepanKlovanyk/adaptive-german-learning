@@ -76,6 +76,21 @@ auxiliary readings. Existing analyzer and model behavior are preserved.
 The packaged banks are explicit product-data exceptions. Source dumps, databases,
 recorded inference caches and build logs remain untracked.
 
+## Add the translation tasks
+
+`src/delearn/data/translation-bank.json` (204 typing tasks built from the lexical inventory,
+see [lexical inventory](lexical-inventory.md#translation-bank)) is exported together with
+the other banks by adding `--translation`:
+
+```powershell
+uv run python -m delearn.app_setup.bank_bundle --general src/delearn/data/dtz-bank.json --translation --output data/processed/app-translation-bank.json
+```
+
+Use that bundle for a **new** model setup (`dlab app setup-model ... --output data/models/app-translation`)
+and one import into a **fresh** database: meaning units change the predictor feature schema, so
+an existing setup or database is not reused. Their forecasts transfer the history model without
+validation ([meaning units](learning.md#meaning-units)).
+
 ## Regenerate work-topic content
 
 Use the ordinary build route below with a private copy of

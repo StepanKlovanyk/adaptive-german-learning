@@ -194,5 +194,5 @@ def test_ready_item_requires_all_four_checks():
     item = examples()[6]
     data = item.model_dump()
     data['validation'][3]['result'] = 'not_run'
-    with pytest.raises(ValidationError, match='four ordered'):
+    with pytest.raises(ValidationError, match='ordered passing checks'):
         TaskBankItem.model_validate(data)

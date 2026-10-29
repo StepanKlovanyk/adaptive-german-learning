@@ -71,15 +71,8 @@
       "type": "string"
     },
     "instruction_code": {
-      "enum": [
-        "fill_gender",
-        "fill_case",
-        "fill_perfekt_aux",
-        "fill_participle",
-        "fill_preterite",
-        "fill_present",
-        "fill_process_passive_aux"
-      ],
+      "maxLength": 200,
+      "minLength": 1,
       "title": "Instruction Code",
       "type": "string"
     },
@@ -105,8 +98,15 @@
       "type": "string"
     },
     "target_lemma": {
-      "title": "Target Lemma",
-      "type": "string"
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Target Lemma"
     },
     "topics": {
       "items": {

@@ -31,7 +31,7 @@ window.Views = (function () {
   // ScopeInput.text is limited by the server in Unicode code points.
   var FOCUS_MAX = 1000;
   var FIELD_MESSAGE = {
-    blank: 'Спершу введіть форму слова.',
+    blank: 'Спершу введіть відповідь.',
     tooLong: 'Відповідь задовга: можна ввести не більше ' + ANSWER_MAX + ' символів.',
     rejected: 'Сервер не прийняв цю відповідь. Перевірте текст і надішліть ще раз.'
   };
@@ -66,6 +66,11 @@ window.Views = (function () {
         '</div>' +
       '</form></section>';
   }
+
+  // Languages of the prompt and of the answer: German for grammar tasks, one of each for translation tasks.
+  function promptLang(item) { return item.prompt_lang || 'de'; }
+  function answerLang(item) { return item.answer_lang || 'de'; }
+  function translating(item) { return item.skill && item.skill.id.indexOf('translate_') === 0; }
 
   // Sentence with the gap. `filled` is inline HTML for a filled gap; empty gap otherwise.
   // The punctuation after the gap is attached to it without a space.
@@ -130,21 +135,22 @@ window.Views = (function () {
 
   function exerciseTyped(item, view, pos) {
     var busy = view.busy;
+    var german = answerLang(item) === 'de';
     var body =
       '<p class="instruction" id="instruction">' + esc(item.instruction) + '</p>' +
-      '<p class="prompt" lang="de">' + promptHtml(item) + '</p>' +
+      '<p class="prompt" lang="' + promptLang(item) + '">' + promptHtml(item) + '</p>' +
       (item.hint ? '<p class="hint">Підказка: <span lang="de">' + esc(item.hint) + '</span></p>' : '') +
       '<div class="field">' +
-        '<label class="label" for="answer">Форма слова</label>' +
-        '<input class="input input--german" id="answer" name="answer" type="text" lang="de" autocomplete="off" autocapitalize="none" spellcheck="false"' +
+        '<label class="label" for="answer">' + (translating(item) ? 'Переклад' : 'Форма слова') + '</label>' +
+        '<input class="input input--german" id="answer" name="answer" type="text" lang="' + answerLang(item) + '" autocomplete="off" autocapitalize="none" spellcheck="false"' +
           ' maxlength="' + ANSWER_MAX + '" value="' + esc(view.value) + '" aria-describedby="chars-hint' + (view.fieldError ? ' answer-error' : '') + '"' +
           (view.fieldError ? ' aria-invalid="true"' : '') + (busy ? ' readonly' : '') + '>' +
-        '<div class="chars" role="group" aria-label="Символи німецької мови">' +
+        (german ? '<div class="chars" role="group" aria-label="Символи німецької мови">' +
           ['ä', 'ö', 'ü', 'ß'].map(function (c) {
             return '<button type="button" class="char" data-char="' + c + '"' + (busy ? ' disabled' : '') + '>' + c + '</button>';
           }).join('') +
-        '</div>' +
-        '<p class="hint" id="chars-hint">Кнопки ä, ö, ü, ß вставляють літеру в поле.</p>' +
+        '</div>' : '') +
+        '<p class="hint" id="chars-hint">' + (german ? 'Кнопки ä, ö, ü, ß вставляють літеру в поле.' : 'Введіть переклад українською.') + '</p>' +
         (view.fieldError ? '<p class="field-error" id="answer-error" role="alert">' + FIELD_MESSAGE[view.fieldError] + '</p>' : '') +
       '</div>';
     return shell(item, view, pos, body, footer(view, 'typed'), true);
@@ -153,8 +159,9 @@ window.Views = (function () {
   // The answer marked in place: the wrong answer struck out, the expected form inserted (direction: feedback).
   function markedSentence(fb, item) {
     var wrong = fb.verdict === 'incorrect';
-    var inserted = '<ins lang="de">' + esc(fb.filled) + '</ins>';
-    return promptHtml(item, (wrong && fb.your_answer ? '<del lang="de">' + esc(fb.your_answer) + '</del> ' : '') + inserted);
+    var lang = answerLang(item);
+    var inserted = '<ins lang="' + lang + '">' + esc(fb.filled) + '</ins>';
+    return promptHtml(item, (wrong && fb.your_answer ? '<del lang="' + lang + '">' + esc(fb.your_answer) + '</del> ' : '') + inserted);
   }
 
   // The expected form and the skill name are already on screen (answer rows, score line), and the outcome sentence repeats
@@ -177,8 +184,8 @@ window.Views = (function () {
     var rejected = fb.acceptance && (fb.acceptance.reason_code === 'answer_mismatch' || fb.acceptance.reason_code === 'noun_case');
     var uncertain = dontKnow || (fb.verdict !== 'correct' && fb.verdict !== 'incorrect');
     var compare = '<dl class="compare">' +
-      '<div><dt>Ваша відповідь</dt><dd lang="de">' + esc(fb.your_answer) + '</dd></div>' +
-      (ok ? '' : '<div><dt>Правильна форма</dt><dd lang="de">' + fb.accepted.map(esc).join(' / ') + '</dd></div>') +
+      '<div><dt>Ваша відповідь</dt><dd lang="' + answerLang(item) + '">' + esc(fb.your_answer) + '</dd></div>' +
+      (ok ? '' : '<div><dt>' + (translating(item) ? 'Правильна відповідь' : 'Правильна форма') + '</dt><dd lang="' + answerLang(item) + '">' + fb.accepted.map(esc).join(' / ') + '</dd></div>') +
       '</dl>';
     // Feature rail: one cell per feature the diagnosis returns; --i staggers the status bars.
     var hasFeatures = Array.isArray(fb.features) && fb.features.length > 0;
@@ -200,7 +207,7 @@ window.Views = (function () {
       '<div class="card">' +
         (item.skill ? tagsHtml(item) : '') +
         (item.instruction ? '<p class="instruction">' + esc(item.instruction) + '</p>' : '') +
-        '<p class="prompt" lang="de">' + markedSentence(fb, item) + '</p>' +
+        '<p class="prompt" lang="' + promptLang(item) + '">' + markedSentence(fb, item) + '</p>' +
         '<h1 class="verdict ' + (uncertain ? 'verdict--uncertain' : ok ? 'verdict--correct' : 'verdict--incorrect') + '" id="feedback-title" tabindex="-1">' +
           (uncertain ? '<span class="icon icon--mark" aria-hidden="true">?</span>' : ok ? ICON.ok : ICON.no) + ' ' + (dontKnow ? 'Ви обрали «Не знаю»' : spellingNote ? 'Зараховано з приміткою' : ok ? 'Правильно' : rejected ? 'Не зараховано' : uncertain ? (fb.verdict === 'ambiguous' ? 'Неоднозначна відповідь' : 'Не вдалося визначити') : 'Неправильно') + '</h1>' +
         (uncertain && !dontKnow ? '<p class="note note--verdict">Це не означає, що відповідь неправильна.</p>' : '') +
@@ -208,11 +215,12 @@ window.Views = (function () {
         (fb.acceptance ? fb.facts.filter(function (f) { return f.fact_id === 'acceptance'; }).map(function (f) { return '<p class="note note--verdict">' + esc(f.statement) + '</p>'; }).join('') : '') +
         compare + rail +
         (detail ? '<p class="explanation">' + esc(detail) + '</p>' : '') +
-        '<p class="ledger skill-update">Оцінка навички «' + esc(fb.skill.label) + '»: було <span class="num">' + num(fb.skill.before) + '</span>, стало <span class="num">' + num(fb.skill.after) + '</span>.</p>' +
-        '<div class="ledger__track" aria-hidden="true">' +
-          '<span class="ledger__mark ledger__mark--was" style="left:' + pct(fb.skill.before) + '%"></span>' +
-          '<span class="ledger__mark ledger__mark--now" style="left:' + pct(fb.skill.after) + '%"></span>' +
-        '</div>' +
+        (fb.skill.before === null || fb.skill.before === undefined ? '' :
+          '<p class="ledger skill-update">Оцінка навички «' + esc(fb.skill.label) + '»: було <span class="num">' + num(fb.skill.before) + '</span>, стало <span class="num">' + num(fb.skill.after) + '</span>.</p>' +
+          '<div class="ledger__track" aria-hidden="true">' +
+            '<span class="ledger__mark ledger__mark--was" style="left:' + pct(fb.skill.before) + '%"></span>' +
+            '<span class="ledger__mark ledger__mark--now" style="left:' + pct(fb.skill.after) + '%"></span>' +
+          '</div>') +
         '<div class="disclosure">' +
           '<button type="button" class="disclosure__btn" id="explain-btn" aria-expanded="' + explained + '" aria-controls="explanation-status"' + (explained ? ' disabled' : '') + '>Пояснити</button>' +
           '<div id="explanation-status" role="status">' + (explaining ? 'Завантажуємо пояснення…' : '') + '</div>' +

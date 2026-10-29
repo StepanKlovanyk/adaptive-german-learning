@@ -15,7 +15,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from delearn.api.models import (
-    SKILL_LABELS,
+    KIND_LABELS,
     AckInput,
     AnswerInput,
     FlagInput,
@@ -271,8 +271,8 @@ def create_app(application: Application, secret: str, *, allowed_origins=()):
         return {
             **parse_focus(body.text),
             "allowed_topics": list(get_args(Topic)),
-            "allowed_skills": list(SKILL_LABELS),
-            "skill_labels": SKILL_LABELS,
+            "allowed_skills": list(KIND_LABELS),
+            "skill_labels": KIND_LABELS,
         }
 
     @app.get("/progress")

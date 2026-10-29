@@ -7,7 +7,7 @@ from pathlib import Path
 
 from delearn.domain.contracts import Diagnosis, Exercise, LearnerAnswer, LearningEvent, ModelState, TaskBankItem, require
 from delearn.domain.boundaries import validate_pair, validate_submission
-from delearn.domain.evidence import credit
+from delearn.domain.handlers import handlers
 from delearn.domain.replay import EvidenceCheckpoint, replay
 from delearn.domain.schemas import REQUIRED, SUPPORTING, export, inspect_public_schema, schema_for
 from delearn.repro import ROOT, Run, canonical, digest, load_json, save_json, sha256, verify_run
@@ -71,7 +71,7 @@ def inspect_database(path: Path) -> dict:
             require(diagnosis.resource_manifest_sha256 == item.answer_key.dictionary_manifest_sha256, 'Diagnosis resource hash differs from key')
             validate_submission(answer, diagnosis, item.answer_key, Exercise.model_validate_json(item_row['exercise']))
             scored = next(e for e in events if e.answer_id == answer.answer_id and e.kind == 'answer_scored')
-            require(scored.atoms == credit(answer, diagnosis, item.answer_key, Exercise.model_validate_json(item_row['exercise'])), 'Saved credit differs from frozen policy')
+            require(scored.atoms == handlers(item.target_skill).credit(answer, diagnosis, item.answer_key, Exercise.model_validate_json(item_row['exercise'])), 'Saved credit differs from frozen policy')
         for row in db.execute('SELECT * FROM events'):
             event = LearningEvent.model_validate_json(row['body'])
             require(tuple(row[k] for k in ('sequence','event_id','answer_id','diagnosis_id','kind','supersedes_event_id','previous_event_hash','event_hash')) == (event.sequence,event.event_id,event.answer_id,event.diagnosis_id,event.kind,event.supersedes_event_id,event.previous_event_sha256,event.event_sha256), 'Event SQL identity differs from JSON')

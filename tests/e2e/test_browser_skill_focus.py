@@ -5,14 +5,14 @@ import json
 import pytest
 from playwright.sync_api import expect
 
-from delearn.api.models import SKILL_LABELS
+from delearn.api.models import KIND_LABELS, SKILL_LABELS
 from tests.e2e.support import setup
 from tests.e2e.test_browser_ui import _posts, _session_rows, browser_app
 
 pytestmark = pytest.mark.e2e
 
 
-@pytest.mark.parametrize("skill,label", SKILL_LABELS.items())
+@pytest.mark.parametrize("skill,label", KIND_LABELS.items())
 def test_scope_parser_accepts_displayed_skill_labels(tmp_path, skill, label):
     app, client, _, _ = setup(tmp_path / "labels.sqlite")
     for text in (label, "  " + " \t ".join(label.upper().split()) + "  "):
@@ -21,7 +21,7 @@ def test_scope_parser_accepts_displayed_skill_labels(tmp_path, skill, label):
         parsed = response.json()
         assert parsed["skills"] == [skill]
         assert not parsed["unresolved"]
-        assert parsed["skill_labels"] == SKILL_LABELS
+        assert parsed["skill_labels"] == KIND_LABELS
     assert app.store().events() == []
 
 
