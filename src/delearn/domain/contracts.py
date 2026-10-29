@@ -440,8 +440,10 @@ class LearningEvent(Strict):
     previous_event_sha256: Digest | None
     event_sha256: Digest
 
-    credit_policy: Literal['credit_policy_v1'] = 'credit_policy_v1'
+    credit_policy: Literal['credit_policy_v1', 'credit_policy_v2'] = 'credit_policy_v1'
     history_policy: Literal['app_assessed_v1'] = 'app_assessed_v1'
+    # v2 scored events only: the mode each slot of the task was presented in. Absent from v1 events and their bytes.
+    presented_modes: dict[ID, Format] | None = Field(default=None, exclude_if=lambda value: value is None)
 
     @model_validator(mode='after')
     def event_semantics(self):
@@ -453,6 +455,8 @@ class LearningEvent(Strict):
         require((self.kind == 'evidence_voided') == (self.supersedes_event_id is not None), 'Only voiding references a superseded event')
         if self.kind == 'evidence_voided':
             require(not self.exposure_unit_ids, 'Voiding cannot add exposure')
+        require((self.credit_policy == 'credit_policy_v2' and self.kind == 'answer_scored') == (self.presented_modes is not None),
+                'Presented slot modes belong to scored events of the v2 credit policy')
         return self
 
 

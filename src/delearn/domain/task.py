@@ -10,13 +10,23 @@ from typing import Annotated, Literal
 from pydantic import Field, model_validator
 
 from delearn.domain.contracts import (
-    AnswerKey, BankStatus, Choice, Digest, Exercise, Format, ID, Millis, NonNeg, SourceKind, SourceRef, Strict,
+    AnswerKey, BankStatus, Choice, Digest, Exercise, Feature, Format, ID, Millis, NonNeg, SourceKind, SourceRef, Strict,
     TaskBankItem, Topic, UnitRef, ValidationStage, require, unique,
 )
 from delearn.domain.boundaries import validate_choices
+from delearn.domain.evidence import assessed_features
 from delearn.domain.kinds import CURRENT, registry
 
 ONE_SLOT_ID = 'gap'  # the marker of today's single gap: {gap}
+
+
+class SubChoice(Strict):
+    """One option list of a choice slot, answered together with the others; it tests one assessed (skill, feature) of the key."""
+
+    sub_id: ID
+    options: Annotated[int, Field(ge=2, le=4)]
+    skill: ID
+    feature: Feature
 
 
 class Slot(Strict):
@@ -26,11 +36,23 @@ class Slot(Strict):
     unit: UnitRef
     choices: list[Choice]
     key: AnswerKey
+    # Absent from the serialization when unused, so one-slot tasks keep their stored bytes.
+    depends_on: ID | None = Field(default=None, exclude_if=lambda value: value is None)
+    sub_choices: list[SubChoice] = Field(default_factory=list, exclude_if=lambda value: not value)
 
     @model_validator(mode='after')
     def slot_contract(self):
         require(self.key.target_units == [self.unit], 'A slot key targets exactly the slot unit')
         require(self.kind in {c.skill for c in self.key.tested_constraints}, 'Slot kind is not tested by its key')
+        if self.sub_choices:
+            # The option lists come with the stacked task; a sub-choice slot is a choice slot with no flat choices.
+            require(self.mode == 'multiple_choice' and not self.choices, 'Sub-choices belong to a choice slot without flat choices')
+            require(len(self.sub_choices) <= 2, 'A slot has at most two sub-choices')
+            unique([s.sub_id for s in self.sub_choices], 'sub-choice IDs')
+            unique([s.feature for s in self.sub_choices], 'sub-choice features')
+            assessed = assessed_features(self.key.tested_constraints)
+            require(all((s.skill, s.feature) in assessed for s in self.sub_choices), 'Sub-choice is not an assessed feature of the key')
+            return self
         require((self.mode == 'type_form' and not self.choices) or (self.mode == 'multiple_choice' and 2 <= len(self.choices) <= 4),
                 'Multiple choice requires 2..4 choices and typing none')
         if self.mode == 'multiple_choice':
@@ -73,9 +95,13 @@ class Task(Strict):
     def envelope(self):
         kinds = registry(self.registry_id)
         unique([s.slot_id for s in self.slots], 'slot IDs')
+        unique([s.unit.unit_id for s in self.slots], 'slot units')
         for slot in self.slots:
             kinds.slot(slot.kind)
             require(self.sentence_with_marker.count('{' + slot.slot_id + '}') == 1, 'Exactly one marker per slot required')
+        require(self.slots[0].depends_on is None, 'The anchor slot depends on nothing')
+        require(all(s.depends_on == self.slots[0].slot_id for s in self.slots[1:] if s.depends_on is not None),
+                'Only the attached slot may depend, and only on the anchor')
         return self
 
 

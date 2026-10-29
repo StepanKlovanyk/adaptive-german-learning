@@ -5,15 +5,17 @@ The envelope and checkpoint must be persisted together by callers using imports.
 """
 from __future__ import annotations
 
+import math
 from collections import OrderedDict
 from threading import RLock
 from typing import Literal
 
 from pydantic import Field, model_validator
 
-from delearn.domain.contracts import (AnswerKey, Digest, EvidenceAtom, HistoryEntry, ID, LearningEvent,
+from delearn.domain.contracts import (AnswerKey, Constraint, Digest, EvidenceAtom, HistoryEntry, ID, LearningEvent,
                                       Millis, ModelState, Prob, Strict, UnitState, require)
 from delearn.domain.replay import ZERO_HASH, event_hash, verify_chain
+from delearn.domain.task import Slot, Task
 from delearn.knowledge.pfa import priors, update
 from delearn.learning.predictor import RecallPredictor
 from delearn.repro import digest
@@ -46,6 +48,8 @@ class ScoredAnswer(Strict):
     item_revision: int
     unit_ids: list[ID]
     acknowledged: bool = False
+    # The reducer policy of a v2 answer; absent for v1 answers, so their checkpoints keep their bytes.
+    policy: str | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class Checkpoint(Strict):
@@ -102,6 +106,65 @@ def initial(predictor: RecallPredictor, at_ms: int = 0) -> Checkpoint:
     return Checkpoint(model=ModelState(**{**state.model_dump(), 'units': units}), effective_at_ms=at_ms)
 
 
+def _atom_targets(atom: EvidenceAtom, unit_id: str, lemma_id: str,
+                  constraints: dict[str, Constraint]) -> list[tuple[str, str, list[AssessmentSupport]]]:
+    """Authenticate one atom against its frozen key and list the (namespace, target, support) it can project to."""
+    require(atom.unit_id == unit_id, 'Evidence belongs to an unassessed unit')
+    require(set(atom.constraint_ids) <= set(constraints), 'Evidence references an unassessed constraint')
+    require(atom.assessment_id is None or atom.assessment_id in atom.constraint_ids,
+            'Assessment identity differs from supporting constraints')
+    if atom.skill is None:
+        support = [AssessmentSupport(atom_id=atom.atom_id, assessment_id=c,
+                                     assessed_atom_name=atom.assessed_atom_name or 'unit')
+                   for c in atom.constraint_ids]
+        return [('unit', atom.unit_id, support), ('lemma', lemma_id, support)]
+    authorized = [constraints[c] for c in atom.constraint_ids]
+    require(all(c.skill == atom.skill and c.target_lemma_id == lemma_id for c in authorized),
+            'Skill evidence differs from frozen assessment')
+    require(set(atom.assessed_feature_names) <= {f for c in authorized for f in c.assessed_feature_names},
+            'Incidental features cannot receive history credit')
+    support = [AssessmentSupport(atom_id=atom.atom_id, assessment_id=c.constraint_id,
+                                 assessed_atom_name=atom.assessed_atom_name or f)
+               for c in authorized for f in (atom.assessed_feature_names or ['skill_incompatibility'])
+               if f in c.assessed_feature_names or f == 'skill_incompatibility']
+    targets = [('skill', atom.skill, support)]
+    for c in authorized:
+        for feature in atom.assessed_feature_names:
+            if feature not in c.assessed_feature_names:
+                continue
+            # A categorical target is expected, never the observed wrong tag.
+            value = getattr(c.expected_morph, feature, None)
+            if value is not None:
+                targets.append(('morph', f'{feature}:{value}',
+                                [AssessmentSupport(atom_id=atom.atom_id, assessment_id=c.constraint_id,
+                                                   assessed_atom_name=feature)]))
+    return targets
+
+
+def _merge(merged: dict, answer_id: str, namespace: str, name: str, atom: EvidenceAtom,
+           supports: list[AssessmentSupport]) -> None:
+    """Fold one non-neutral atom into the projection of its (namespace, target); neutral atoms never project."""
+    if atom.outcome == 'neutral':
+        return
+    existing = merged.get((namespace, name))
+    if existing is not None:
+        require(existing['outcome'] == atom.outcome and existing['weight'] == atom.weight,
+                'Conflicting outcome or weight on one answer projection')
+        existing['support'].extend(supports)
+    else:
+        merged[(namespace, name)] = dict(answer_id=answer_id, namespace=namespace, target=name,
+                                         outcome=atom.outcome, weight=atom.weight, support=list(supports))
+
+
+def _finish(merged: dict) -> list[Projection]:
+    result = []
+    for pair in sorted(merged):
+        value = merged[pair]
+        supports = {(s.atom_id, s.assessment_id, s.assessed_atom_name): s for s in value['support']}
+        result.append(Projection(**{**value, 'support': [supports[k] for k in sorted(supports)]}))
+    return result
+
+
 def projections(event: LearningEvent, key: AnswerKey) -> list[Projection]:
     """Reduce supporting atoms once per answer/target, rejecting conflicting mass.
 
@@ -114,54 +177,12 @@ def projections(event: LearningEvent, key: AnswerKey) -> list[Projection]:
     target = key.target_units[0]
     constraints = {c.constraint_id: c for c in key.tested_constraints}
     merged: dict[tuple[str, str], dict] = {}
-
-    def emit(namespace: str, name: str, atom: EvidenceAtom, supports: list[AssessmentSupport]):
-        if atom.outcome == 'neutral':
-            return
-        pair = namespace, name
-        existing = merged.get(pair)
-        if existing is not None:
-            require(existing['outcome'] == atom.outcome and existing['weight'] == atom.weight,
-                    'Conflicting outcome or weight on one answer projection')
-            existing['support'].extend(supports)
-        else:
-            merged[pair] = dict(answer_id=event.answer_id, namespace=namespace, target=name,
-                                outcome=atom.outcome, weight=atom.weight, support=list(supports))
-
     unit_atoms = []
     for atom in event.atoms:
-        require(atom.unit_id == target.unit_id, 'Evidence belongs to an unassessed unit')
-        require(set(atom.constraint_ids) <= set(constraints), 'Evidence references an unassessed constraint')
-        require(atom.assessment_id is None or atom.assessment_id in atom.constraint_ids,
-                'Assessment identity differs from supporting constraints')
         if atom.skill is None:
             unit_atoms.append(atom)
-            support = [AssessmentSupport(atom_id=atom.atom_id, assessment_id=c,
-                                         assessed_atom_name=atom.assessed_atom_name or 'unit')
-                       for c in atom.constraint_ids]
-            emit('unit', atom.unit_id, atom, support)
-            emit('lemma', target.lemma_id, atom, support)
-            continue
-        authorized = [constraints[c] for c in atom.constraint_ids]
-        require(all(c.skill == atom.skill and c.target_lemma_id == target.lemma_id for c in authorized),
-                'Skill evidence differs from frozen assessment')
-        require(set(atom.assessed_feature_names) <= {f for c in authorized for f in c.assessed_feature_names},
-                'Incidental features cannot receive history credit')
-        support = [AssessmentSupport(atom_id=atom.atom_id, assessment_id=c.constraint_id,
-                                     assessed_atom_name=atom.assessed_atom_name or f)
-                   for c in authorized for f in (atom.assessed_feature_names or ['skill_incompatibility'])
-                   if f in c.assessed_feature_names or f == 'skill_incompatibility']
-        emit('skill', atom.skill, atom, support)
-        for c in authorized:
-            for feature in atom.assessed_feature_names:
-                if feature not in c.assessed_feature_names:
-                    continue
-                # A categorical target is expected, never the observed wrong tag.
-                value = getattr(c.expected_morph, feature, None)
-                if value is not None:
-                    emit('morph', f'{feature}:{value}', atom,
-                         [AssessmentSupport(atom_id=atom.atom_id, assessment_id=c.constraint_id,
-                                            assessed_atom_name=feature)])
+        for namespace, name, support in _atom_targets(atom, target.unit_id, target.lemma_id, constraints):
+            _merge(merged, event.answer_id, namespace, name, atom, support)
     require(len(unit_atoms) == 1 or not event.atoms, 'One explicit response-unit projection required')
     if unit_atoms:
         response = unit_atoms[0]
@@ -176,21 +197,133 @@ def projections(event: LearningEvent, key: AnswerKey) -> list[Projection]:
         if response.reason_code == 'explicit_dont_know':
             require(response.outcome == 'failure' and response.weight == 1.
                     and all(p[0] in {'unit', 'lemma'} for p in merged), 'Do-not-know cannot blame skills or morphology')
-    result = []
-    for pair in sorted(merged):
-        value = merged[pair]
-        supports = {(s.atom_id, s.assessment_id, s.assessed_atom_name): s for s in value['support']}
-        result.append(Projection(**{**value, 'support': [supports[k] for k in sorted(supports)]}))
-    return result
+    return _finish(merged)
+
+
+def _choice_weight(slot: Slot, mode: str) -> float:
+    """Success weight of a plain slot: typing 1, choice 1 - 1/(frozen choices)."""
+    if mode == 'type_form':
+        return 1.
+    require(len(slot.choices) >= 2, 'A slot without frozen choices cannot be presented as a choice')
+    return 1 - 1 / len(slot.choices)
+
+
+def _sub_choice_conjunction(answer_id: str, slot: Slot, targets: list, response: EvidenceAtom, merged: dict) -> None:
+    """Validate the sub-choice atoms against the unit atom and add the per-skill conjunction projections."""
+    features = [(a, t) for a, t in targets if a.skill is not None]
+    if response.reason_code == 'explicit_dont_know':
+        require(all(a.outcome == 'neutral' for a, _ in features), 'Do-not-know cannot blame skills or morphology')
+        return
+    require(all(len(a.assessed_feature_names) == 1 for a, _ in features), 'A sub-choice slot carries feature atoms only')
+    found = {(a.skill, a.assessed_feature_names[0]): (a, t) for a, t in features}
+    subs = {(s.skill, s.feature): s for s in slot.sub_choices}
+    require(len(found) == len(features) and set(found) == set(subs), 'One atom per sub-choice required')
+    for pair, (atom, _) in found.items():
+        require(atom.weight == {'success': 1 - 1 / subs[pair].options, 'failure': 1., 'neutral': 0.}[atom.outcome],
+                'Sub-choice credit differs from its option count')
+    outcomes = {a.outcome for a, _ in found.values()}
+    unit = (('failure', 1.) if 'failure' in outcomes else ('neutral', 0.) if 'neutral' in outcomes
+            else ('success', 1 - 1 / math.prod(s.options for s in slot.sub_choices)))
+    require((response.outcome, response.weight) == unit, 'Unit atom differs from the sub-choice conjunction')
+    for skill in sorted({s.skill for s in slot.sub_choices}):
+        group = [found[(s.skill, s.feature)] for s in slot.sub_choices if s.skill == skill]
+        if any(a.outcome == 'failure' for a, _ in group):
+            outcome, weight = 'failure', 1.
+        elif all(a.outcome == 'success' for a, _ in group):
+            outcome, weight = 'success', 1 - 1 / math.prod(s.options for s in slot.sub_choices if s.skill == skill)
+        else:
+            continue
+        support = [x for a, t in group if a.outcome != 'neutral' for ns, _, sup in t if ns == 'skill' for x in sup]
+        merged[('skill', skill)] = dict(answer_id=answer_id, namespace='skill', target=skill, outcome=outcome,
+                                        weight=weight, support=support)
+
+
+def _slot_projections(answer_id: str, slot: Slot, atoms: list[EvidenceAtom], mode: str,
+                      blocked: bool, dont_know: bool) -> tuple[EvidenceAtom, dict]:
+    """The unit, skill and morph projections of one slot; lemma history belongs to the task (task_projections)."""
+    constraints = {c.constraint_id: c for c in slot.key.tested_constraints}
+    targets = [(a, _atom_targets(a, slot.unit.unit_id, slot.unit.lemma_id, constraints)) for a in atoms]
+    unit_atoms = [a for a in atoms if a.skill is None]
+    require(len(unit_atoms) == 1, 'One explicit response-unit atom per slot required')
+    response = unit_atoms[0]
+    merged: dict[tuple[str, str], dict] = {}
+    if blocked:
+        require(all(a.outcome == 'neutral' for a in atoms), 'A dependent slot after an unsolved anchor carries no evidence')
+        return response, merged
+    require((response.reason_code == 'explicit_dont_know') == dont_know, 'Do-not-know covers every slot of the answer')
+    require(not dont_know or (response.outcome == 'failure' and response.weight == 1.), 'Do-not-know is a unit failure of weight one')
+    require(response.outcome != 'failure' or response.weight == 1., 'Failure credit must be one')
+    for atom, found in targets:
+        for namespace, name, support in found:
+            # The task owns the lemma; a sub-choice slot folds its skills by conjunction.
+            if namespace != 'lemma' and not (slot.sub_choices and namespace == 'skill'):
+                _merge(merged, answer_id, namespace, name, atom, support)
+    if slot.sub_choices:
+        _sub_choice_conjunction(answer_id, slot, targets, response, merged)
+        return response, merged
+    for projection in merged.values():
+        require(projection['outcome'] == response.outcome and projection['weight'] == response.weight,
+                'Feature evidence conflicts with response-unit evidence')
+    require(not dont_know or all(p[0] == 'unit' for p in merged), 'Do-not-know cannot blame skills or morphology')
+    require(response.outcome != 'success' or response.weight == _choice_weight(slot, mode),
+            'Response credit differs from format policy')
+    return response, merged
+
+
+def task_projections(event: LearningEvent, task: Task) -> list[Projection]:
+    """Credit policy v2: a unit projection per slot, a lemma projection per task (the anchor's), skill and morph
+    projections per slot with the dependency, weight and sub-choice rules of the policy."""
+    require(event.kind == 'answer_scored', 'Only answers have outcome projections')
+    require(event.item_id == task.task_id and event.item_revision == task.revision, 'Wrong frozen task')
+    require(event.credit_policy == 'credit_policy_v2' and event.presented_modes is not None, 'Credit policy v2 required')
+    require(set(event.presented_modes) == {s.slot_id for s in task.slots}, 'Presented modes differ from the task slots')
+    for slot in task.slots:
+        mode = event.presented_modes[slot.slot_id]
+        require(mode == 'type_form' or slot.mode == 'multiple_choice', 'A typing slot cannot be presented as a choice')
+        require(not slot.sub_choices or mode == 'multiple_choice', 'A sub-choice slot is presented as a choice')
+    if not event.atoms:
+        return []
+    dont_know = any(a.skill is None and a.reason_code == 'explicit_dont_know' for a in event.atoms)
+    slot_of_unit = {s.unit.unit_id: i for i, s in enumerate(task.slots)}
+    atoms: list[list[EvidenceAtom]] = [[] for _ in task.slots]
+    for atom in event.atoms:
+        require(atom.unit_id in slot_of_unit, 'Evidence belongs to an unassessed unit')
+        atoms[slot_of_unit[atom.unit_id]].append(atom)
+    result, anchor_solved, anchor_morph = [], False, set()
+    for index, slot in enumerate(task.slots):
+        blocked = index == 1 and slot.depends_on is not None and not anchor_solved
+        response, merged = _slot_projections(event.answer_id, slot, atoms[index], event.presented_modes[slot.slot_id], blocked,
+                                             dont_know)
+        if index == 0:
+            anchor_solved = response.outcome == 'success'
+            anchor_morph = {pair for pair in merged if pair[0] == 'morph'}
+            constraints = {c.constraint_id: c for c in slot.key.tested_constraints}
+            for namespace, name, support in _atom_targets(response, slot.unit.unit_id, slot.unit.lemma_id, constraints):
+                if namespace == 'lemma':
+                    _merge(merged, event.answer_id, namespace, name, response, support)
+        else:
+            # A morph tag seen by both slots keeps the anchor's observation.
+            merged = {pair: value for pair, value in merged.items() if pair not in anchor_morph}
+        result.extend((index, p) for p in _finish(merged))
+    return [p for _, p in sorted(result, key=lambda row: (row[1].namespace, row[1].target, row[0]))]
 
 
 class Reducer:
+    # The policy the writers (store, app, simulator, forecasts) emit. The reducer replays both versions.
     policy_version = 'learning_state_v1'
+    # (reducer policy, credit policy) pairs it accepts, each with the rule that reduces its events.
+    policy_pairs = {('learning_state_v1', 'credit_policy_v1'): 'v1', ('learning_state_v2', 'credit_policy_v2'): 'v2'}
 
-    def __init__(self, predictor: RecallPredictor, keys: list[AnswerKey]):
+    def __init__(self, predictor: RecallPredictor, keys: list[AnswerKey], tasks: list[Task] = ()):
         self.predictor = predictor
         require(len(keys) == len({(k.exercise_id, k.revision) for k in keys}), 'Duplicate key revisions')
+        require(len(tasks) == len({(t.task_id, t.revision) for t in tasks}), 'Duplicate task revisions')
         self.keys = {(k.exercise_id, k.revision): k.model_copy(deep=True) for k in keys}
+        self.tasks = {(t.task_id, t.revision): t.model_copy(deep=True) for t in tasks}
+        for task in tasks:
+            for slot in task.slots:
+                require(slot.unit.unit_id in predictor.encodings and slot.unit == predictor.encodings[slot.unit.unit_id].unit,
+                        'Task slot unit differs from the model catalog')
         for key in keys:
             require(len(key.target_units) == 1 and key.target_units[0].unit_id in predictor.encodings,
                     'Key target is outside the model catalog')
@@ -271,12 +404,18 @@ class Reducer:
                 fresh.append(unit)
         return changed.model_copy(update={'units': fresh})
 
+    def rule(self, event: LearningEvent) -> str:
+        """The rule an event is reduced by, selected by its own policy pair."""
+        rule = self.policy_pairs.get((event.model_policy_version, event.credit_policy))
+        require(rule is not None, 'Unknown reducer policy version')
+        return rule
+
     def advance(self, previous: Checkpoint, incoming: EffectiveEvent) -> Checkpoint:
         event, at = incoming.event, incoming.effective_at_ms
         state = previous.model
         require(state.model_artifact_sha256 == self.model_artifact_sha256
                 and state.feature_schema_sha256 == self.feature_schema_sha256, 'Checkpoint uses another predictor')
-        require(event.model_policy_version == self.policy_version, 'Unknown reducer policy version')
+        rule = self.rule(event)
         require(event_hash(event) == event.event_sha256, 'Event content hash mismatch')
         if event.event_id in previous.event_hashes:
             require(previous.event_hashes[event.event_id] == digest(incoming.model_dump(mode='json')),
@@ -286,8 +425,13 @@ class Reducer:
         require(event.sequence == state.last_event_sequence + 1
                 and (event.previous_event_sha256 or ZERO_HASH) == state.event_prefix_sha256, 'Event prefix mismatch')
         require(at >= previous.effective_at_ms, 'Out-of-order effective time requires a complete import replay')
-        key = self.keys[(event.item_id, event.item_revision)]
-        allowed = {u.unit_id for u in key.target_units}
+        if rule == 'v1':
+            key = self.keys[(event.item_id, event.item_revision)]
+            allowed = {u.unit_id for u in key.target_units}
+        else:
+            task = self.tasks.get((event.item_id, event.item_revision))
+            require(task is not None, 'Unknown frozen task revision')
+            allowed = {s.unit.unit_id for s in task.slots}
         require(set(event.exposure_unit_ids) <= allowed, 'Exposure outside the frozen assessment')
         # ScoredAnswer records are frozen and replaced, never mutated. Copy the
         # index, not every historical value on every incremental transition.
@@ -297,13 +441,14 @@ class Reducer:
         credited = []
         if event.kind == 'answer_scored':
             require(event.answer_id not in answers, 'Answer has already been scored')
-            credited = projections(event, key)
+            credited = projections(event, key) if rule == 'v1' else task_projections(event, task)
             successes = {p.target for p in credited if p.namespace == 'unit' and p.outcome == 'success'}
             require(exposures <= successes, 'A failed/unresolved answer cannot reset exposure before feedback')
             exposures |= successes
             answers[event.answer_id] = ScoredAnswer(answer_id=event.answer_id, event_id=event.event_id,
                                                     item_id=event.item_id, item_revision=event.item_revision,
-                                                    unit_ids=sorted(allowed) if event.atoms else [])
+                                                    unit_ids=sorted(allowed) if event.atoms else [],
+                                                    policy=None if rule == 'v1' else event.model_policy_version)
             if event.atoms:
                 pending.add(event.answer_id)
         else:
@@ -311,6 +456,8 @@ class Reducer:
             require(answer is not None and not answer.acknowledged, 'Feedback without an unacknowledged scored answer')
             require(answer.item_id == event.item_id and answer.item_revision == event.item_revision,
                     'Feedback differs from scored item revision')
+            require(answer.policy == (None if rule == 'v1' else event.model_policy_version),
+                    'Feedback uses another policy than the scored answer')
             require(exposures == set(answer.unit_ids), 'Feedback must acknowledge the assessed exposure')
             answers[event.answer_id] = ScoredAnswer(**{**answer.model_dump(), 'acknowledged': True})
             pending.discard(event.answer_id)
@@ -336,11 +483,12 @@ class Reducer:
                 'Replay requires ordered nonnegative effective times')
         voided = {e.event.supersedes_event_id for e in events if e.event.kind == 'evidence_voided'}
         voided_answers = {e.event.answer_id for e in events if e.event.event_id in voided}
+        scored_rules = {e.event.answer_id: self.rule(e.event) for e in events if e.event.kind == 'answer_scored'}
         state = initial(self.predictor, initial_at_ms)
         for incoming in events:
             event = incoming.event
             if event.kind == 'evidence_voided' or event.answer_id in voided_answers:
-                require(event.model_policy_version == self.policy_version, 'Unknown reducer policy version')
+                require(self.rule(event) == scored_rules[event.answer_id], 'Event uses another policy than the scored answer')
                 # Preserve the original cursor/hash chain; omit only learning effects.
                 state = Checkpoint(**{**state.model_dump(), 'model': ModelState(**{
                     **state.model.model_dump(), 'state_revision': event.sequence, 'last_event_sequence': event.sequence,

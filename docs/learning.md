@@ -55,7 +55,7 @@ features do not become three unit attempts or three skill successes. Neutral
 support adds nothing; conflicting outcome/weight support is rejected. Projection
 records retain originating atom, constraint assessment and assessed-feature
 identity. Unit/lemma evidence is not reconstructed by summing skills/features.
-The initial contract has exactly one target unit. Dictionary diagnosis and
+Policy v1 has exactly one target unit per answer (policy v2 below has up to two). Dictionary diagnosis and
 credit authorizations stay the responsibility of the domain credit boundary;
 the reducer validates the frozen key, constraint, skill, feature and unit scope.
 
@@ -67,6 +67,76 @@ exposure only, never counts. Duplicate event delivery is idempotent, conflicting
 redelivery or an extra outcome/acknowledgement is rejected. Voiding rebuilds the
 whole original hash-chain prefix without the voided answer/feedback effects.
 No-evidence invalid items cannot introduce units even if feedback is recorded.
+
+### Tasks with two scored slots (policy v2)
+
+A frozen task holds one or two slots; slot 0 is the **anchor**, slot 1 the **attached**
+slot, and their units are distinct. The attached slot may declare `depends_on` the anchor:
+its answer then counts only when the anchor is right. A slot may also have one or two
+**sub-choices** (a case next to a number, say): each has 2..4 options and tests one
+assessed `(skill, feature)` of the slot's key, with distinct features; several may belong
+to one skill. A slot with sub-choices is presented only as a choice slot. Let `k` be the
+option count of a sub-choice and `m` the number of choices of a plain choice slot or the
+product of the `k` of a sub-choice slot.
+
+**Credit** (`credit_policy_v2`, `delearn.domain.slot_credit.credit_task`) gives each slot
+exactly one unit atom, unless the whole answer is an invalid item (no atoms at all; an
+invalid item in either slot empties the whole answer, whatever the dependency or a don't know).
+A plain slot keeps the atoms of its kind's own credit rule for that slot's answer. A
+sub-choice slot gives one feature atom per sub-choice (right: success of weight `1-1/k`;
+wrong: failure of weight `1`; unresolved: neutral) and a unit atom for their conjunction:
+success of weight `1-1/m` if every sub-choice is right, failure of weight `1` if any is
+wrong, neutral otherwise. If the attached slot depends on the anchor and the anchor's unit
+atom is not a success, every atom of the attached slot is neutral. "Don't know" covers
+the whole answer: each slot not neutralized by the dependency gets a unit failure of
+weight `1` and no feature blame; an answer with a don't know in one slot only is rejected.
+
+**Projections** (`learning_state_v2`, `learning.state.task_projections`) authenticate
+every atom against the frozen key of its own slot, exactly as for one slot, and then:
+
+- *unit*: one projection per slot;
+- *lemma*: one per task, from the **anchor's** unit atom on the anchor's lemma; the
+  attached slot never reaches lemma history, whatever its lemma;
+- *skill*: one per (slot, skill). A plain slot merges its non-neutral atoms as before;
+  in a sub-choice slot the sub-choices of the skill are a conjunction (any failure:
+  failure of weight `1`; all right: success of weight `1-1/prod(k)` over that skill's
+  sub-choices; otherwise nothing). A skill tested by both slots is updated twice, once for
+  each checked unit;
+- *morph*: one per (slot, expected tag), merged within the slot as before; a sub-choice
+  feature credits its own tag with its own weight `1-1/k`. A tag projected by both slots
+  keeps only the anchor's observation.
+
+Each slot is checked on its own: a plain slot's skill and feature projections must equal its
+unit outcome; a sub-choice slot must carry one atom per sub-choice and its unit atom must
+equal the conjunction recomputed from them; a dependent slot after an unsolved anchor
+carries no non-neutral atom. The success weight of a plain slot follows the **presented**
+mode recorded in the event, not the frozen item: typing `1`, choice `1-1/m` over the frozen
+choices (one frozen choice slot may be presented either way, as the application already
+does with one bank item); failure weighs `1`. Exposure works as for one slot: exposed
+units are among those with a unit success, and the feedback of an answer with atoms
+acknowledges all of its slot units, a slot neutralized by the dependency included; an
+answer without atoms exposes nothing. Voiding removes the answer's and its feedback's effects.
+
+**Versions.** The pair of the event's reducer policy and credit policy selects the rule:
+`learning_state_v1` with `credit_policy_v1` (one target unit, unchanged) or
+`learning_state_v2` with `credit_policy_v2` (a frozen task and `presented_modes`, the mode
+of every slot). Other pairings are rejected, feedback and void events carry the pair of the
+answer they refer to, and every event, including those of a voided answer during replay,
+is dispatched by its own pair, so one journal may mix versions. As in v1, the events of a
+voided answer are checked for their pair and their place in the hash chain only and add no
+learning effect. Stored v1 events keep their
+bytes and hashes: the new event field and the new task fields are absent from their
+serialization. A one-slot plain task reduces under v2 to the same projections and the same
+state as under v1. The `Reducer` takes frozen tasks next to frozen keys. The writers (the
+store, the application, the simulator and the forecasts) still write v1; the store's feedback
+and void records copy only the reducer policy, which must also copy the credit policy
+before the store writes v2 events. `history_policy` and the predictor feature schema do not
+change.
+
+**Forecasts.** The binary forecast keeps its observation model: a slot success is the
+all-right answer (every sub-choice right), a slot failure is explicit no-recall (unit
+failure only, no feature atoms). The four joint branches of a two-slot action are exact
+within that model, not over every mixed sub-choice answer.
 
 Effective times are nondecreasing, independent of raw occurrence/recording clocks.
 A backdated correction needs a complete, ordered import/replay; negative decay and

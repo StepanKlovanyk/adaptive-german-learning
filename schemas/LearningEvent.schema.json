@@ -142,8 +142,11 @@
       "type": "array"
     },
     "credit_policy": {
-      "const": "credit_policy_v1",
       "default": "credit_policy_v1",
+      "enum": [
+        "credit_policy_v1",
+        "credit_policy_v2"
+      ],
       "title": "Credit Policy",
       "type": "string"
     },
@@ -228,6 +231,29 @@
       "minimum": 0,
       "title": "Occurred At Ms",
       "type": "integer"
+    },
+    "presented_modes": {
+      "anyOf": [
+        {
+          "additionalProperties": {
+            "enum": [
+              "multiple_choice",
+              "type_form"
+            ],
+            "type": "string"
+          },
+          "propertyNames": {
+            "maxLength": 200,
+            "minLength": 1
+          },
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Presented Modes"
     },
     "previous_event_sha256": {
       "anyOf": [
