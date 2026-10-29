@@ -33,9 +33,11 @@ human-learning transition, or measure an educational treatment effect.
   has no process-local cache. The richer checkpoint API avoids prefix reconstruction.
   Store-side presentation snapshots and imported effective-time persistence require
   callers to use the richer records; they are not silently added to existing tables.
-- `Candidate.from_bank(item, exercise)` validates the public/private pair and
-  requires ready status. Direct `Candidate` construction is for already validated
-  adapters and mathematical controls. A candidate carries one unit and skill,
+- `Candidate.from_task(task)` builds a candidate from a ready one-slot v2 task
+  (see `delearn.domain.task`); `Candidate.from_bank(item, exercise)` validates the
+  public/private pair and goes through the same one-slot adapter. The simulator
+  catalog and the mathematical controls build their candidates from tasks made of a
+  frozen key. A candidate carries one unit and skill,
   response format, choice count and certified-distractor availability. Keys are
   immutable item/revision lookups in the reducer. Diagnosis remains separate.
 - `Scheduler.start(...)`, `choose(...)`, `complete(...)` use immutable `Session`

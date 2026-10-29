@@ -22,6 +22,7 @@ from delearn.api.summaries import save_skill_boundary, selection_availability
 from delearn.diagnosis import diagnose
 from delearn.domain.contracts import Exercise, LearnerAnswer, TaskBankItem, require
 from delearn.domain.supporting import Presentation
+from delearn.domain.task import task_from_bank
 from delearn.knowledge.pfa import propensity
 from delearn.learning.duration import DurationHistory
 from delearn.learning.forecast import Candidate
@@ -227,16 +228,7 @@ class Application:
                 else:
                     formats.append(typed)
             for public in formats:
-                candidate = Candidate(
-                    item_id=item.item_id,
-                    revision=item.revision,
-                    unit_id=item.answer_key.target_units[0].unit_id,
-                    target_skill=item.target_skill,
-                    format=public.format,
-                    choice_count=len(public.choices),
-                    certified_distractors=public.format == "multiple_choice",
-                    ready=True,
-                )
+                candidate = Candidate.from_task(task_from_bank(item, public))
                 candidates.append(candidate)
                 templates[candidate.identity] = (item, public, material)
         return candidates, templates

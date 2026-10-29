@@ -11,6 +11,7 @@ from delearn.diagnosis.distractors import DistractorCertificate, verify_certific
 from delearn.diagnosis.resources import EnumerationCertificate, SlotLicense
 from delearn.diagnosis.rules import RuleBook
 from delearn.domain.boundaries import validate_pair
+from delearn.domain.kinds import CURRENT as KINDS
 from delearn.domain.contracts import (
     ID,
     Digest,
@@ -122,15 +123,7 @@ class ScopeInput(Strict):
     text: Annotated[str, Field(max_length=1000)]
 
 
-SKILL_LABELS = {
-    "noun_gender": "Рід іменника",
-    "prep_case": "Відмінок після прийменника",
-    "perfekt_aux": "Допоміжне дієслово в Perfekt",
-    "partizip_ii": "Partizip II",
-    "praeteritum_strong": "Неправильні форми Präteritum",
-    "praesens_form": "Форма Präsens",
-    "passive_aux": "Допоміжне дієслово в пасиві",
-}
+SKILL_LABELS = {k.kind: k.label for k in KINDS.slot_kinds}
 OUTCOMES = {
     "correct": "Правильно.",
     "incorrect": "Відповідь не збігається з очікуваною.",

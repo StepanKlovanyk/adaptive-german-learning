@@ -9,6 +9,7 @@ from delearn.domain.boundaries import validate_pair
 from delearn.domain.contracts import (EvidenceAtom, Exercise, Format, ID, LearningEvent, Skill,
                                       Strict, TaskBankItem, require)
 from delearn.domain.replay import event_hash
+from delearn.domain.task import Task, task_from_bank
 from delearn.domain.evidence import assessed_features
 from delearn.learning.predictor import FrozenHLR
 from delearn.learning.state import Checkpoint, EffectiveEvent, Reducer, projections
@@ -39,12 +40,17 @@ class Candidate(Strict):
         return f'{self.item_id}|{self.revision}|{self.format}'
 
     @classmethod
+    def from_task(cls, task: Task) -> Candidate:
+        require(task.status == 'ready', 'Only validated ready tasks may be scheduled')
+        require(len(task.slots) == 1, 'Only one-slot tasks can be scheduled')
+        slot = task.slots[0]
+        return cls(item_id=task.task_id, revision=task.revision, unit_id=slot.unit.unit_id, target_skill=slot.kind,
+                   format=slot.mode, choice_count=len(slot.choices), certified_distractors=slot.mode == 'multiple_choice')
+
+    @classmethod
     def from_bank(cls, item: TaskBankItem, exercise: Exercise) -> Candidate:
         validate_pair(exercise, item)
-        require(item.status == 'ready', 'Only validated ready bank items may be scheduled')
-        return cls(item_id=item.item_id, revision=item.revision, unit_id=item.answer_key.target_units[0].unit_id,
-                   target_skill=item.target_skill, format=exercise.format, choice_count=len(exercise.choices),
-                   certified_distractors=exercise.format == 'multiple_choice')
+        return cls.from_task(task_from_bank(item, exercise))
 
 
 def sealed_event(checkpoint: Checkpoint, *, answer_id: str, item: Candidate, at_ms: int,

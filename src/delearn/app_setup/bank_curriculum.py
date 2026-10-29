@@ -35,6 +35,7 @@ from delearn.domain.contracts import (
     UnitRef,
     require,
 )
+from delearn.domain.kinds import CURRENT as KINDS
 from delearn.generation.models import Target
 from delearn.repro import digest
 
@@ -502,12 +503,7 @@ def compile_curriculum(
                 identity.append(seed.generation_setting)
             target_id = "curriculum-" + digest(identity)[:24]
             cid = target_id + ":constraint"
-            kind = {
-                "noun_gender": "noun_gender",
-                "prep_case": "governed_case",
-                "perfekt_aux": "perfect_auxiliary",
-                "passive_aux": "process_passive_auxiliary",
-            }.get(skill, "paradigm_cell")
+            kind = KINDS.slot(skill).constraint_kind
             constraint = Constraint(
                 constraint_id=cid,
                 skill=skill,

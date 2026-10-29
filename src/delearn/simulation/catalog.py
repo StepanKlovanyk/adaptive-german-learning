@@ -13,6 +13,8 @@ from delearn.data.duolingo import parse_lexeme
 from delearn.data.resolution import documented_tag_map
 from delearn.domain.boundaries import contract_hash
 from delearn.domain.contracts import AnswerKey, Constraint, Morph, Span, UnitRef
+from delearn.domain.kinds import CURRENT as KINDS
+from delearn.domain.task import task_from_key
 from delearn.learning.forecast import Candidate
 from delearn.learning.predictor import FrozenHLR, UnitEncoding
 from delearn.repro import digest, load_json, save_json, sha256
@@ -39,12 +41,13 @@ def lexical_record(raw: str, tags: dict) -> dict | None:
         return None
     values = {TAG_VALUES[t][0]: TAG_VALUES[t][1] for t in parsed.known_morph_tags if t in TAG_VALUES}
     if parsed.pos == 'n' and 'gender' in values:
-        pos, skill, assessed = 'NOUN', 'noun_gender', ['gender']
+        pos, skill = 'NOUN', 'noun_gender'
     elif parsed.pos in {'vblex', 'vbser', 'vbhaver', 'vbmod', 'vaux'} and all(k in values for k in ('tense', 'person', 'number')):
-        pos, skill, assessed = ('VERB' if parsed.pos in {'vblex', 'vbmod'} else 'AUX'), 'praesens_form', ['tense', 'person', 'number']
+        pos, skill = ('VERB' if parsed.pos in {'vblex', 'vbmod'} else 'AUX'), 'praesens_form'
         values['verb_form'] = 'Fin'
     else:
         return None
+    simulated = KINDS.slot(skill).simulator
     morph = Morph(pos=pos, **values)
     form_id = 'lexical.' + digest(raw)[:20] + '.v1'
     lemma_id = f'de:{pos}:{parsed.lemma}'
@@ -55,19 +58,18 @@ def lexical_record(raw: str, tags: dict) -> dict | None:
                             model_lemma_id=json.dumps(['de', parsed.pos, parsed.lemma], ensure_ascii=False, separators=(',', ':')),
                             tags=mapping)
     identifier = 'lexical-' + digest(raw)[:20]
-    constraint = Constraint(constraint_id=identifier + '-assessment', skill=skill,
-                            kind='noun_gender' if skill == 'noun_gender' else 'paradigm_cell',
-                            target_lemma_id=lemma_id, lookup_lemma_ids=[lemma_id], assessed_feature_names=assessed,
+    constraint = Constraint(constraint_id=identifier + '-assessment', skill=skill, kind=KINDS.slot(skill).constraint_kind,
+                            target_lemma_id=lemma_id, lookup_lemma_ids=[lemma_id],
+                            assessed_feature_names=list(simulated.assessed_features),
                             expected_cells=[identifier + '-cell'], expected_morph=morph, fixed_context_spans=[],
-                            construction='nominal' if pos == 'NOUN' else 'present', evidence_sources=[])
+                            construction=simulated.construction, evidence_sources=[])
     key = AnswerKey(key_id=identifier + '-key', exercise_id=identifier, revision=1,
                     canonical_sentence=parsed.surface, gap_span=Span(start=0, end=len(parsed.surface)),
                     canonical_answer=parsed.surface, accepted_answers=[parsed.surface], accepted_cell_ids=constraint.expected_cells,
                     target_units=[unit], tested_constraints=[constraint], incidental_skills=[], distractors=[],
                     dictionary_manifest_sha256=digest(['source-lexical-form', raw]), contract_sha256='0' * 64)
     key = key.model_copy(update={'contract_sha256': contract_hash(key)})
-    candidate = Candidate(item_id=identifier, revision=1, unit_id=unit.unit_id, target_skill=skill,
-                          format='type_form', choice_count=0)
+    candidate = Candidate.from_task(task_from_key(key, skill))
     return dict(raw=raw, stratum='noun' if pos == 'NOUN' else 'verb',
                 encoding=encoding.model_dump(mode='json'), key=key.model_dump(mode='json'), candidate=candidate.model_dump(mode='json'))
 

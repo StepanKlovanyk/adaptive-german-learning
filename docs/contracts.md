@@ -8,6 +8,12 @@ A unit ID is `lemma_id + "|" + form_id`. Lemma IDs are exactly `de:<POS>:<NFC-le
 
 `ResourceManifest` and `RunManifest` are re-exported from `delearn.repro`, not reimplemented. Their existing provenance, parser-hash, environment-hash, and output-map conventions remain unchanged. A `SplitRef` names an experiment, partition, immutable manifest hash, seed, and policy version; it never invents a missing fitted-model or split hash. The existing recall-prediction registration remains authoritative and unchanged.
 
+## Task envelope v2 and kind registry
+
+`delearn.domain.task.Task` (schema `2.0`) holds one or two slots. A `Slot` has an id (its `{slot_id}` marker in `sentence_with_marker`), a kind, a mode (`multiple_choice` or `type_form`), the assessed unit, its choices and its answer key. `task_from_bank` and `task_to_bank` are the one-slot adapter: a v1 `TaskBankItem` and its `Exercise` become a task with the single slot `gap` and back without losing a field, so unit IDs, keys, predictor encodings, credit, stored records and the journal stay v1. Only one-slot tasks are scheduled; `Candidate.from_task` rejects two slots. The envelope is not part of the JSON Schema exports.
+
+`delearn.domain.kinds` is the versioned registry (`kinds_v1`) of unit kinds (`form`) and slot kinds (the seven skill IDs). A slot kind owns its constraint kind, public instruction code, Ukrainian label, focus aliases and, where the simulator can build such units, the simulator's assessed features and construction. Key construction, distractor certification and credit are one shared implementation for all kinds and are not registered. A task names its registry by id; a slot kind or unit kind missing a mapping, or a duplicate, is rejected when the registry is built. The v1 `Skill` literal remains the closed wire type of stored v1 records.
+
 ## Public versus private
 
 `Exercise` is the only public exercise response. Its reachable schema consists of public display fields and `Choice`; it has no reference to `AnswerKey`, constraints, certificates, distractor tags, correct-choice IDs, or arbitrary metadata. Tests traverse references and enforce an exact property allowlist, including nested choices.

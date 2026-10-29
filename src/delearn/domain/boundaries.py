@@ -1,7 +1,8 @@
 """Cross-record checks that require immutable external records, not JSON alone."""
 from collections.abc import Callable, Mapping
 
-from delearn.domain.contracts import (AnswerKey, Diagnosis, Exercise, FormCell, LearnerAnswer, TaskBankItem, normalized, require)
+from delearn.domain.contracts import (AnswerKey, Choice, Diagnosis, Exercise, FormCell, LearnerAnswer, TaskBankItem, normalized, require)
+from delearn.domain.kinds import CURRENT as KINDS
 from delearn.repro import digest
 from delearn.domain.normalization import normalize_answer, check_collisions
 
@@ -14,25 +15,27 @@ def template_hash(exercise: Exercise) -> str:
     return digest(exercise.model_dump(mode='json', exclude={'presentation_id', 'expires_at_ms'}))
 
 
+def validate_choices(public: list[Choice], key: AnswerKey) -> None:
+    """Multiple-choice alternatives against the key: one accepted choice, one matching distractor tag per wrong choice."""
+    choices = {c.choice_id: c.text for c in public}
+    check_collisions(list(choices.values()), key.normalization_policy)
+    accepted = {cid for cid, text in choices.items() if normalize_answer(text, key.normalization_policy)[0] in key.accepted_answers}
+    require(len(accepted) == 1, 'MC requires exactly one accepted choice')
+    require({d.choice_id for d in key.distractors} == set(choices) - accepted, 'Every incorrect choice needs a certificate')
+    require(len(key.distractors) == len(choices) - 1, 'Duplicate distractor certificates')
+    require(all(choices[d.choice_id] == d.surface for d in key.distractors), 'Distractor surface differs from public choice')
+
+
 def validate_pair(exercise: Exercise, item: TaskBankItem) -> None:
     key = item.answer_key
     require(exercise.exercise_id == item.item_id and exercise.revision == item.revision, 'Exercise/item revision mismatch')
     require(key.masked_sentence() == exercise.sentence_with_marker, 'Mask does not reconstruct public sentence')
-    instructions = {'noun_gender': 'fill_gender', 'prep_case': 'fill_case', 'perfekt_aux': 'fill_perfekt_aux',
-                    'partizip_ii': 'fill_participle', 'praeteritum_strong': 'fill_preterite',
-                    'praesens_form': 'fill_present', 'passive_aux': 'fill_process_passive_aux'}
-    require(exercise.instruction_code == instructions[item.target_skill], 'Public instruction differs from tested skill')
+    require(exercise.instruction_code == KINDS.slot(item.target_skill).instruction_code, 'Public instruction differs from tested skill')
     require(exercise.target_lemma in {u.lemma for u in key.target_units}, 'Public lexical host differs from target unit')
     require(contract_hash(key) == key.contract_sha256, 'Key contract hash mismatch')
     require(template_hash(exercise) == item.exercise_template_sha256, 'Public template hash mismatch')
     if exercise.format == 'multiple_choice':
-        choices = {c.choice_id: c.text for c in exercise.choices}
-        check_collisions(list(choices.values()), key.normalization_policy)
-        accepted = {cid for cid, text in choices.items() if normalize_answer(text, key.normalization_policy)[0] in key.accepted_answers}
-        require(len(accepted) == 1, 'MC requires exactly one accepted choice')
-        require({d.choice_id for d in key.distractors} == set(choices) - accepted, 'Every incorrect choice needs a certificate')
-        require(len(key.distractors) == len(choices) - 1, 'Duplicate distractor certificates')
-        require(all(choices[d.choice_id] == d.surface for d in key.distractors), 'Distractor surface differs from public choice')
+        validate_choices(exercise.choices, key)
 
 
 def validate_submission(answer: LearnerAnswer, diagnosis: Diagnosis, key: AnswerKey, exercise: Exercise) -> None:

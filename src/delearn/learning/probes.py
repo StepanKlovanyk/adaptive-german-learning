@@ -5,6 +5,7 @@ import random
 
 from delearn.domain.boundaries import contract_hash
 from delearn.domain.contracts import AnswerKey, Constraint, Morph, Span, UnitRef, require
+from delearn.domain.task import task_from_key
 from delearn.knowledge.pfa import DAY_MS
 from delearn.learning.forecast import Candidate, binary_events
 from delearn.learning.oracle import compare, static_knapsack
@@ -34,8 +35,7 @@ def fixture(units: int = 8, *, shared_lemmas: bool = False) -> tuple[Reducer, li
         key = AnswerKey(**{**key.model_dump(), 'contract_sha256': contract_hash(key)})
         keys.append(key)
         encodings.append(UnitEncoding(unit=unit, tags={'person:3': 'person:p3', 'number:Sing': 'number:sg', 'tense:Pres': 'tense:pri'}))
-        candidates.append(Candidate(item_id=key.exercise_id, revision=1, unit_id=unit.unit_id,
-                                    target_skill='praesens_form', format='type_form', choice_count=0))
+        candidates.append(Candidate.from_task(task_from_key(key, 'praesens_form')))
     predictor = FrozenHLR(('bias', 'unit_success', 'unit_failure', 'lemma_success', 'lemma_failure'),
                           (-1., 1.3, -.25, .15, -.1), encodings, model_sha256=digest('authored HLR coefficients v1'))
     return Reducer(predictor, keys), candidates

@@ -9,11 +9,10 @@ from pydantic import Field, model_validator
 from delearn.domain.contracts import (Strict, UnitRef, Constraint, FormCell, SourceRef,
     Topic, Digest, AnswerKey, Span, Exercise, TaskBankItem, require)
 from delearn.domain.boundaries import contract_hash, template_hash, validate_pair
+from delearn.domain.kinds import CURRENT as KINDS
 from delearn.repro import digest
 
-INSTRUCTIONS = dict(zip(
-    ['noun_gender', 'prep_case', 'perfekt_aux', 'partizip_ii', 'praeteritum_strong', 'praesens_form', 'passive_aux'],
-    ['fill_gender', 'fill_case', 'fill_perfekt_aux', 'fill_participle', 'fill_preterite', 'fill_present', 'fill_process_passive_aux']))
+INSTRUCTIONS = {k.kind: k.instruction_code for k in KINDS.slot_kinds}
 
 
 class ContentPolicy(Strict):

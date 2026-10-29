@@ -6,6 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 import unicodedata
 
 from delearn.repro import ResourceManifest, RunManifest
+from delearn.domain.kinds import CURRENT as KINDS
 from delearn.domain.normalization import DEFAULT_POLICY, NormalizationPolicy, check_collisions
 
 NonNeg = Annotated[float, Field(ge=0, allow_inf_nan=False)]
@@ -21,6 +22,8 @@ Skill = Literal[
     "praeteritum_strong", "praesens_form", "passive_aux"
 ]
 Format = Literal["multiple_choice", "type_form"]
+SourceKind = Literal["tatoeba", "llm", "curated_fixture"]
+BankStatus = Literal["draft", "validating", "ready", "pending", "quarantined", "retired"]
 Topic = Literal[
     "general", "appointments", "work", "housing", "shopping", "travel",
     "authorities", "health", "job_search", "education", "finance", "children",
@@ -156,10 +159,7 @@ class Constraint(Strict):
 
     @model_validator(mode='after')
     def licensed_structure(self):
-        kinds = {'noun_gender': 'noun_gender', 'prep_case': 'governed_case', 'perfekt_aux': 'perfect_auxiliary',
-                 'passive_aux': 'process_passive_auxiliary', 'partizip_ii': 'paradigm_cell',
-                 'praeteritum_strong': 'paradigm_cell', 'praesens_form': 'paradigm_cell'}
-        require(self.kind == kinds[self.skill], 'Constraint kind differs from assessed skill')
+        require(self.kind == KINDS.slot(self.skill).constraint_kind, 'Constraint kind differs from assessed skill')
         require(bool(self.expected_cells) and bool(self.lookup_lemma_ids), 'Expected cells and lookup lemmas required')
         require(bool(self.assessed_feature_names), 'Explicit assessed features required')
         require(all(f == 'licensed_form' or getattr(self.expected_morph, f) is not None for f in self.assessed_feature_names), 'Assessed expected values must be known')
@@ -534,9 +534,9 @@ class TaskBankItem(Strict):
     revision: Annotated[int, Field(ge=1)]
     exercise_template_sha256: Digest
     answer_key: AnswerKey
-    source_kind: Literal["tatoeba", "llm", "curated_fixture"]
+    source_kind: SourceKind
     sources: list[SourceRef]
-    status: Literal["draft", "validating", "ready", "pending", "quarantined", "retired"]
+    status: BankStatus
     validation: list[ValidationStage]
     target_skill: Skill
     topics: list[Topic]

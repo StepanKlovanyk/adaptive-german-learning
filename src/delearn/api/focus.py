@@ -3,17 +3,10 @@
 import re
 
 from delearn.api.models import SKILL_LABELS
+from delearn.domain.kinds import CURRENT as KINDS
 
 
-SKILL_ALIASES = {
-    "noun_gender": ("Genus", "noun gender", "рід іменника"),
-    "prep_case": ("Präpositionen", "prepositional case", "прийменники"),
-    "perfekt_aux": ("Perfekt Hilfsverb", "perfect auxiliary"),
-    "partizip_ii": ("Partizip II", "past participle", "дієприкметник II"),
-    "praeteritum_strong": ("Präteritum", "strong preterite"),
-    "praesens_form": ("Präsens", "present tense", "теперішній час"),
-    "passive_aux": ("Passiv", "passive", "пасив", "пасивний стан"),
-}
+SKILL_ALIASES = {k.kind: k.aliases for k in KINDS.slot_kinds}
 TOPIC_ALIASES = {
     "general": "general", "appointments": "appointments",
     "arzt": "appointments", "termine": "appointments", "зустрічі": "appointments",
