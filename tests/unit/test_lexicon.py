@@ -8,7 +8,7 @@ from pydantic import ValidationError
 from delearn.lexicon.build import (
     BankLemma, bank_lemmas, build_inventory, load_curation, packaged_bundles, report, validate_inventory,
 )
-from delearn.lexicon.models import Curation, Fact, Inventory, Provenance
+from delearn.lexicon.models import Curation, Fact, Inventory, Provenance, Sense
 
 ARZT = {
     "word": "Arzt", "pos": "noun", "lang_code": "de", "tags": ["masculine"],
@@ -199,6 +199,25 @@ def test_build_refuses_an_existing_output_before_fetching(tmp_path, monkeypatch)
         cli.main()
 
 
+def test_reflexive_case_is_recorded_exactly_for_constructions_with_sich(cache):
+    def sense(**update):
+        curation = CURATION[1].model_copy(update={"answers": ["платити"], **update})
+        return {s.sense_id: s for s in build_inventory([CURATION[0], curation, *CURATION[2:]], BANK, cache).senses}["bezahlen#pay"]
+
+    dative = sense(construction="sich etwas bezahlen", reflexive_case="Dat").reflexive_case
+    assert (dative.value, dative.provenance.kind) == ("Dat", "curated")
+    assert sense(construction="besichtigen und bezahlen").reflexive_case is None  # "sich" inside a word is not reflexive
+    with pytest.raises(ValidationError, match="exactly for constructions with 'sich'"):
+        sense(construction="sich bezahlen")
+    with pytest.raises(ValidationError, match="exactly for constructions with 'sich'"):
+        sense(reflexive_case="Akk")
+    inventory = build_inventory([CURATION[0], CURATION[1].model_copy(update={"construction": "sich bezahlen", "reflexive_case": "Akk"}), *CURATION[2:]], BANK, cache)
+    assert "Reflexive senses by case of sich: Akk 1, Dat 0" in report(inventory)
+    assert "curated 1 (total" in report(inventory)  # the reflexive case is a key field with provenance
+    with pytest.raises(ValidationError, match="must be one of"):
+        Sense.model_validate({**inventory.senses[1].model_dump(), "reflexive_case": {"value": "Gen", "provenance": dative.provenance.model_dump()}})
+
+
 def test_report_counts_fields_and_pairs_per_provenance(cache):
     text = report(build_inventory(CURATION, BANK, cache))
     assert "uk->de usable sense-translation pairs: wiktionary-de 1, ru-pivot 0, ai 3" in text
@@ -213,6 +232,9 @@ def test_packaged_inventory_covers_the_bank_lemmas():
     validate_inventory(inventory, bank)
     assert {(c.pos, c.lemma) for c in load_curation()} == set(bank)
     assert all(s.uk_to_de_prompts and s.de_to_uk_answers for s in inventory.senses)
+    assert {s.sense_id: s.reflexive_case.value for s in inventory.senses if s.reflexive_case} == {
+        "anmelden#register-oneself": "Akk", "bewerben#apply-for-job": "Akk",
+        "empfehlen#advisable": "Akk", "vorbereiten#prepare-oneself": "Akk"}
     assert "Lemmas without any translation: 0" in report(inventory)
 
 

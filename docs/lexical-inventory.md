@@ -31,6 +31,14 @@ Akk` and `etwas vorbereiten` are two senses). In the curation file,
 gloss, so a changed extract fails the build instead of attaching translations to
 another meaning; `items` is required for lemmas with several senses.
 
+A sense whose construction has the word `sich` is reflexive and records
+`reflexive_case`: `Akk` (`sich freuen`, ich freue mich) or `Dat` (`sich merken`,
+ich merke mir etwas); the field is empty for every other sense, and validation
+requires it exactly for reflexive senses. The dictionary extracts do not list the
+case, so it is a `curated` fact per construction (impersonal `es empfiehlt sich` is
+`Akk`); the report counts reflexive senses per case. A case that changes the Ukrainian
+translation is a separate sense.
+
 Per lemma: noun gender and plural; verb Perfekt auxiliary, Partizip II,
 Praeteritum and, for stem-changing or irregular verbs only, the du/er Praesens
 forms. Nouns without a plural carry the value `(no plural)`.

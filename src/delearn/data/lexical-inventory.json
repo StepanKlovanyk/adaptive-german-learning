@@ -6422,6 +6422,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "пропозиція (товару, послуги)",
@@ -6479,6 +6480,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "реєстрація (в установі, на курс)",
@@ -6530,6 +6532,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "аптека",
@@ -6593,6 +6596,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "центр зайнятості",
@@ -6651,6 +6655,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "робоче місце",
@@ -6699,6 +6704,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "пошук роботи",
@@ -6740,6 +6746,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "трудовий договір",
@@ -6781,6 +6788,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "робочий час",
@@ -6838,6 +6846,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "лікар",
@@ -6919,6 +6928,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "лікарський кабінет (практика)",
@@ -6977,6 +6987,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "завдання",
@@ -7035,6 +7046,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "професійне навчання (на виробництві)",
@@ -7099,6 +7111,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "автомобіль",
@@ -7190,6 +7203,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "залізниця (потяг як транспорт)",
@@ -7247,6 +7261,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "вокзал",
@@ -7323,6 +7338,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "балкон",
@@ -7378,6 +7394,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "банк",
@@ -7440,6 +7457,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "консультація",
@@ -7521,6 +7539,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "професійна школа (училище)",
@@ -7578,6 +7597,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "офіційне повідомлення про рішення",
@@ -7662,6 +7682,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "нарада",
@@ -7745,6 +7766,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "грошова сума",
@@ -7810,6 +7832,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "догляд за дітьми",
@@ -7883,6 +7906,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "заява про прийом на роботу",
@@ -7949,6 +7973,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "співбесіда",
@@ -7998,6 +8023,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "екран",
@@ -8063,6 +8089,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "лист",
@@ -8126,6 +8153,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "хліб",
@@ -8188,6 +8216,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "громадянин",
@@ -8237,6 +8266,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "офіс",
@@ -8319,6 +8349,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "начальник (керівник)",
@@ -8393,6 +8424,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "комп'ютер",
@@ -8455,6 +8487,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "постійне платіжне доручення",
@@ -8505,6 +8538,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "курс німецької мови",
@@ -8563,6 +8597,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "документ",
@@ -8618,6 +8653,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "принтер",
@@ -8673,6 +8709,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "покупка (куплений товар)",
@@ -8741,6 +8778,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "батьківські збори",
@@ -8782,6 +8820,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "розклад",
@@ -8845,6 +8884,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "велосипед",
@@ -8920,6 +8960,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "поїздка",
@@ -8986,6 +9027,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "фірма (компанія)",
@@ -9101,6 +9143,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "літак",
@@ -9165,6 +9208,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "бланк (формуляр)",
@@ -9239,6 +9283,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "підвищення кваліфікації",
@@ -9288,6 +9333,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "сніданок",
@@ -9350,6 +9396,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "збір (плата за послугу)",
@@ -9431,6 +9478,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "гроші",
@@ -9493,6 +9541,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "банкомат",
@@ -9548,6 +9597,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "овочі",
@@ -9604,6 +9654,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "багаж",
@@ -9677,6 +9728,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "граматика",
@@ -9739,6 +9791,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "мобільний телефон",
@@ -9818,6 +9871,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "будинок",
@@ -9890,6 +9944,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "комендант будинку (завгосп)",
@@ -9963,6 +10018,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "зошит",
@@ -10019,6 +10075,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "опалення",
@@ -10074,6 +10131,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "картка (банківська)",
@@ -10138,6 +10196,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "каса",
@@ -10178,6 +10237,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "шкільна поїздка (екскурсія класу)",
@@ -10236,6 +10296,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "одяг",
@@ -10311,6 +10372,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "колега",
@@ -10366,6 +10428,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "рахунок у банку",
@@ -10415,6 +10478,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "лікарня",
@@ -10497,6 +10561,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "вчителька",
@@ -10569,6 +10634,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "ліки",
@@ -10643,6 +10709,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "відділ реєстрації місця проживання",
@@ -10692,6 +10759,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "сусід",
@@ -10755,6 +10823,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "пацієнт",
@@ -10810,6 +10879,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "рахунок (за товар, послугу)",
@@ -10876,6 +10946,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "речення",
@@ -10931,6 +11002,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "ключ",
@@ -10994,6 +11066,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "учень",
@@ -11074,6 +11147,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "смартфон",
@@ -11136,6 +11210,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "дитячий майданчик",
@@ -11192,6 +11267,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "мовний курс",
@@ -11241,6 +11317,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "місто",
@@ -11303,6 +11380,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "навчання в університеті",
@@ -11383,6 +11461,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "домовлена зустріч (запис на певний час)",
@@ -11441,6 +11520,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "переїзд",
@@ -11496,6 +11576,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "університет",
@@ -11559,6 +11640,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "заняття (уроки)",
@@ -11642,6 +11724,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "медичне обстеження (огляд)",
@@ -11726,6 +11809,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "страхування",
@@ -11783,6 +11867,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "поїзд",
@@ -11846,6 +11931,7 @@
           "ai_model": "claude-sonnet-5-5"
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "проїхати певний маршрут",
@@ -11904,6 +11990,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "здати (документ)",
@@ -12005,6 +12092,7 @@
           "ai_model": "claude-sonnet-5-5"
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "зняти гроші з рахунку",
@@ -12085,6 +12173,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "забрати (документ, посилку, дитину)",
@@ -12165,6 +12254,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "закінчити (навчання, справу)",
@@ -12254,6 +12344,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "прибути (на місце)",
@@ -12355,6 +12446,15 @@
           "ai_model": "claude-sonnet-5-5"
         }
       },
+      "reflexive_case": {
+        "value": "Akk",
+        "provenance": {
+          "kind": "curated",
+          "source": "https://de.wiktionary.org/wiki/anmelden",
+          "ai_family": null,
+          "ai_model": null
+        }
+      },
       "uk_to_de_prompts": [
         {
           "value": "зареєструватися (в установі)",
@@ -12438,6 +12538,7 @@
           "ai_model": "claude-sonnet-5-5"
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "записати або зареєструвати когось",
@@ -12522,6 +12623,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "зателефонувати (комусь)",
@@ -12617,6 +12719,7 @@
           "ai_model": "claude-sonnet-5-5"
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "підключити (прилад до чогось)",
@@ -12685,6 +12788,7 @@
           "ai_model": "claude-sonnet-5-5"
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "відповісти (на запитання)",
@@ -12758,6 +12862,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "працювати",
@@ -12824,6 +12929,7 @@
           "ai_model": "claude-sonnet-5-5"
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "витратити гроші",
@@ -12908,6 +13014,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "вимкнути (прилад)",
@@ -12976,6 +13083,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "майструвати (поробки власноруч)",
@@ -13041,6 +13149,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "будувати",
@@ -13115,6 +13224,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "подати заяву на отримання",
@@ -13200,6 +13310,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "опрацьовувати (заяву, справу)",
@@ -13290,6 +13401,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "починати",
@@ -13390,6 +13502,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "описати",
@@ -13455,6 +13568,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "оглянути (квартиру, пам'ятку)",
@@ -13520,6 +13634,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "обговорити",
@@ -13579,6 +13694,7 @@
           "ai_model": "claude-sonnet-5-5"
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "скласти (іспит)",
@@ -13664,6 +13780,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "замовити (товар, послугу)",
@@ -13729,6 +13846,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "підтвердити",
@@ -13787,6 +13905,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "відвідати (місце, людину)",
@@ -13860,6 +13979,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "доглядати (за дітьми)",
@@ -13925,6 +14045,15 @@
           "source": null,
           "ai_family": "anthropic",
           "ai_model": "claude-sonnet-5-5"
+        }
+      },
+      "reflexive_case": {
+        "value": "Akk",
+        "provenance": {
+          "kind": "curated",
+          "source": "https://de.wiktionary.org/wiki/bewerben",
+          "ai_family": null,
+          "ai_model": null
         }
       },
       "uk_to_de_prompts": [
@@ -13994,6 +14123,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "оплатити (рахунок, покупку)",
@@ -14086,6 +14216,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "залишитися",
@@ -14172,6 +14303,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "принести (щось кудись)",
@@ -14265,6 +14397,7 @@
           "ai_model": "claude-sonnet-5-5"
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "навести лад",
@@ -14332,6 +14465,7 @@
           "ai_model": "claude-sonnet-5-5"
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "відвезти (кого-небудь кудись)",
@@ -14424,6 +14558,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "забронювати (квиток, номер)",
@@ -14482,6 +14617,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "продиктувати слово по літерах",
@@ -14539,6 +14675,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "робити покупки",
@@ -14613,6 +14750,7 @@
           "ai_model": "claude-sonnet-5-5"
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "запросити (на співбесіду, на захід)",
@@ -14686,6 +14824,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "подати (документи, заяву)",
@@ -14744,6 +14883,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "увімкнути (прилад)",
@@ -14811,6 +14951,7 @@
           "ai_model": "claude-sonnet-5-5"
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "сісти (у транспорт)",
@@ -14878,6 +15019,7 @@
           "ai_model": "claude-sonnet-5-5"
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "внести гроші на рахунок",
@@ -14961,6 +15103,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "стягнути (платіж, орендну плату)",
@@ -15010,6 +15153,7 @@
           "ai_model": "claude-sonnet-5-5"
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "звести стіну або перегородку",
@@ -15077,6 +15221,15 @@
           "ai_model": "claude-sonnet-5-5"
         }
       },
+      "reflexive_case": {
+        "value": "Akk",
+        "provenance": {
+          "kind": "curated",
+          "source": "https://de.wiktionary.org/wiki/empfehlen",
+          "ai_family": null,
+          "ai_model": null
+        }
+      },
       "uk_to_de_prompts": [
         {
           "value": "рекомендується",
@@ -15135,6 +15288,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "порекомендувати",
@@ -15209,6 +15363,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "отримати",
@@ -15282,6 +15437,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "пояснити",
@@ -15349,6 +15505,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "встигнути на (поїзд)",
@@ -15398,6 +15555,7 @@
           "ai_model": "claude-sonnet-5-5"
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "розповісти (про щось)",
@@ -15478,6 +15636,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "їхати (транспортом)",
@@ -15550,6 +15709,7 @@
           "ai_model": "claude-sonnet-5-5"
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "вважати (якимось)",
@@ -15600,6 +15760,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "знайти",
@@ -15679,6 +15840,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "запитати",
@@ -15760,6 +15922,7 @@
           "ai_model": "claude-sonnet-5-5"
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "годувати груддю",
@@ -15809,6 +15972,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "дати",
@@ -15892,6 +16056,7 @@
           "ai_model": "claude-sonnet-5-5"
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "існувати, бути наявним",
@@ -15974,6 +16139,7 @@
           "ai_model": "claude-sonnet-5-5"
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "відправлятися (про транспорт)",
@@ -16058,6 +16224,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "піти (пішки)",
@@ -16176,6 +16343,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "мати",
@@ -16233,6 +16401,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "опалювати (приміщення)",
@@ -16290,6 +16459,7 @@
           "ai_model": "claude-sonnet-5-5"
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "допомогти (комусь у чомусь)",
@@ -16358,6 +16528,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "піти по щось і принести",
@@ -16431,6 +16602,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "слухати (чути)",
@@ -16513,6 +16685,7 @@
           "ai_model": "claude-sonnet-5-5"
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "слухатися",
@@ -16579,6 +16752,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "зробити щеплення",
@@ -16660,6 +16834,7 @@
           "ai_model": "claude-sonnet-5-5"
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "поінформувати (про щось)",
@@ -16735,6 +16910,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "купити",
@@ -16815,6 +16991,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "прийти",
@@ -16921,6 +17098,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "виправити",
@@ -17006,6 +17184,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "коштувати",
@@ -17061,6 +17240,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "працювати (про механізм)",
@@ -17126,6 +17306,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "вчити",
@@ -17225,6 +17406,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "читати",
@@ -17311,6 +17493,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "провітрювати",
@@ -17377,6 +17560,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "робити",
@@ -17451,6 +17635,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "малювати",
@@ -17528,6 +17713,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "позначити",
@@ -17612,6 +17798,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "виміряти",
@@ -17677,6 +17864,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "орендувати (житло)",
@@ -17750,6 +17938,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "взяти",
@@ -17825,6 +18014,7 @@
           "ai_model": "claude-sonnet-5-5"
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "приймати (ліки, ванну)",
@@ -17876,6 +18066,7 @@
           "ai_model": "claude-sonnet-5-5"
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "поїхати (автобусом)",
@@ -17934,6 +18125,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "організувати",
@@ -18006,6 +18198,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "запакувати (речі, продукти)",
@@ -18074,6 +18267,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "припаркувати",
@@ -18131,6 +18325,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "скуштувати",
@@ -18216,6 +18411,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "перевірити",
@@ -18288,6 +18484,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "прибирати (приміщення)",
@@ -18365,6 +18562,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "рахувати (обчислювати)",
@@ -18445,6 +18643,7 @@
           "ai_model": "claude-sonnet-5-5"
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "розраховувати (на щось)",
@@ -18511,6 +18710,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "подорожувати",
@@ -18575,6 +18775,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "відремонтувати",
@@ -18661,6 +18862,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "відправити (поштою)",
@@ -18744,6 +18946,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "закрити",
@@ -18817,6 +19020,7 @@
           "ai_model": "claude-sonnet-5-5"
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "укласти (договір)",
@@ -18866,6 +19070,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "написати",
@@ -18942,6 +19147,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "побачити",
@@ -19014,6 +19220,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "бути",
@@ -19083,6 +19290,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "надіслати (електронною поштою)",
@@ -19158,6 +19366,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "заощаджувати",
@@ -19232,6 +19441,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "зберегти (файл)",
@@ -19290,6 +19500,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "грати",
@@ -19361,6 +19572,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "говорити",
@@ -19459,6 +19671,7 @@
           "ai_model": "claude-sonnet-5-5"
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "вийти (з транспорту)",
@@ -19516,6 +19729,7 @@
           "ai_model": "claude-sonnet-5-5"
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "сісти (в транспорт)",
@@ -19573,6 +19787,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "навчатися в університеті",
@@ -19647,6 +19862,7 @@
           "ai_model": "claude-sonnet-5-5"
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "шукати (щось, когось)",
@@ -19720,6 +19936,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "помінятися (чимось)",
@@ -19778,6 +19995,7 @@
           "ai_model": "claude-sonnet-5-5"
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "брати участь (у чомусь)",
@@ -19835,6 +20053,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "нести",
@@ -19916,6 +20135,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "випити",
@@ -19989,6 +20209,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "переїхати (на нове житло)",
@@ -20055,6 +20276,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "підписати",
@@ -20122,6 +20344,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "обстежити",
@@ -20195,6 +20418,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "домовитися (про зустріч)",
@@ -20264,6 +20488,7 @@
           "ai_model": "claude-sonnet-5-5"
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "порівняти (з чимось)",
@@ -20330,6 +20555,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "продати",
@@ -20402,6 +20628,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "виписати (ліки)",
@@ -20469,6 +20696,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "зрозуміти",
@@ -20543,6 +20771,15 @@
           "ai_model": "claude-sonnet-5-5"
         }
       },
+      "reflexive_case": {
+        "value": "Akk",
+        "provenance": {
+          "kind": "curated",
+          "source": "https://de.wiktionary.org/wiki/vorbereiten",
+          "ai_family": null,
+          "ai_model": null
+        }
+      },
       "uk_to_de_prompts": [
         {
           "value": "підготуватися (до чогось)",
@@ -20608,6 +20845,7 @@
           "ai_model": "claude-sonnet-5-5"
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "підготувати (щось)",
@@ -20673,6 +20911,7 @@
           "ai_model": "claude-sonnet-5-5"
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "представити (щось комусь)",
@@ -20731,6 +20970,7 @@
           "ai_model": "claude-sonnet-5-5"
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "чекати (на когось, щось)",
@@ -20813,6 +21053,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "помити",
@@ -20884,6 +21125,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "ставати",
@@ -20958,6 +21200,7 @@
           "ai_model": "claude-sonnet-5-5"
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "бути (пасивний стан)",
@@ -21008,6 +21251,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "повторити",
@@ -21088,6 +21332,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "жити",
@@ -21171,6 +21416,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "заплатити (гроші)",
@@ -21251,6 +21497,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "показати",
@@ -21326,6 +21573,7 @@
           "ai_model": "claude-sonnet-5-5"
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "переїхати (до іншого міста)",
@@ -21375,6 +21623,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "відкрити",
@@ -21459,6 +21708,7 @@
           "ai_model": null
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "відпрацьовувати (вміння)",
@@ -21541,6 +21791,7 @@
           "ai_model": "claude-sonnet-5-5"
         }
       },
+      "reflexive_case": null,
       "uk_to_de_prompts": [
         {
           "value": "переказати (гроші)",

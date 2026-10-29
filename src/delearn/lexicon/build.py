@@ -8,10 +8,11 @@ from collections import Counter
 from dataclasses import dataclass
 from importlib.resources import files
 from pathlib import Path
+from typing import get_args
 
 from delearn.api.models import BankBundle
 from delearn.lexicon.models import (
-    PROVENANCE_KINDS, Curation, Evidence, Fact, Inventory, Lemma, NounFacts, Provenance, Sense, VerbFacts,
+    PROVENANCE_KINDS, Curation, Evidence, Fact, Inventory, Lemma, NounFacts, Provenance, ReflexiveCase, Sense, VerbFacts,
 )
 from delearn.lexicon.sources import DEWIKTIONARY, RUWIKTIONARY, fetch, page_url
 from delearn.repro import ROOT
@@ -201,6 +202,12 @@ def word_provenance(
     return AI
 
 
+def reflexive_fact(curation: Curation) -> Fact | None:
+    if curation.reflexive_case is None:
+        return None
+    return Fact(value=curation.reflexive_case, provenance=Provenance(kind="curated", source=page_url(DEWIKTIONARY, curation.lemma)))
+
+
 def build_sense(entry: dict, curation: Curation, construction: Fact, items: list[str], cache: Path) -> Sense:
     lemma = curation.lemma
     uk_by_sense, ru_words, pivot = translation_candidates(entry, curation, cache)
@@ -225,6 +232,7 @@ def build_sense(entry: dict, curation: Curation, construction: Fact, items: list
 
     return Sense(
         sense_id=f"{lemma}#{curation.gloss}", lemma=lemma, pos=curation.pos, construction=construction,
+        reflexive_case=reflexive_fact(curation),
         uk_to_de_prompts=facts(prompts), de_to_uk_answers=facts(answers), bank_items=items, evidence=evidence,
     )
 
@@ -269,6 +277,7 @@ def build_inventory(curations: list[Curation], bank: BankLemmas, cache: Path) ->
 def inventory_facts(inventory: Inventory) -> list[Fact]:
     """Every key field of the inventory."""
     facts = [sense.construction for sense in inventory.senses]
+    facts += [sense.reflexive_case for sense in inventory.senses if sense.reflexive_case]
     for row in inventory.lemmas:
         group = row.noun or row.verb
         facts += [getattr(group, name) for name in type(group).model_fields if getattr(group, name) is not None]
@@ -326,6 +335,8 @@ def report(inventory: Inventory) -> str:
         lines.append(f"{name} senses written only by AI: {sum(1 for kinds in by_sense.values() if set(kinds) == {'ai'})}")
     translated = {s.lemma for s in inventory.senses if s.uk_to_de_prompts and s.de_to_uk_answers}
     missing = sorted(row.lemma for row in inventory.lemmas if row.lemma not in translated)
+    cases = Counter(s.reflexive_case.value for s in inventory.senses if s.reflexive_case)
+    lines.append("Reflexive senses by case of sich: " + ", ".join(f"{case} {cases[case]}" for case in get_args(ReflexiveCase)))
     lines.append(f"Lemmas without any translation: {len(missing)}" + (": " + ", ".join(missing) if missing else ""))
     return "\n".join(lines)
 

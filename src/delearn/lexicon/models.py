@@ -1,12 +1,15 @@
 """Inventory records: every key field carries the provenance of its value."""
 from __future__ import annotations
 
-from typing import Literal
+import re
+from typing import Literal, get_args
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 ProvenanceKind = Literal["wiktionary-de", "ru-pivot", "ai", "curated"]
 PROVENANCE_KINDS = ("wiktionary-de", "ru-pivot", "ai", "curated")
+ReflexiveCase = Literal["Akk", "Dat"]
+REFLEXIVE_WORD = re.compile(r"\bsich\b")
 
 
 class Strict(BaseModel):
@@ -49,10 +52,19 @@ class Sense(Strict):
     lemma: str
     pos: Literal["NOUN", "VERB"]
     construction: Fact
+    reflexive_case: Fact | None  # case of the reflexive pronoun (Akk or Dat): set exactly when the construction has "sich"
     uk_to_de_prompts: list[Fact] = Field(min_length=1)
     de_to_uk_answers: list[Fact] = Field(min_length=1)
     bank_items: list[str] = Field(min_length=1)
     evidence: list[Evidence]
+
+    @model_validator(mode="after")
+    def _case_exactly_for_reflexive_senses(self) -> Sense:
+        if bool(REFLEXIVE_WORD.search(self.construction.value)) != (self.reflexive_case is not None):
+            raise ValueError(f"{self.sense_id}: a reflexive case is recorded exactly for constructions with 'sich'")
+        if self.reflexive_case is not None and self.reflexive_case.value not in get_args(ReflexiveCase):
+            raise ValueError(f"{self.sense_id}: the reflexive case must be one of {get_args(ReflexiveCase)}")
+        return self
 
 
 class NounFacts(Strict):
@@ -86,6 +98,8 @@ class Curation(Strict):
     ``de_gloss`` pins the start of the dictionary gloss of ``de_sense``, so a reordered or changed
     extract fails the build instead of attaching translations to another meaning. ``items`` lists
     the bank item ids the sense covers; it may be omitted only when the lemma has a single sense.
+    ``reflexive_case`` is the case of ``sich`` (Akk: ich freue mich; Dat: ich merke mir etwas); the
+    dictionary does not list it, so it is curated for every construction with ``sich``.
     """
 
     pos: Literal["NOUN", "VERB"]
@@ -95,6 +109,7 @@ class Curation(Strict):
     de_gloss: str | None = None
     items: list[str] | None = None
     construction: str | None = None
+    reflexive_case: ReflexiveCase | None = None
     prompts: list[str] | None = None
     answers: list[str] | None = None
     entry: int = 0
