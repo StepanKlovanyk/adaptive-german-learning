@@ -204,3 +204,94 @@ Completed panels emit numerical JSON, `T13_e4_primary`/`T14_e4_paired`/
 allocation figures with exact series/hash JSON sidecars. Sensitivity aggregation
 adds its paired-difference figure. Missing or failed scientific panels have no
 invented result tables or empty success plots.
+
+## Exploratory extension: two-slot composite actions
+
+This is a sensitivity analysis, **not part of the registered protocol**. The registered commands, `registration.json`
+and every file they write are unchanged; the extension is the separate `stacked` command (`simulation/stacked.py`)
+and writes only to its own run directory. Nothing in it is a confirmatory result, and it uses a scenario seed of its
+own (derived like the engineering seeds, from `<scheduler namespace>:stacked/<scenario>`), so it does not reuse the
+registered encounters.
+
+```powershell
+uv run python -m delearn.simulation stacked --fit-dir runs/simulation-fit --catalog-dir runs/simulation-catalog --learners 10 --days 3 --alphas .25,.5,.75,1 --workers 8 --run simulation-stacked-smoke
+```
+
+`--days` takes 1..90, `--first-learner` offsets the learner ids, and at least two learners are needed for the
+intervals. The scenario is `primary_nested_family` (600 s a day, warm start).
+
+### What it measures
+
+It asks how the planner v2 (`learning.stacking.StackingScheduler`) behaves when an anchor action (a review or an
+introduction) may carry one attached slot, as a function of what the attached slot costs. Three policies run on the same learners and the same
+encounters:
+
+- `single`: planner v2 with no composite actions. It does not depend on the cost fraction, so it runs once per learner
+  and is shared by every alpha contrast.
+- `stacked`: composites allowed, accepted by the rate rule (the pair must not lower the gain per second and must add
+  value on its own targets).
+- `stacked_positive`: the ablation, accepting any partner that adds value on its own targets. It exists only to
+  measure the rule the rate gate rejects.
+
+The composite actions are built when the catalog is loaded: a two-slot typing task for every ordered pair of catalog
+units of one lemma (92 lemmas of the 500-unit catalog have two or more forms). Each slot carries its own unit's
+catalog key, the slots are independent and neither depends on the other. They are not written into the catalog run.
+
+The attached-slot cost fraction `alpha` takes the values .25, .5, .75 and 1. A composite costs the anchor's known cost
+plus `alpha` times the attached unit's own known one-slot cost, so the driver only supplies one-slot costs, drawn as
+in the registered experiment. The values of `alpha` are scenarios of an assumption, not an interval and not a
+measurement; no composite duration has been measured.
+
+Common random numbers carry over from the registered experiment with these rules. Each slot is an encounter of its own
+unit and its ordinal advances separately. Truth is one draw per slot, `uniform(seed, learner, unit, ordinal,
+'response')`, and both slots of an action read the hidden learner as it was before the action, then update it. The
+observed events are built by the same outcome kernel (`binary_recall_v2`) that the planner forecasts with, never by
+the driver. Session ids do not contain the policy name, so the hash part of the planner's tie-break is identical
+across policies.
+
+Outputs, under the run directory: `endpoints.parquet` (one row per learner and variant), `daily.parquet` (probes and
+the session ledger by day), per-learner action traces that name the attached unit, `summary.json`, `benchmark.json`
+and `resolved.json`. The probes are daily and read-only: the **weighted retained** value (the sum over units of the
+unit's target weight times the true recall probability, with the weights of the slot kinds: 1 for noun gender, .5 for
+the present-tense form) and the unweighted retained count. In this catalog the noun weight applies to the recall of an
+isolated noun form, so the weighted value is not separately measured gender knowledge.
+
+`summary.json` has, for each alpha, the day-`D` means per policy and the paired mean differences `stacked - single`,
+`stacked_positive - single` and `stacked - stacked_positive` for the weighted retained value, the retained count and
+the number of introduced units. The intervals are 95% percentile bootstrap intervals (the registered bootstrap seed
+and draw count) that resample whole learners, one resample for every contrast, metric and alpha, so a learner's
+differences move together. The means also cover the number of tasks, attachments and the attachment rate (attachments
+over tasks), introduction and review slots, introduced units, time used with its review and new-material parts, and
+cap hits. Review and new seconds are split by the planner's own formula for a mixed action and checked, session by
+session, to add up to the accounted time. A cap hit is a unit that took its two slots, or a lemma that took its four
+tasks, in a session.
+
+### Interpretation and hypotheses
+
+The contrast is conditional on the nested HLR simulator and on the assumed second-slot cost. It measures the whole
+two-slot rule, not only saved seconds: a pair gives the lemma one observation where two single tasks give two, an
+attached introduction uses less new-material time, the lemma cap counts tasks, and pairs change repeat spacing. A
+difference may therefore have a cause other than time saved, and the experiment does not separate the causes.
+
+These hypotheses were fixed before the first run and can be refuted by it:
+
+1. At `alpha = 1` the rate rule attaches rarely and `stacked` is close to `single`.
+2. `stacked` is not worse than `stacked_positive`.
+3. Any benefit of `stacked` is larger at `alpha = .25` than at `alpha = 1`.
+
+A result against them is reported as found.
+
+### Limits
+
+- Exploratory: the family of runs is not corrected for multiplicity and no confirmatory claim follows from it.
+- The planner is a greedy one-step rule. An attachment can crowd out a better later task, and a refused one can leave
+  seconds unused; the exact oracle on small fixtures measures that gap, this simulation does not.
+- The composite is a pair of same-lemma forms with independent slots. Real stacked tasks (a noun with its article and
+  case, a verb with its auxiliary) will have dependent slots and different costs.
+- The two slots of an action succeed or fail independently given the learner state, in both the planner's forecast and
+  the simulator. The simulator and the planner's predictor are related nested HLR models, so agreement between them is
+  built in.
+- Baselines (Leitner, fixed interval) are not run with composites; the comparison isolates the attachment rule against
+  the one-slot planner v2.
+- A short smoke run shows that the pipeline works, not a day-90 effect. Only a longer panel, sized after the smoke
+  timings, can speak to the hypotheses.

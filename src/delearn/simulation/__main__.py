@@ -24,6 +24,15 @@ def main():
     panel.add_argument('--policies', default='proposed,leitner,fixed')
     panel.add_argument('--run', required=True)
     panel.add_argument('--workers', type=int, default=1)
+    stacked = sub.add_parser('stacked', help='exploratory: planner v2 with and without two-slot composite actions')
+    stacked.add_argument('--fit-dir', type=Path, required=True)
+    stacked.add_argument('--catalog-dir', type=Path, required=True)
+    stacked.add_argument('--learners', type=int, required=True)
+    stacked.add_argument('--first-learner', type=int, default=0)
+    stacked.add_argument('--days', type=int, required=True)
+    stacked.add_argument('--alphas', default='.25,.5,.75,1', help='attached-slot cost fractions, comma-separated')
+    stacked.add_argument('--run', required=True)
+    stacked.add_argument('--workers', type=int, default=1)
     for name in ('pilot', 'run', 'sensitivity'):
         command = sub.add_parser(name)
         command.add_argument('--fit-dir', type=Path, required=True)
@@ -73,6 +82,11 @@ def main():
         from delearn.simulation.validation import validate_saved
         verify(args.source)
         print(validate_saved(args.source))
+    elif args.operation == 'stacked':
+        from delearn.simulation.stacked import run_stacked
+        run_stacked(create(args.run, args.operation), args.fit_dir, args.catalog_dir,
+                    list(range(args.first_learner, args.first_learner+args.learners)), days=args.days,
+                    alphas=[float(x) for x in args.alphas.split(',')], workers=args.workers)
     elif args.operation == 'panel':
         from delearn.simulation.runner import run_panel
         scenario = development_scenario(args.scenario)
