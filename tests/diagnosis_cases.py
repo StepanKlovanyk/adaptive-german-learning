@@ -48,8 +48,10 @@ def task(cells, expected_ids, c, *, complete=True, alternatives=(), sentence='{g
     lexicon = resource(cells, c, complete=complete, alternatives=alternatives, sentence=sentence)
     host = host or c.target_lemma_id.split(':', 2)[2]
     pos = c.target_lemma_id.split(':')[1]
-    unit = UnitRef(unit_id=c.target_lemma_id + '|authored.slot.v1', lemma_id=c.target_lemma_id, lemma=host,
-                   form_id='authored.slot.v1', form=Morph(pos=pos))
+    # A unit has one slot kind (and so one planning weight): case drills use their own form of the host noun.
+    form_id = 'authored.case.v1' if c.skill == 'prep_case' else 'authored.slot.v1'
+    unit = UnitRef(unit_id=c.target_lemma_id + '|' + form_id, lemma_id=c.target_lemma_id, lemma=host,
+                   form_id=form_id, form=Morph(pos=pos))
     key = build_key(key_id='key-' + c.constraint_id, exercise_id='exercise-' + c.constraint_id, revision=1,
                     sentence_with_marker=sentence, canonical_cell_id=expected_ids[0], accepted_cell_ids=expected_ids,
                     target_unit=unit, constraints=[c], lexicon=lexicon)

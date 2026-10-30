@@ -28,6 +28,7 @@ from delearn.knowledge.pfa import propensity
 from delearn.learning.duration import DurationHistory
 from delearn.learning.forecast import Candidate
 from delearn.learning.policy import Scheduler, Selection, Session
+from delearn.learning.stacking import StackingScheduler, unit_streaks
 from delearn.learning.state import Reducer, snapshot
 from delearn.repro import digest
 from delearn.storage.database import migrate, transaction
@@ -187,16 +188,19 @@ class Application:
 
     def scheduler(self, store, db, candidates):
         history = DurationHistory()
+        # Composite actions have their own cost model and stay out of the one-slot duration strata.
         completed = [
             action
             for row in db.execute("SELECT body FROM app_sessions")
             for action in Session.model_validate_json(row[0]).completed
+            if action.attached is None
         ]
         for action in sorted(
             completed, key=lambda a: (a.ended_at_ms, a.duration.action_id)
         ):
             history = history.add(action.duration)
-        return Scheduler(store.reducer, candidates, history)
+        streaks = unit_streaks(e.event for e in store.envelopes(db))
+        return StackingScheduler(store.reducer, candidates, history, streaks=streaks)
 
     def candidates(self, entries):
         candidates = []

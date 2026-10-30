@@ -19,7 +19,7 @@ ENTRIES = [entry for bundle in BANKS for entry in bundle.entries]
 
 
 MAPPINGS = dict(key_validator="dictionary_cells", certifier="choice_certificate", diagnosis="paradigm_sets",
-                credit="assessed_features", wording="grammar", skill_state=True, lemma_hint=True, ready_stages=("contract",))
+                credit="assessed_features", wording="grammar", skill_state=True, lemma_hint=True, ready_stages=("contract",), target_weight=.5)
 TRANSLATION_KINDS = ("translate_uk_de", "translate_de_uk")
 
 
@@ -43,7 +43,7 @@ def test_registry_holds_exactly_the_v1_skills_with_every_mapping():
 
 def test_a_kind_missing_a_mapping_fails_fast():
     for missing in ("unit_kind", "constraint_kind", "instruction_code", "label", "aliases", "simulator", "key_validator",
-                    "certifier", "diagnosis", "credit", "wording", "skill_state", "lemma_hint", "ready_stages"):
+                    "certifier", "diagnosis", "credit", "wording", "skill_state", "lemma_hint", "ready_stages", "target_weight"):
         fields = dict(kind="k", unit_kind="form", constraint_kind="c", instruction_code="i", label="l", aliases=("a",), simulator=None,
                       **MAPPINGS)
         del fields[missing]

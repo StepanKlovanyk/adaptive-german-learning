@@ -59,6 +59,20 @@
       "title": "New Time Remaining",
       "type": "number"
     },
+    "policy_version": {
+      "anyOf": [
+        {
+          "maxLength": 200,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Policy Version"
+    },
     "predicted_gain": {
       "title": "Predicted Gain",
       "type": "number"

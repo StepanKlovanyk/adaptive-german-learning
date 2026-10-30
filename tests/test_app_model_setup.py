@@ -59,7 +59,7 @@ def test_setup_copies_and_loads_frozen_model_and_map(tmp_path, inputs):
     )
     assert result["predictor_artifact_sha256"] == predictor.artifact_sha256
     assert result["calibrators_sha256"] == sha256(maps)
-    assert result["units"] == 5  # seven fixture skills share five canonical units
+    assert result["units"] == 6  # seven fixture skills share six units: article gender and case drills use different forms
     assert cfg.calibration.parameter == DEFAULT_TEMPERATURE
     assert load_json(output / "setup.json") == result
     assert all(

@@ -213,7 +213,7 @@ time, unit and item identity. Not-due practice is allowed only without a feasibl
 due/new action and with positive gain. Aging may override negative gain and is
 recorded explicitly. Urgency never changes knowledge state.
 
-Automatic format uses MC below skill propensity `.55` when certified choices
+In `direct_gain_v1`, automatic format uses MC below skill propensity `.55` when certified choices
 exist; otherwise typing. Missing MC is logged as a bank-constrained typing
 choice. Explicit format scope overrides that heuristic. It is not a calibrated
 remediation rule.
@@ -232,6 +232,71 @@ and complete with `known_cost=True`. Cost generation, stable encounter ordinals
 and common-random-number channels belong to the simulator; the scheduler never
 draws/retries a cost or sees simulator truth.
 
+### Planner v2 (`direct_gain_v2`)
+
+`StackingScheduler` (in `learning/stacking.py`) is the planner the application runs. It keeps the session ledger,
+the horizon, the new-material dose, the review reservations and the repeat spacing of v1, and changes what an action
+is worth, how its format is chosen and how ties are broken. Decisions it records carry
+`policy_version: direct_gain_v2`; v1 decisions have no such field, so their ids and stored sessions are unchanged.
+The simulation and the v1 controls still use `Scheduler`.
+
+**Target weights.** The value of an action is the change in a weighted sum of horizon recall. The weight of a unit is
+the weight of the slot kind that targets it: `1` for `noun_gender` and the two translation kinds, `.5` for the other
+grammar kinds. The weights sit on slot kinds, not on unit kinds, because every grammar unit kind is `form`, so a unit
+kind could not tell a gender drill from a case drill. A unit's weight comes from the slot kind of every one-slot
+candidate for it (the skill its item is served under, whether or not its bank is ready) and of every frozen task
+slot, so bank readiness never changes a weight. A unit targeted by kinds of different weights is a configuration error
+and stops the scheduler at construction. The weighted gain of a one-slot action is exactly its
+weight times the v1 gain. The weights are a design choice, not a measured quantity.
+
+**Format ladder.** With automatic format a unit is typed when its last two answers (counted over the journal; a don't
+know ends the streak, a neutral outcome is skipped, a voided answer counts for nothing) were successes and its recall
+is at least `.7`; otherwise it gets a choice if a certified choice candidate exists, else typing. The streak ignores the
+format of the earlier answers. The `.7` threshold is preliminary: it is not calibrated, and moving it changes the
+format of an action and with it the cost stratum (typed or choice) its review reservation is drawn from. An explicit
+format scope overrides the ladder.
+
+**Ranking.** Candidates are ranked by weighted gain per reserved second, then earlier due time, then least recently
+served skill, then least recently served answer surface in the session, then a hash of the session and unit, then the
+item identity. The hash avoids a fixed alphabetical preference. The aging override orders by due time, then the hash.
+
+**Composite actions.** After the anchor is chosen as in v1 among one-slot actions, the planner may attach one more
+slot (a second unit of a two-slot task) to the same action. The task must keep the anchor's exact key: same key id,
+revision, contract hash, skill and format. The cost is `c_A + alpha * c_v`, where `c_v` is the attached unit's own
+standalone cost and `alpha = .5` is an assumption (the attached slot shares the sentence and the reading time), not a
+measured fraction. A composite is accepted only if it adds value on its own and does not lower the rate:
+
+- `g_c - g_A' > 0`, where `g_c` is the weighted gain of the composite and `g_A'` the gain of the anchor alone,
+  both measured on the same two targets, so that spillover to the attached unit through a shared lemma is counted
+  on both sides;
+- `g_c / cost_c >= g_A' / c_A` (the rate rule). The `positive` ablation drops this second test.
+
+Among the accepted partners the one with the highest marginal rate `(g_c - g_A') / (cost_c - c_A)` is attached.
+Caps count slots per unit and tasks per lemma. For the new-material dose, the new part of a composite is the anchor
+cost when the anchor is an introduction plus `alpha * c_v` when the attached unit is new, and the actual duration is
+split in the same proportions; a reviewed attached unit releases its reservation. Composite completions do not feed
+the app's duration estimates.
+
+**Joint kernel `binary_recall_v2`.** A composite has four outcome branches (anchor failed or succeeded, attached
+failed or succeeded), assumed independent given the learner state, each with its own v2 answer and feedback events.
+A failure writes a unit atom only, with reason `binary_incorrect`. A dependent attached slot gets neutral evidence
+when the anchor fails. The forecast works on a restricted checkpoint (the two units, their lemma and morph
+aggregates and the whole skill state) that predicts like the full one; composite forecasts are not memoized. Slots with
+sub-choices are rejected. The independence assumption is the main simplification: one sentence can make the two
+answers correlated.
+
+**Oracle v2.** `uv run dlab scheduler oracle-check --planner v2` enumerates, for up to eight units and one to four
+actions, every anchor alone or with every physically feasible partner (including partners the rate rule would refuse),
+using the same kernel, and maximises the weighted terminal value over all units. The greedy side is
+`StackingScheduler.choose`. The report carries the gap and the share of greedy actions that attach a second slot.
+
+**Limits.** The planner is greedy: it picks one action at a time and gives no guarantee for the whole session. The
+oracle compares it with the optimum on tiny fixtures only. Open edge cases: a unit may appear in a task without a
+one-slot candidate of its own (it is then reported as having no one-slot anchor and cannot anchor); composite
+and one-slot actions are compared only through the anchor, so the best composite for a worse anchor is never
+considered; attachment is limited to two slots, and the oracle fixtures build composites only for units of one lemma;
+the cost of a unit never seen in a given mode falls back to the priors above.
+
 ## Reproducible mathematical controls
 
 Run from a committed source tree; outputs stay in ignored `runs/`:
@@ -241,6 +306,7 @@ uv run pytest tests/property/test_knowledge_state.py tests/property/test_schedul
 uv run dlab state replay-check --events 10000 --seed 2718 --run state-replay
 uv run dlab scheduler constraint-check --sessions 1000 --seed 2718 --run scheduler-constraints
 uv run dlab scheduler oracle-check --max-units 8 --run scheduler-oracle
+uv run dlab scheduler oracle-check --planner v2 --max-units 8 --run scheduler-oracle-v2
 uv run dlab verify learning --run state-replay,scheduler-constraints,scheduler-oracle
 ```
 

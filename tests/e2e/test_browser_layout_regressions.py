@@ -200,7 +200,8 @@ def test_session_start_field_is_not_covered_by_footer(browser_app):
     size = f"{page.viewport_size['width']}x{page.viewport_size['height']}"
     b.login()
     page.locator("#start-btn").click()
-    field = page.locator("#answer")
+    # Automatic format: the first control is the answer field or, for a unit without answers yet, the first option.
+    field = page.locator("#answer, .option").first
     expect(field).to_be_visible()
     _assert_control_unobscured(field, "session field initial " + size, scroll=False)
     b.snap(f"exercise-session-start-{size}")

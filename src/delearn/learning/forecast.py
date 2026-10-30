@@ -1,21 +1,46 @@
 """Explicit binary-recall forecast; no fabricated grammatical failure branch."""
 from __future__ import annotations
 
-from typing import Literal
+import math
+from itertools import product
+from typing import Literal, NamedTuple
 
 from pydantic import Field, model_validator
 
 from delearn.domain.boundaries import validate_pair
 from delearn.domain.contracts import (EvidenceAtom, Exercise, Format, ID, LearningEvent,
                                       Strict, TaskBankItem, require)
+from delearn.domain.slot_credit import credit_task
 from delearn.domain.replay import event_hash
-from delearn.domain.task import Task, task_from_bank
+from delearn.domain.task import Slot, Task, task_from_bank
 from delearn.domain.evidence import assessed_features
 from delearn.learning.predictor import FrozenHLR
 from delearn.learning.state import Checkpoint, EffectiveEvent, Reducer, projections
 from delearn.repro import digest
 
 FORECAST_KERNEL = 'binary_recall_v1'
+JOINT_KERNEL = 'binary_recall_v2'
+
+
+def _choice_contract(format: str, choice_count: int, certified_distractors: bool) -> None:
+    require((format == 'type_form' and choice_count == 0)
+            or (format == 'multiple_choice' and 2 <= choice_count <= 4 and certified_distractors),
+            'Multiple choice requires certified alternatives')
+
+
+class AttachedSlot(Strict):
+    """The second slot of a composite action: its unit, skill and the way it is presented."""
+
+    unit_id: ID
+    target_skill: ID
+    format: Format
+    choice_count: int = Field(ge=0, le=4)
+    certified_distractors: bool = False
+
+    @model_validator(mode='after')
+    def format_contract(self):
+        _choice_contract(self.format, self.choice_count, self.certified_distractors)
+        return self
 
 
 class Candidate(Strict):
@@ -27,17 +52,22 @@ class Candidate(Strict):
     choice_count: int = Field(ge=0, le=4)
     certified_distractors: bool = False
     ready: bool = True
+    # A composite action: item_id is then the two-slot task and the fields above describe its anchor slot.
+    attached: AttachedSlot | None = Field(default=None, exclude_if=lambda value: value is None)
 
     @model_validator(mode='after')
     def format_contract(self):
-        require((self.format == 'type_form' and self.choice_count == 0)
-                or (self.format == 'multiple_choice' and 2 <= self.choice_count <= 4 and self.certified_distractors),
-                'Multiple choice requires certified alternatives')
+        _choice_contract(self.format, self.choice_count, self.certified_distractors)
         return self
 
     @property
     def identity(self) -> str:
-        return f'{self.item_id}|{self.revision}|{self.format}'
+        base = f'{self.item_id}|{self.revision}|{self.format}'
+        return base if self.attached is None else f'{base}|{self.attached.format}'
+
+    @property
+    def unit_ids(self) -> tuple[str, ...]:
+        return (self.unit_id,) if self.attached is None else (self.unit_id, self.attached.unit_id)
 
     @classmethod
     def from_task(cls, task: Task) -> Candidate:
@@ -48,6 +78,21 @@ class Candidate(Strict):
                    format=slot.mode, choice_count=len(slot.choices), certified_distractors=slot.mode == 'multiple_choice')
 
     @classmethod
+    def composite(cls, task: Task, anchor_mode: str | None = None, attached_mode: str | None = None) -> Candidate:
+        """A composite action from a ready two-slot task; a mode left out is the slot's own."""
+        require(task.status == 'ready', 'Only validated ready tasks may be scheduled')
+        require(len(task.slots) == 2, 'A composite action needs a two-slot task')
+        anchor, attached = task.slots
+        modes = [anchor_mode or anchor.mode, attached_mode or attached.mode]
+        for slot, mode in zip(task.slots, modes):
+            require(mode == 'type_form' or slot.mode == 'multiple_choice', 'A typing slot cannot be presented as a choice')
+        counts = [len(slot.choices) if mode == 'multiple_choice' else 0 for slot, mode in zip(task.slots, modes)]
+        return cls(item_id=task.task_id, revision=task.revision, unit_id=anchor.unit.unit_id, target_skill=anchor.kind,
+                   format=modes[0], choice_count=counts[0], certified_distractors=modes[0] == 'multiple_choice',
+                   attached=AttachedSlot(unit_id=attached.unit.unit_id, target_skill=attached.kind, format=modes[1],
+                                         choice_count=counts[1], certified_distractors=modes[1] == 'multiple_choice'))
+
+    @classmethod
     def from_bank(cls, item: TaskBankItem, exercise: Exercise) -> Candidate:
         validate_pair(exercise, item)
         return cls.from_task(task_from_bank(item, exercise))
@@ -55,13 +100,15 @@ class Candidate(Strict):
 
 def sealed_event(checkpoint: Checkpoint, *, answer_id: str, item: Candidate, at_ms: int,
                  kind: Literal['answer_scored', 'feedback_received'], atoms: list[EvidenceAtom],
-                 exposures: list[str]) -> EffectiveEvent:
+                 exposures: list[str], v2: bool = False, presented_modes: dict[str, str] | None = None) -> EffectiveEvent:
     sequence = checkpoint.model.last_event_sequence + 1
+    policy = (dict(model_policy_version='learning_state_v2', credit_policy='credit_policy_v2', presented_modes=presented_modes)
+              if v2 else dict(model_policy_version=Reducer.policy_version))
     event = LearningEvent(event_id=digest([answer_id, kind]), sequence=sequence, occurred_at_ms=at_ms,
                           recorded_at_ms=at_ms, kind=kind, answer_id=answer_id,
                           diagnosis_id=digest([answer_id, 'binary_diagnosis']) if kind == 'answer_scored' else None,
                           item_id=item.item_id, item_revision=item.revision, format=item.format, atoms=atoms,
-                          exposure_unit_ids=exposures, supersedes_event_id=None, model_policy_version=Reducer.policy_version,
+                          exposure_unit_ids=exposures, supersedes_event_id=None, **policy,
                           previous_event_sha256=checkpoint.model.event_prefix_sha256 if sequence > 1 else None,
                           event_sha256='0' * 64)
     event = LearningEvent(**{**event.model_dump(), 'event_sha256': event_hash(event)})
@@ -93,13 +140,18 @@ def binary_events(reducer: Reducer, checkpoint: Checkpoint, item: Candidate, suc
     return reducer.advance(intermediate, feedback), [scored, feedback]
 
 
-def branch_probability(reducer: Reducer, checkpoint: Checkpoint, item: Candidate, now_ms: int) -> float:
-    unit = (reducer.predictor.unit_state(checkpoint.model, item.unit_id) if isinstance(reducer.predictor, FrozenHLR)
-            else next(u for u in checkpoint.model.units if u.unit_id == item.unit_id))
+def slot_probability(reducer: Reducer, checkpoint: Checkpoint, unit_id: str, format: str, choice_count: int, now_ms: int) -> float:
+    """Success probability of one slot: recall, lifted by guessing for a choice; zero for an unintroduced unit."""
+    unit = (reducer.predictor.unit_state(checkpoint.model, unit_id) if isinstance(reducer.predictor, FrozenHLR)
+            else next(u for u in checkpoint.model.units if u.unit_id == unit_id))
     if not unit.introduced:
         return 0.
-    recall = reducer.predictor.probability(checkpoint.model, item.unit_id, now_ms)
-    return recall if item.format == 'type_form' else 1 / item.choice_count + (1 - 1 / item.choice_count) * recall
+    recall = reducer.predictor.probability(checkpoint.model, unit_id, now_ms)
+    return recall if format == 'type_form' else 1 / choice_count + (1 - 1 / choice_count) * recall
+
+
+def branch_probability(reducer: Reducer, checkpoint: Checkpoint, item: Candidate, now_ms: int) -> float:
+    return slot_probability(reducer, checkpoint, item.unit_id, item.format, item.choice_count, now_ms)
 
 
 def expected_gain(reducer: Reducer, checkpoint: Checkpoint, item: Candidate, now_ms: int,
@@ -126,21 +178,7 @@ def expected_gain(reducer: Reducer, checkpoint: Checkpoint, item: Candidate, now
     # or historical delivery indexes into each hypothetical branch. The ordinary
     # reducer still validates and performs both transitions. This is not valid for
     # spillover forecasts, whose target set is the complete catalog.
-    context = checkpoint
-    if not include_spillover:
-        encoding = reducer.predictor.encodings[item.unit_id]
-        if isinstance(reducer.predictor, FrozenHLR):
-            model = reducer.predictor.direct_state(checkpoint.model, item.unit_id)
-        else:
-            model = checkpoint.model.model_copy(update={
-                'units': [u for u in checkpoint.model.units if u.unit_id == item.unit_id],
-                'aggregate_history': [h for h in checkpoint.model.aggregate_history
-                                      if (h.namespace == 'lemma' and h.key == encoding.unit.lemma_id)
-                                      or (h.namespace == 'morph' and h.key in encoding.tags)],
-                'pending_feedback_answer_ids': [],
-            })
-        context = checkpoint.model_copy(update={'model': model, 'effective_at_ms': now_ms,
-                                                'answers': {}, 'event_hashes': {}, 'voided_event_ids': []})
+    context = checkpoint if include_spillover else restricted_context(reducer, checkpoint, [item.unit_id], now_ms)
     values, half_lives = [], []
     for success in (False, True):
         if isinstance(reducer.predictor, FrozenHLR):
@@ -168,3 +206,110 @@ def expected_gain(reducer: Reducer, checkpoint: Checkpoint, item: Candidate, now
             if len(reducer.forecast_half_lives) > 8192:
                 reducer.forecast_half_lives.popitem(last=False)
     return (1 - p) * values[0] + p * values[1] - base
+
+
+class Branch(NamedTuple):
+    probability: float
+    events: list[EffectiveEvent]
+
+
+def _slot_atoms(answer_id: str, slot: Slot, mode: str, success: bool) -> list[EvidenceAtom]:
+    """The binary observation of one slot: a success credits every assessed feature, a failure only the unit."""
+    constraints = slot.key.tested_constraints
+    weight = (1. if mode == 'type_form' else 1 - 1 / len(slot.choices)) if success else 1.
+    reason = 'binary_correct' if success else 'binary_incorrect'
+    unit_id = slot.unit.unit_id
+    atoms = [EvidenceAtom(atom_id=digest([answer_id, unit_id, 'unit']), unit_id=unit_id, skill=None,
+                          outcome='success' if success else 'failure', weight=weight,
+                          constraint_ids=[c.constraint_id for c in constraints], reason_code=reason)]
+    if success:
+        for (skill, feature), ids in sorted(assessed_features(constraints).items()):
+            atoms.append(EvidenceAtom(atom_id=digest([answer_id, unit_id, skill, feature]), unit_id=unit_id, skill=skill,
+                                      outcome='success', weight=weight, constraint_ids=sorted(ids), reason_code=reason,
+                                      assessed_feature_names=[feature]))
+    return atoms
+
+
+def outcome_branches(reducer: Reducer, checkpoint: Checkpoint, item: Candidate, now_ms: int, end_ms: int,
+                     answer_id: str) -> list[Branch]:
+    """Kernel ``binary_recall_v2``: the outcome branches of a planned action, one or two slots, as (probability, events).
+
+    A one-slot action gives the two ``binary_events`` branches (failure, success). A composite action gives the four
+    joint branches (anchor, attached) in the order failure/failure, failure/success, success/failure, success/success;
+    the slots are independent given the learner state. Each branch is a v2 answer and its feedback; the events are
+    sealed against ``checkpoint`` and applied with ``reducer.advance``.
+    """
+    if item.attached is None:
+        p = branch_probability(reducer, checkpoint, item, now_ms)
+        return [Branch(1 - p, binary_events(reducer, checkpoint, item, False, end_ms, digest([answer_id, False]))[1]),
+                Branch(p, binary_events(reducer, checkpoint, item, True, end_ms, digest([answer_id, True]))[1])]
+    task = reducer.tasks.get((item.item_id, item.revision))
+    require(task is not None and len(task.slots) == 2, 'Composite action differs from its frozen two-slot task')
+    require(not any(slot.sub_choices for slot in task.slots), 'Sub-choice slots are not supported by the binary kernel')
+    slots = list(zip(task.slots, (item.format, item.attached.format), (item.choice_count, item.attached.choice_count)))
+    require([slot.unit.unit_id for slot, _, _ in slots] == [item.unit_id, item.attached.unit_id]
+            and [slot.kind for slot, _, _ in slots] == [item.target_skill, item.attached.target_skill]
+            and all(mode == 'type_form' or slot.mode == 'multiple_choice' for slot, mode, _ in slots)
+            and all(count == (len(slot.choices) if mode == 'multiple_choice' else 0) for slot, mode, count in slots),
+            'Composite action differs from its frozen two-slot task')
+    p = [slot_probability(reducer, checkpoint, slot.unit.unit_id, mode, count, now_ms) for slot, mode, count in slots]
+    modes = {slot.slot_id: mode for slot, mode, _ in slots}
+    result = []
+    for outcome in product((False, True), repeat=2):
+        branch_id = digest([answer_id, *outcome])
+        atoms = credit_task(branch_id, task, [_slot_atoms(branch_id, slot, mode, ok) for (slot, mode, _), ok in zip(slots, outcome)])
+        wins = [a.unit_id for a in atoms if a.skill is None and a.outcome == 'success']
+        scored = sealed_event(checkpoint, answer_id=branch_id, item=item, at_ms=end_ms, kind='answer_scored', atoms=atoms,
+                              exposures=wins, v2=True, presented_modes=modes)
+        feedback = sealed_event(reducer.advance(checkpoint, scored), answer_id=branch_id, item=item, at_ms=end_ms,
+                                kind='feedback_received', atoms=[], exposures=list(item.unit_ids), v2=True)
+        result.append(Branch(math.prod(q if ok else 1 - q for q, ok in zip(p, outcome)), [scored, feedback]))
+    return result
+
+
+def restricted_context(reducer: Reducer, checkpoint: Checkpoint, unit_ids, now_ms: int) -> Checkpoint:
+    """The checkpoint cut down to the given units, their lemma and morph aggregates and the full skill state.
+
+    A forecast that queries only these units gets the same predictions and projections as on the full checkpoint.
+    """
+    if isinstance(reducer.predictor, FrozenHLR):
+        model = reducer.predictor.restricted_state(checkpoint.model, unit_ids)
+    else:
+        encodings = [reducer.predictor.encodings[u] for u in unit_ids]
+        lemmas = {e.unit.lemma_id for e in encodings}
+        tags = {t for e in encodings for t in e.tags}
+        model = checkpoint.model.model_copy(update={
+            'units': [u for u in checkpoint.model.units if u.unit_id in set(unit_ids)],
+            'aggregate_history': [h for h in checkpoint.model.aggregate_history
+                                  if (h.namespace == 'lemma' and h.key in lemmas) or (h.namespace == 'morph' and h.key in tags)],
+            'pending_feedback_answer_ids': [],
+        })
+    return checkpoint.model_copy(update={'model': model, 'effective_at_ms': now_ms,
+                                         'answers': {}, 'event_hashes': {}, 'voided_event_ids': []})
+
+
+def weighted_gain(reducer: Reducer, checkpoint: Checkpoint, item: Candidate, now_ms: int, cost_seconds: float,
+                  horizon_ms: int, weights: dict[str, float]) -> float:
+    """Expected change of ``sum_j weights[j] * recall_j(horizon)`` over the branches of the action.
+
+    Not memoized: the targets may include a unit the action does not train, so the one-unit transition key
+    that ``expected_gain`` caches by does not cover it.
+    """
+    require(cost_seconds > 0 and now_ms >= checkpoint.effective_at_ms, 'Invalid forecast time/cost')
+    end_ms = now_ms + round(cost_seconds * 1000)
+    require(end_ms <= horizon_ms, 'Action exceeds fixed value horizon')
+    context = restricted_context(reducer, checkpoint, sorted({*weights, *item.unit_ids}), now_ms)
+
+    def value(state: Checkpoint) -> float:
+        return sum(w * reducer.predictor.probability(state.model, j, horizon_ms) for j, w in weights.items())
+
+    gain = -value(context)
+    answer_id = digest(['forecast', checkpoint.model.event_prefix_sha256, item.identity, end_ms])
+    for probability, events in outcome_branches(reducer, context, item, now_ms, end_ms, answer_id):
+        if probability == 0:
+            continue
+        after = context
+        for event in events:
+            after = reducer.advance(after, event)
+        gain += probability * value(after)
+    return gain

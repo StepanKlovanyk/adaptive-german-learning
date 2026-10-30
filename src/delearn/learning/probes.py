@@ -5,19 +5,27 @@ import random
 
 from delearn.domain.boundaries import contract_hash
 from delearn.domain.contracts import AnswerKey, Constraint, Morph, Span, UnitRef, require
-from delearn.domain.task import task_from_key
+from delearn.domain.kinds import CURRENT
+from delearn.domain.task import Slot, Task, task_from_key
 from delearn.knowledge.pfa import DAY_MS
 from delearn.learning.forecast import Candidate, binary_events
-from delearn.learning.oracle import compare, static_knapsack
+from delearn.learning.oracle import compare, compare_stacked, static_knapsack
 from delearn.learning.policy import Scheduler
 from delearn.learning.predictor import FrozenHLR, UnitEncoding
+from delearn.learning.stacking import StackingScheduler
 from delearn.learning.state import Reducer, initial
 from delearn.repro import digest
 
 
-def fixture(units: int = 8, *, shared_lemmas: bool = False) -> tuple[Reducer, list[Candidate]]:
+ORACLE_V2_ALPHA = .5
+ORACLE_V2_BUDGET = 105.  # seconds: a composite (52.5 s at alpha .5) can be followed by a single review or another composite
+ORACLE_V2_ACTIONS = 3
+
+
+def fixture(units: int = 8, *, shared_lemmas: bool = False, stacked: bool = False) -> tuple[Reducer, list[Candidate]]:
+    """Authored units; with ``stacked`` also a two-slot typing task for every ordered pair of units of one lemma."""
     require(1 <= units <= 100, 'Invalid mathematical fixture size')
-    keys, encodings, candidates = [], [], []
+    keys, encodings, candidates, tasks = [], [], [], []
     for i in range(units):
         lemma = f'fixture{i // 3 if shared_lemmas else i}'
         morph = Morph(pos='VERB', person=3, number='Sing', tense='Pres', verb_form='Fin')
@@ -36,9 +44,18 @@ def fixture(units: int = 8, *, shared_lemmas: bool = False) -> tuple[Reducer, li
         keys.append(key)
         encodings.append(UnitEncoding(unit=unit, tags={'person:3': 'person:p3', 'number:Sing': 'number:sg', 'tense:Pres': 'tense:pri'}))
         candidates.append(Candidate.from_task(task_from_key(key, 'praesens_form')))
+    if stacked:
+        slots = [Slot(slot_id='a', kind='praesens_form', mode='type_form', unit=k.target_units[0], choices=[], key=k) for k in keys]
+        for i, first in enumerate(keys):
+            for j, second in enumerate(keys):
+                if i != j and first.target_units[0].lemma_id == second.target_units[0].lemma_id:
+                    tasks.append(Task(registry_id=CURRENT.registry_id, task_id=f'stack{i}-{j}', revision=1, status='ready',
+                                      sentence_with_marker='{a} und {b}', bank=None,
+                                      slots=[slots[i], slots[j].model_copy(update={'slot_id': 'b'})]))
+        candidates.extend(Candidate.composite(task) for task in tasks)
     predictor = FrozenHLR(('bias', 'unit_success', 'unit_failure', 'lemma_success', 'lemma_failure'),
                           (-1., 1.3, -.25, .15, -.1), encodings, model_sha256=digest('authored HLR coefficients v1'))
-    return Reducer(predictor, keys), candidates
+    return Reducer(predictor, keys, tasks), candidates
 
 
 def replay_check(event_count: int, seed: int) -> dict:
@@ -126,6 +143,25 @@ def randomized_sessions(count: int = 1000, seed: int = 2718) -> dict:
     return {'sessions': count, 'seed': seed, 'completed_actions': action_count, 'repeated_units': repeats,
             'aging_overrides': aging_count, 'constraint_failures': 0, 'mastery_mutations_by_selection': 0,
             'known_cost_hard_budget': True}
+
+
+def oracle_check_v2(max_units: int, max_actions: int = ORACLE_V2_ACTIONS) -> dict:
+    """Planner v2 against the exact enumeration, on shared-lemma fixtures with a composite task for every same-lemma pair."""
+    sizes = [n for n in (3, 5, 8) if n <= max_units]
+    require(bool(sizes), 'Oracle v2 requires at least three units')
+    reports = []
+    for size in sizes:
+        reducer, candidates = fixture(size, shared_lemmas=True, stacked=True)
+        state = initial(reducer.predictor)
+        for i, item in enumerate([c for c in candidates if c.attached is None]):
+            state, _ = binary_events(reducer, state, item, i % 2 == 0, i * 1000, f'oracle-warm-{i}')
+        scheduler = StackingScheduler(reducer, candidates, alpha=ORACLE_V2_ALPHA)
+        now = 3 * DAY_MS
+        session = scheduler.start(state, session_id=f'oracle-v2-{size}', now_ms=now, budget_seconds=ORACLE_V2_BUDGET,
+                                  format_scope='type_form')
+        reports.append(compare_stacked(scheduler, state, session, now, max_actions=max_actions))
+    return {'adaptive_comparisons': reports,
+            'interpretation': 'Tiny conditional policy comparisons; not human-learning evidence or a global optimality claim.'}
 
 
 def oracle_check(max_units: int) -> dict:

@@ -71,11 +71,12 @@ def test_a_model_written_translation_is_neutral_for_the_learner_record(tmp_path)
     app, client, clock, tasks = translation_setup(tmp_path / "app.sqlite")
     sid = session(client, "translate_de_uk")
     exercise = None
-    for _ in range(6):
+    for turn in range(6):
         exercise = client.get(f"/sessions/{sid}/next").json()
         if tasks[exercise["exercise_id"]].material.translation.ai_answers:
             break
-        result, _ = submit(client, clock, exercise, raw="стіл")
+        # The order of units in a session is not fixed, so each skipped one is its own request.
+        result, _ = submit(client, clock, exercise, raw="стіл", key=f"skip-{turn}")
         assert ack(client, clock, result.json()).status_code == 200
     entry = tasks[exercise["exercise_id"]]
     result, _ = submit(client, clock, exercise, raw=entry.material.translation.ai_answers[0])

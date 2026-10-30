@@ -152,14 +152,20 @@ class FrozenHLR:
     def retention(self, h: float, lag_ms: int) -> float:
         return self.calibration.apply(2 ** (-lag_ms / DAY_MS / h))
 
-    def direct_state(self, state: ModelState, unit_id: str) -> ModelState:
-        self._validate_state(state, unit_id)
+    def restricted_state(self, state: ModelState, unit_ids) -> ModelState:
+        """The given units with their lemma and morph aggregates; skills and cursor stay whole."""
         units, history, _ = self._view(state)
-        encoding = self.encodings[unit_id]
-        dependencies = [('lemma', encoding.unit.lemma_id), *(('morph', tag) for tag in encoding.tags)]
-        return state.model_copy(update={'units': [units[unit_id]],
+        dependencies = set()
+        for unit_id in unit_ids:
+            self._validate_state(state, unit_id)
+            encoding = self.encodings[unit_id]
+            dependencies.update([('lemma', encoding.unit.lemma_id), *(('morph', tag) for tag in encoding.tags)])
+        return state.model_copy(update={'units': [units[u] for u in sorted(unit_ids)],
             'aggregate_history': [history[k] for k in sorted(dependencies) if k in history],
             'pending_feedback_answer_ids': []})
+
+    def direct_state(self, state: ModelState, unit_id: str) -> ModelState:
+        return self.restricted_state(state, (unit_id,))
 
     def _values(self, state: ModelState, unit_id: str) -> dict[str, float]:
         self._validate_state(state, unit_id)

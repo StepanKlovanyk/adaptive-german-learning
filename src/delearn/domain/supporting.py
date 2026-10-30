@@ -49,6 +49,8 @@ class SchedulerDecision(Strict):
     constraint_reasons: list[ID]
     predictor_artifact_sha256: Digest
     seed: Count
+    # Set by planners after the first one; absent from the serialization when unset, so its decisions keep their ids.
+    policy_version: ID | None = Field(default=None, exclude_if=lambda value: value is None)
 
     @model_validator(mode='after')
     def chosen_candidate(self):

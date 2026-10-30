@@ -36,6 +36,7 @@ class SlotKind(_Spec):
     skill_state: bool                              # True: the kind is one of the learner's tracked skills
     lemma_hint: bool                               # True: the public exercise names the target lemma
     ready_stages: tuple[str, ...] = Field(min_length=1)  # validation stages a ready item must have passed
+    target_weight: float = Field(gt=0, le=1)       # share of a learning target this kind's recall is worth in planning
 
 
 class Registry(_Spec):
@@ -67,23 +68,27 @@ class Registry(_Spec):
 GRAMMAR_STAGES = ("contract", "analyzer", "languagetool", "judge")
 
 
-def _kind(kind, constraint_kind, instruction_code, label, aliases, simulator=None) -> SlotKind:
+def _kind(kind, constraint_kind, instruction_code, label, aliases, simulator=None, *, target_weight=.5) -> SlotKind:
     return SlotKind(kind=kind, unit_kind="form", constraint_kind=constraint_kind, instruction_code=instruction_code,
                     label=label, aliases=aliases, simulator=simulator,
                     key_validator="dictionary_cells", certifier="choice_certificate", diagnosis="paradigm_sets",
-                    credit="assessed_features", wording="grammar", skill_state=True, lemma_hint=True, ready_stages=GRAMMAR_STAGES)
+                    credit="assessed_features", wording="grammar", skill_state=True, lemma_hint=True, ready_stages=GRAMMAR_STAGES,
+                    target_weight=target_weight)
 
 
 def _translation(kind, unit_kind, instruction_code, label, aliases) -> SlotKind:
     return SlotKind(kind=kind, unit_kind=unit_kind, constraint_kind="lexical_meaning", instruction_code=instruction_code,
                     label=label, aliases=aliases, simulator=None,
                     key_validator="translation_pair", certifier=None, diagnosis="translation", credit="unit_recall",
-                    wording="translation", skill_state=False, lemma_hint=False, ready_stages=("contract",))
+                    wording="translation", skill_state=False, lemma_hint=False, ready_stages=("contract",),
+                    target_weight=1.)
 
 
+# Target weights: meaning and gender are full targets, paradigm forms and rule facts count half. They sit on slot
+# kinds because the unit kind of every grammar slot is "form"; there is no finer unit kind to hang them on.
 _GRAMMAR = (
     _kind("noun_gender", "noun_gender", "fill_gender", "Рід іменника", ("Genus", "noun gender", "рід іменника"),
-          SimulatorSpec(assessed_features=("gender",), construction="nominal")),
+          SimulatorSpec(assessed_features=("gender",), construction="nominal"), target_weight=1.),
     _kind("prep_case", "governed_case", "fill_case", "Відмінок після прийменника",
           ("Präpositionen", "prepositional case", "прийменники")),
     _kind("perfekt_aux", "perfect_auxiliary", "fill_perfekt_aux", "Допоміжне дієслово в Perfekt",

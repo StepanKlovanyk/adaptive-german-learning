@@ -17,6 +17,14 @@ from delearn.learning.state import Checkpoint, Reducer
 from delearn.repro import digest
 
 
+class AttachedPart(Strict):
+    """What a composite action's attached slot adds to the accounting; the slot itself is in the candidate."""
+
+    action_kind: Literal['review', 'introduction']
+    was_due: bool
+    cost_seconds: NonNeg  # the attached slot's estimated share of the action's cost
+
+
 class CompletedAction(Strict):
     candidate: Candidate
     started_at_ms: Millis
@@ -25,6 +33,7 @@ class CompletedAction(Strict):
     was_due: bool
     aging_override: bool
     duration: CompletionDuration
+    attached: AttachedPart | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class Session(Strict):
@@ -72,6 +81,15 @@ class FeasibleAction(Strict):
     due_at_ms: Finite | None  # None denotes an unintroduced unit, not a fake date.
     was_due: bool
     gain: Finite
+    attached: AttachedPart | None = Field(default=None, exclude_if=lambda value: value is None)
+
+
+def estimated_new_seconds(action: FeasibleAction) -> float:
+    """The part of an action's estimated cost spent on introducing units (one formula for admission and completion)."""
+    if action.attached is None:
+        return action.cost_seconds if action.action_kind == 'introduction' else 0.
+    anchor = action.cost_seconds - action.attached.cost_seconds if action.action_kind == 'introduction' else 0.
+    return anchor + (action.attached.cost_seconds if action.attached.action_kind == 'introduction' else 0.)
 
 
 class Selection(Strict):
@@ -187,9 +205,12 @@ class Scheduler:
         return prior, lemmas
 
     def _constraint(self, session: Session, candidate: Candidate, now_ms: int, index=None) -> str | None:
+        return self._unit_constraint(session, candidate.unit_id, now_ms, index)
+
+    def _unit_constraint(self, session: Session, unit_id: str, now_ms: int, index=None) -> str | None:
         by_unit, by_lemma = self._constraint_index(session) if index is None else index
-        prior = by_unit.get(candidate.unit_id, ())
-        lemma = self.reducer.predictor.encodings[candidate.unit_id].unit.lemma_id
+        prior = by_unit.get(unit_id, ())
+        lemma = self.reducer.predictor.encodings[unit_id].unit.lemma_id
         if len(prior) >= 2:
             return 'unit_cap'
         if by_lemma.get(lemma, 0) >= 4:
@@ -201,6 +222,9 @@ class Scheduler:
             if len(session.completed) - index - 1 < 5:
                 return 'repeat_exercise_spacing'
         return None
+
+    def _gain(self, checkpoint: Checkpoint, candidate: Candidate, now_ms: int, cost: float, horizon_ms: int) -> float:
+        return expected_gain(self.reducer, checkpoint, candidate, now_ms, cost, horizon_ms)
 
     def feasible(self, session: Session, checkpoint: Checkpoint, now_ms: int,
                  known_costs: dict[str, float] | None = None, *,
@@ -253,8 +277,7 @@ class Scheduler:
             if reason:
                 reasons.append(f'{candidate.item_id}:{reason}')
                 continue
-            gain = (expected_gain(self.reducer, checkpoint, candidate, now_ms, cost, session.horizon_at_ms)
-                    if evaluate_gains else 0.)
+            gain = self._gain(checkpoint, candidate, now_ms, cost, session.horizon_at_ms) if evaluate_gains else 0.
             require(math.isfinite(gain), 'Nonfinite forecast gain')
             # Candidate is already validated/frozen, cost was checked by _cost,
             # and every replacement scalar is validated/derived above.
@@ -266,36 +289,48 @@ class Scheduler:
     def choose(self, session: Session, checkpoint: Checkpoint, now_ms: int,
                known_costs: dict[str, float] | None = None) -> Selection:
         session, feasible, reasons = self.feasible(session, checkpoint, now_ms, known_costs)
-        due = [a for a in feasible if a.was_due]
-        aging = session.ordinary_due_reviews == 4 and bool(due)
-        if aging:
-            chosen = min(due, key=lambda a: (a.due_at_ms, a.candidate.unit_id, a.candidate.identity))
-            reasons.append('aging_oldest_due_override')
-        else:
-            primary = [a for a in feasible if a.was_due or a.action_kind == 'introduction']
-            # Negative primary gain does not turn a feasible due/new action into
-            # permission for not-due practice. Empty/negative value can stop.
-            pool = [a for a in primary if a.gain >= 0] if primary else [a for a in feasible if a.gain > 0]
-            chosen = min(pool, key=lambda a: (-a.gain / a.cost_seconds,
-                                             a.due_at_ms if a.due_at_ms is not None else math.inf,
-                                             a.candidate.unit_id, a.candidate.identity)) if pool else None
+        chosen, aging = self._anchor(session, feasible, reasons)
         if chosen is None:
             reasons.append('no_feasible_nonnegative_action')
         return self.selection(session, checkpoint, now_ms, feasible, chosen, aging, reasons)
+
+    def _aging_key(self, session: Session, a: FeasibleAction):
+        return a.due_at_ms, a.candidate.unit_id, a.candidate.identity
+
+    def _rank_key(self, session: Session, a: FeasibleAction):
+        return (-a.gain / a.cost_seconds, a.due_at_ms if a.due_at_ms is not None else math.inf,
+                a.candidate.unit_id, a.candidate.identity)
+
+    def _anchor(self, session: Session, feasible: list[FeasibleAction], reasons: list[str]) -> tuple[FeasibleAction | None, bool]:
+        """The aging override or the best primary action; not-due practice only when nothing primary is feasible."""
+        due = [a for a in feasible if a.was_due]
+        aging = session.ordinary_due_reviews == 4 and bool(due)
+        if aging:
+            reasons.append('aging_oldest_due_override')
+            return min(due, key=lambda a: self._aging_key(session, a)), True
+        primary = [a for a in feasible if a.was_due or a.action_kind == 'introduction']
+        # Negative primary gain does not turn a feasible due/new action into
+        # permission for not-due practice. Empty/negative value can stop.
+        pool = [a for a in primary if a.gain >= 0] if primary else [a for a in feasible if a.gain > 0]
+        return (min(pool, key=lambda a: self._rank_key(session, a)) if pool else None), False
 
     def selection(self, session: Session, checkpoint: Checkpoint, now_ms: int,
                   feasible: list[FeasibleAction], chosen: FeasibleAction | None,
                   aging: bool, reasons: list[str]) -> Selection:
         """Bind an enumerated feasible action to immutable accounting and a record."""
         require(chosen is None or chosen in feasible, 'Chosen action was not feasible')
+        return self._record(session, checkpoint, now_ms, [a.candidate.item_id for a in feasible], chosen, aging, reasons)
+
+    def _record(self, session: Session, checkpoint: Checkpoint, now_ms: int, item_ids: list[str],
+                chosen: FeasibleAction | None, aging: bool, reasons: list[str], **extra) -> Selection:
         data = dict(session_id=session.id, state_revision=checkpoint.model.state_revision,
-                    candidate_item_ids=[a.candidate.item_id for a in feasible],
+                    candidate_item_ids=item_ids,
                     chosen_item_id=chosen.candidate.item_id if chosen else None,
                     retention_target=self.retention_target, horizon_at_ms=session.horizon_at_ms,
                     remaining_seconds=session.remaining_seconds, estimated_cost_seconds=chosen.cost_seconds if chosen else 0.,
                     predicted_gain=chosen.gain if chosen else 0., priority_score=chosen.gain / chosen.cost_seconds if chosen else 0.,
                     new_time_remaining=session.new_remaining, backlog_seconds=session.review_reservation,
-                    constraint_reasons=reasons, predictor_artifact_sha256=self.reducer.predictor.artifact_sha256, seed=session.seed)
+                    constraint_reasons=reasons, predictor_artifact_sha256=self.reducer.predictor.artifact_sha256, seed=session.seed, **extra)
         decision = SchedulerDecision(id=digest(data), **data)
         return Selection(session=session, decision=decision, action=chosen, aging_override=aging,
                          session_sha256=digest(session.model_dump(mode='json')), started_at_ms=now_ms)
@@ -318,15 +353,17 @@ class Scheduler:
                                       active_seconds=actual_active_seconds, interrupted_seconds=interrupted_seconds)
         completed = CompletedAction(candidate=action.candidate, started_at_ms=selection.started_at_ms,
                                     ended_at_ms=ended_at_ms, action_kind=action.action_kind, was_due=action.was_due,
-                                    aging_override=selection.aging_override, duration=duration)
+                                    aging_override=selection.aging_override, duration=duration, attached=action.attached)
         remaining = dict(session.remaining_reservations)
         if action.action_kind == 'review':
             remaining.pop(action.candidate.unit_id, None)
+        if action.attached is not None and action.attached.action_kind == 'review':
+            remaining.pop(action.candidate.attached.unit_id, None)
         ordinary = session.ordinary_due_reviews
         if action.was_due:
             ordinary = 0 if selection.aging_override else min(4, ordinary + 1)
         active = session.accounted_active_seconds+actual_active_seconds
-        new_spent = session.new_spent_seconds+(actual_active_seconds if action.action_kind == 'introduction' else 0.)
+        new_spent = session.new_spent_seconds+actual_active_seconds*(estimated_new_seconds(action)/action.cost_seconds)
         require(math.isfinite(active) and math.isfinite(new_spent), 'Nonfinite session accounting')
         return session.model_copy(update={'accounted_active_seconds': active, 'new_spent_seconds': new_spent,
                           'remaining_reservations': remaining, 'completed': [*session.completed, completed],

@@ -567,7 +567,8 @@ def test_browser_shared_record_keeps_new_session_after_old_tab_closes(browser_ap
     expect(page.locator("#start-title")).to_be_visible()
     page.locator("#focus-input").fill("partizip_ii")
     page.locator("#start-btn").click()
-    expect(page.locator("#answer")).to_be_visible()
+    # The start screen asks for the automatic format, so a unit without answers yet may open as a choice.
+    expect(page.locator("#answer, .option").first).to_be_visible()
     new = _session_id(page)
     assert new != old
     # The old tab keeps its interval running until it closes: record every session id it writes, and sample the pointer.
