@@ -18,11 +18,12 @@ def _data(name: str):
 
 @lru_cache(maxsize=1)
 def packaged_llm_authors() -> dict[str, str]:
-    """Item id -> the model that wrote the sentence, for the model-written items of the packaged work and general banks."""
+    """Item id -> the model that wrote the sentence, for the model-written items of the packaged work, general and balanced banks."""
     work = {e["item"]["item_id"]: _data("work-bank.provenance.json")["generator"]["returned_model"]
             for e in _data("work-bank.json")["entries"] if e["item"]["source_kind"] == "llm"}
     general = _data("dtz-bank.provenance.json")
-    return {**work, **{i["item_id"]: general["generator"]["model"] for i in general["items"] if i["source"]["kind"] == "llm"}}
+    return {**work, **{i["item_id"]: general["generator"]["model"] for i in general["items"] if i["source"]["kind"] == "llm"},
+            **_data("balanced-bank.provenance.json")["authors"]}
 
 
 @lru_cache(maxsize=1)

@@ -11,7 +11,7 @@ from delearn.repro import digest
 from delearn.storage.repository import Store
 from delearn.trust.standing import Standing
 
-PACKAGED_BANKS = ("work", "dtz", "lexical", "translation")
+PACKAGED_BANKS = ("work", "dtz", "lexical", "translation", "balanced", "lexical-extra")
 
 
 def keys_digest(identities) -> str:

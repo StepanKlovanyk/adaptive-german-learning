@@ -122,6 +122,7 @@ LEXICAL_INSTRUCTIONS = {
     "lex_aux": "Укажіть допоміжне дієслово Perfekt: hat або ist.",
     "lex_part2": "Укажіть Partizip II.",
     "lex_praet": "Укажіть форму Präteritum (3-тя особа однини).",
+    "lex_praes": "Укажіть форму Präsens (3-тя особа однини).",
     "lex_frame": "Укажіть прийменник, яким керує дієслово.",
 }
 

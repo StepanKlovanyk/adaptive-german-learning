@@ -1,7 +1,7 @@
 """Cross-record checks that require immutable external records, not JSON alone."""
 from collections.abc import Callable, Mapping
 
-from delearn.domain.contracts import (AnswerKey, Choice, Diagnosis, Exercise, FormCell, LearnerAnswer, TaskBankItem, normalized, require)
+from delearn.domain.contracts import (AnswerKey, Choice, Diagnosis, Exercise, FormCell, LearnerAnswer, TaskBankItem, hint_lemma, normalized, require)
 from delearn.domain.kinds import LATEST as KINDS
 from delearn.repro import digest
 from delearn.domain.normalization import normalize_answer, check_collisions
@@ -32,7 +32,7 @@ def validate_pair(exercise: Exercise, item: TaskBankItem) -> None:
     require(key.masked_sentence() == exercise.sentence_with_marker, 'Mask does not reconstruct public sentence')
     kind = KINDS.slot(item.target_skill)
     require(exercise.instruction_code == kind.instruction_code, 'Public instruction differs from tested skill')
-    require(exercise.target_lemma == (key.target_units[0].lemma if kind.lemma_hint else None), 'Public lexical host differs from target unit')
+    require(exercise.target_lemma == (hint_lemma(key) if kind.lemma_hint else None), 'Public lexical host differs from target unit')
     require(contract_hash(key) == key.contract_sha256, 'Key contract hash mismatch')
     require(template_hash(exercise) == item.exercise_template_sha256, 'Public template hash mismatch')
     if exercise.format == 'multiple_choice':

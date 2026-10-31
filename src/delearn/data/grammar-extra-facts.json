@@ -1,0 +1,356 @@
+{
+ "schema_version": "1.0",
+ "purpose": "Dictionary rows behind the plural present forms (wir, ihr, sie) and the masculine -ling/-ismus nouns used by balanced-bank.json; the pinned lexicon holds neither. Every row names its page; no model wrote any of it.",
+ "source": {
+  "dataset": "kaikki",
+  "release": "Kaikki German extraction 2026-10-03; enwiktionary dump 2026-09-02; Wiktextract 1a05e46f9efbccda6a2b2f8e21b30a9c0c46513a; Wikitextprocessor e3d6d4edb77618f4d6680edc66e3f774bea59820",
+  "artifact_sha256": "2e66f18a093e94b29b04733d0222625695a3d5ed199e700059193895490dfb19",
+  "license_id": "CC-BY-SA-4.0 OR GFDL-1.2-or-later"
+ },
+ "plural_forms": [
+  {
+   "record_id": "Flexion:arbeiten:wir arbeiten",
+   "lemma": "arbeiten",
+   "person": 1,
+   "number": "Plur",
+   "surface": "arbeiten",
+   "form_text": "wir arbeiten",
+   "uri": "https://de.wiktionary.org/wiki/Flexion:arbeiten",
+   "attribution": "Wiktionary contributors; German entry: https://de.wiktionary.org/wiki/arbeiten; inflection table: https://de.wiktionary.org/wiki/Flexion:arbeiten; normalized from Kaikki/Wiktextract."
+  },
+  {
+   "record_id": "Flexion:beantragen:sie beantragen",
+   "lemma": "beantragen",
+   "person": 3,
+   "number": "Plur",
+   "surface": "beantragen",
+   "form_text": "sie beantragen",
+   "uri": "https://de.wiktionary.org/wiki/Flexion:beantragen",
+   "attribution": "Wiktionary contributors; German entry: https://de.wiktionary.org/wiki/beantragen; inflection table: https://de.wiktionary.org/wiki/Flexion:beantragen; normalized from Kaikki/Wiktextract."
+  },
+  {
+   "record_id": "Flexion:beginnen:sie beginnen",
+   "lemma": "beginnen",
+   "person": 3,
+   "number": "Plur",
+   "surface": "beginnen",
+   "form_text": "sie beginnen",
+   "uri": "https://de.wiktionary.org/wiki/Flexion:beginnen",
+   "attribution": "Wiktionary contributors; German entry: https://de.wiktionary.org/wiki/beginnen; inflection table: https://de.wiktionary.org/wiki/Flexion:beginnen; normalized from Kaikki/Wiktextract."
+  },
+  {
+   "record_id": "Flexion:beschreiben:sie beschreiben",
+   "lemma": "beschreiben",
+   "person": 3,
+   "number": "Plur",
+   "surface": "beschreiben",
+   "form_text": "sie beschreiben",
+   "uri": "https://de.wiktionary.org/wiki/Flexion:beschreiben",
+   "attribution": "Wiktionary contributors; German entry: https://de.wiktionary.org/wiki/beschreiben; inflection table: https://de.wiktionary.org/wiki/Flexion:beschreiben; normalized from Kaikki/Wiktextract."
+  },
+  {
+   "record_id": "Flexion:betreuen:sie betreuen",
+   "lemma": "betreuen",
+   "person": 3,
+   "number": "Plur",
+   "surface": "betreuen",
+   "form_text": "sie betreuen",
+   "uri": "https://de.wiktionary.org/wiki/Flexion:betreuen",
+   "attribution": "Wiktionary contributors; German entry: https://de.wiktionary.org/wiki/betreuen; inflection table: https://de.wiktionary.org/wiki/Flexion:betreuen; normalized from Kaikki/Wiktextract."
+  },
+  {
+   "record_id": "Flexion:betreuen:wir betreuen",
+   "lemma": "betreuen",
+   "person": 1,
+   "number": "Plur",
+   "surface": "betreuen",
+   "form_text": "wir betreuen",
+   "uri": "https://de.wiktionary.org/wiki/Flexion:betreuen",
+   "attribution": "Wiktionary contributors; German entry: https://de.wiktionary.org/wiki/betreuen; inflection table: https://de.wiktionary.org/wiki/Flexion:betreuen; normalized from Kaikki/Wiktextract."
+  },
+  {
+   "record_id": "Flexion:fahren:wir fahren",
+   "lemma": "fahren",
+   "person": 1,
+   "number": "Plur",
+   "surface": "fahren",
+   "form_text": "wir fahren",
+   "uri": "https://de.wiktionary.org/wiki/Flexion:fahren",
+   "attribution": "Wiktionary contributors; German entry: https://de.wiktionary.org/wiki/fahren; inflection table: https://de.wiktionary.org/wiki/Flexion:fahren; normalized from Kaikki/Wiktextract."
+  },
+  {
+   "record_id": "Flexion:gehen:sie gehen",
+   "lemma": "gehen",
+   "person": 3,
+   "number": "Plur",
+   "surface": "gehen",
+   "form_text": "sie gehen",
+   "uri": "https://de.wiktionary.org/wiki/Flexion:gehen",
+   "attribution": "Wiktionary contributors; German entry: https://de.wiktionary.org/wiki/gehen; inflection table: https://de.wiktionary.org/wiki/Flexion:gehen; normalized from Kaikki/Wiktextract."
+  },
+  {
+   "record_id": "Flexion:haben:ihr habt",
+   "lemma": "haben",
+   "person": 2,
+   "number": "Plur",
+   "surface": "habt",
+   "form_text": "ihr habt",
+   "uri": "https://de.wiktionary.org/wiki/Flexion:haben",
+   "attribution": "Wiktionary contributors; German entry: https://de.wiktionary.org/wiki/haben; inflection table: https://de.wiktionary.org/wiki/Flexion:haben; normalized from Kaikki/Wiktextract."
+  },
+  {
+   "record_id": "Flexion:haben:sie haben",
+   "lemma": "haben",
+   "person": 3,
+   "number": "Plur",
+   "surface": "haben",
+   "form_text": "sie haben",
+   "uri": "https://de.wiktionary.org/wiki/Flexion:haben",
+   "attribution": "Wiktionary contributors; German entry: https://de.wiktionary.org/wiki/haben; inflection table: https://de.wiktionary.org/wiki/Flexion:haben; normalized from Kaikki/Wiktextract."
+  },
+  {
+   "record_id": "Flexion:haben:wir haben",
+   "lemma": "haben",
+   "person": 1,
+   "number": "Plur",
+   "surface": "haben",
+   "form_text": "wir haben",
+   "uri": "https://de.wiktionary.org/wiki/Flexion:haben",
+   "attribution": "Wiktionary contributors; German entry: https://de.wiktionary.org/wiki/haben; inflection table: https://de.wiktionary.org/wiki/Flexion:haben; normalized from Kaikki/Wiktextract."
+  },
+  {
+   "record_id": "Flexion:helfen:wir helfen",
+   "lemma": "helfen",
+   "person": 1,
+   "number": "Plur",
+   "surface": "helfen",
+   "form_text": "wir helfen",
+   "uri": "https://de.wiktionary.org/wiki/Flexion:helfen",
+   "attribution": "Wiktionary contributors; German entry: https://de.wiktionary.org/wiki/helfen; inflection table: https://de.wiktionary.org/wiki/Flexion:helfen; normalized from Kaikki/Wiktextract."
+  },
+  {
+   "record_id": "Flexion:hören:wir hören",
+   "lemma": "hören",
+   "person": 1,
+   "number": "Plur",
+   "surface": "hören",
+   "form_text": "wir hören",
+   "uri": "https://de.wiktionary.org/wiki/Flexion:hören",
+   "attribution": "Wiktionary contributors; German entry: https://de.wiktionary.org/wiki/hören; inflection table: https://de.wiktionary.org/wiki/Flexion:hören; normalized from Kaikki/Wiktextract."
+  },
+  {
+   "record_id": "Flexion:kommen:sie kommen",
+   "lemma": "kommen",
+   "person": 3,
+   "number": "Plur",
+   "surface": "kommen",
+   "form_text": "sie kommen",
+   "uri": "https://de.wiktionary.org/wiki/Flexion:kommen",
+   "attribution": "Wiktionary contributors; German entry: https://de.wiktionary.org/wiki/kommen; inflection table: https://de.wiktionary.org/wiki/Flexion:kommen; normalized from Kaikki/Wiktextract."
+  },
+  {
+   "record_id": "Flexion:laufen:sie laufen",
+   "lemma": "laufen",
+   "person": 3,
+   "number": "Plur",
+   "surface": "laufen",
+   "form_text": "sie laufen",
+   "uri": "https://de.wiktionary.org/wiki/Flexion:laufen",
+   "attribution": "Wiktionary contributors; German entry: https://de.wiktionary.org/wiki/laufen; inflection table: https://de.wiktionary.org/wiki/Flexion:laufen; normalized from Kaikki/Wiktextract."
+  },
+  {
+   "record_id": "Flexion:packen:sie packen",
+   "lemma": "packen",
+   "person": 3,
+   "number": "Plur",
+   "surface": "packen",
+   "form_text": "sie packen",
+   "uri": "https://de.wiktionary.org/wiki/Flexion:packen",
+   "attribution": "Wiktionary contributors; German entry: https://de.wiktionary.org/wiki/packen; inflection table: https://de.wiktionary.org/wiki/Flexion:packen; normalized from Kaikki/Wiktextract."
+  },
+  {
+   "record_id": "Flexion:schicken:sie schicken",
+   "lemma": "schicken",
+   "person": 3,
+   "number": "Plur",
+   "surface": "schicken",
+   "form_text": "sie schicken",
+   "uri": "https://de.wiktionary.org/wiki/Flexion:schicken",
+   "attribution": "Wiktionary contributors; German entry: https://de.wiktionary.org/wiki/schicken; inflection table: https://de.wiktionary.org/wiki/Flexion:schicken; normalized from Kaikki/Wiktextract."
+  },
+  {
+   "record_id": "Flexion:schicken:wir schicken",
+   "lemma": "schicken",
+   "person": 1,
+   "number": "Plur",
+   "surface": "schicken",
+   "form_text": "wir schicken",
+   "uri": "https://de.wiktionary.org/wiki/Flexion:schicken",
+   "attribution": "Wiktionary contributors; German entry: https://de.wiktionary.org/wiki/schicken; inflection table: https://de.wiktionary.org/wiki/Flexion:schicken; normalized from Kaikki/Wiktextract."
+  },
+  {
+   "record_id": "Flexion:sehen:sie sehen",
+   "lemma": "sehen",
+   "person": 3,
+   "number": "Plur",
+   "surface": "sehen",
+   "form_text": "sie sehen",
+   "uri": "https://de.wiktionary.org/wiki/Flexion:sehen",
+   "attribution": "Wiktionary contributors; German entry: https://de.wiktionary.org/wiki/sehen; inflection table: https://de.wiktionary.org/wiki/Flexion:sehen; normalized from Kaikki/Wiktextract."
+  },
+  {
+   "record_id": "Flexion:sein:ihr seid",
+   "lemma": "sein",
+   "person": 2,
+   "number": "Plur",
+   "surface": "seid",
+   "form_text": "ihr seid",
+   "uri": "https://de.wiktionary.org/wiki/Flexion:sein",
+   "attribution": "Wiktionary contributors; German entry: https://de.wiktionary.org/wiki/sein; inflection table: https://de.wiktionary.org/wiki/Flexion:sein; normalized from Kaikki/Wiktextract."
+  },
+  {
+   "record_id": "Flexion:sein:sie sind",
+   "lemma": "sein",
+   "person": 3,
+   "number": "Plur",
+   "surface": "sind",
+   "form_text": "sie sind",
+   "uri": "https://de.wiktionary.org/wiki/Flexion:sein",
+   "attribution": "Wiktionary contributors; German entry: https://de.wiktionary.org/wiki/sein; inflection table: https://de.wiktionary.org/wiki/Flexion:sein; normalized from Kaikki/Wiktextract."
+  },
+  {
+   "record_id": "Flexion:sein:wir sind",
+   "lemma": "sein",
+   "person": 1,
+   "number": "Plur",
+   "surface": "sind",
+   "form_text": "wir sind",
+   "uri": "https://de.wiktionary.org/wiki/Flexion:sein",
+   "attribution": "Wiktionary contributors; German entry: https://de.wiktionary.org/wiki/sein; inflection table: https://de.wiktionary.org/wiki/Flexion:sein; normalized from Kaikki/Wiktextract."
+  },
+  {
+   "record_id": "Flexion:speichern:wir speichern",
+   "lemma": "speichern",
+   "person": 1,
+   "number": "Plur",
+   "surface": "speichern",
+   "form_text": "wir speichern",
+   "uri": "https://de.wiktionary.org/wiki/Flexion:speichern",
+   "attribution": "Wiktionary contributors; German entry: https://de.wiktionary.org/wiki/speichern; inflection table: https://de.wiktionary.org/wiki/Flexion:speichern; normalized from Kaikki/Wiktextract."
+  },
+  {
+   "record_id": "Flexion:sprechen:wir sprechen",
+   "lemma": "sprechen",
+   "person": 1,
+   "number": "Plur",
+   "surface": "sprechen",
+   "form_text": "wir sprechen",
+   "uri": "https://de.wiktionary.org/wiki/Flexion:sprechen",
+   "attribution": "Wiktionary contributors; German entry: https://de.wiktionary.org/wiki/sprechen; inflection table: https://de.wiktionary.org/wiki/Flexion:sprechen; normalized from Kaikki/Wiktextract."
+  },
+  {
+   "record_id": "Flexion:suchen:wir suchen",
+   "lemma": "suchen",
+   "person": 1,
+   "number": "Plur",
+   "surface": "suchen",
+   "form_text": "wir suchen",
+   "uri": "https://de.wiktionary.org/wiki/Flexion:suchen",
+   "attribution": "Wiktionary contributors; German entry: https://de.wiktionary.org/wiki/suchen; inflection table: https://de.wiktionary.org/wiki/Flexion:suchen; normalized from Kaikki/Wiktextract."
+  },
+  {
+   "record_id": "Flexion:unterschreiben:sie unterschreiben",
+   "lemma": "unterschreiben",
+   "person": 3,
+   "number": "Plur",
+   "surface": "unterschreiben",
+   "form_text": "sie unterschreiben",
+   "uri": "https://de.wiktionary.org/wiki/Flexion:unterschreiben",
+   "attribution": "Wiktionary contributors; German entry: https://de.wiktionary.org/wiki/unterschreiben; inflection table: https://de.wiktionary.org/wiki/Flexion:unterschreiben; normalized from Kaikki/Wiktextract."
+  },
+  {
+   "record_id": "Flexion:wohnen:wir wohnen",
+   "lemma": "wohnen",
+   "person": 1,
+   "number": "Plur",
+   "surface": "wohnen",
+   "form_text": "wir wohnen",
+   "uri": "https://de.wiktionary.org/wiki/Flexion:wohnen",
+   "attribution": "Wiktionary contributors; German entry: https://de.wiktionary.org/wiki/wohnen; inflection table: https://de.wiktionary.org/wiki/Flexion:wohnen; normalized from Kaikki/Wiktextract."
+  },
+  {
+   "record_id": "Flexion:öffnen:sie öffnen",
+   "lemma": "öffnen",
+   "person": 3,
+   "number": "Plur",
+   "surface": "öffnen",
+   "form_text": "sie öffnen",
+   "uri": "https://de.wiktionary.org/wiki/Flexion:öffnen",
+   "attribution": "Wiktionary contributors; German entry: https://de.wiktionary.org/wiki/öffnen; inflection table: https://de.wiktionary.org/wiki/Flexion:öffnen; normalized from Kaikki/Wiktextract."
+  },
+  {
+   "record_id": "Flexion:öffnen:wir öffnen",
+   "lemma": "öffnen",
+   "person": 1,
+   "number": "Plur",
+   "surface": "öffnen",
+   "form_text": "wir öffnen",
+   "uri": "https://de.wiktionary.org/wiki/Flexion:öffnen",
+   "attribution": "Wiktionary contributors; German entry: https://de.wiktionary.org/wiki/öffnen; inflection table: https://de.wiktionary.org/wiki/Flexion:öffnen; normalized from Kaikki/Wiktextract."
+  },
+  {
+   "record_id": "Flexion:überweisen:wir überweisen",
+   "lemma": "überweisen",
+   "person": 1,
+   "number": "Plur",
+   "surface": "überweisen",
+   "form_text": "wir überweisen",
+   "uri": "https://de.wiktionary.org/wiki/Flexion:überweisen",
+   "attribution": "Wiktionary contributors; German entry: https://de.wiktionary.org/wiki/überweisen; inflection table: https://de.wiktionary.org/wiki/Flexion:überweisen; normalized from Kaikki/Wiktextract."
+  }
+ ],
+ "suffix_nouns": [
+  {
+   "record_id": "noun:Flüchtling",
+   "noun": "Flüchtling",
+   "gender": "Masc",
+   "uri": "https://de.wiktionary.org/wiki/Flüchtling",
+   "attribution": "Wiktionary contributors; German entry: https://de.wiktionary.org/wiki/Flüchtling; normalized from Kaikki/Wiktextract."
+  },
+  {
+   "record_id": "noun:Frühling",
+   "noun": "Frühling",
+   "gender": "Masc",
+   "uri": "https://de.wiktionary.org/wiki/Frühling",
+   "attribution": "Wiktionary contributors; German entry: https://de.wiktionary.org/wiki/Frühling; normalized from Kaikki/Wiktextract."
+  },
+  {
+   "record_id": "noun:Lehrling",
+   "noun": "Lehrling",
+   "gender": "Masc",
+   "uri": "https://de.wiktionary.org/wiki/Lehrling",
+   "attribution": "Wiktionary contributors; German entry: https://de.wiktionary.org/wiki/Lehrling; normalized from Kaikki/Wiktextract."
+  },
+  {
+   "record_id": "noun:Neuling",
+   "noun": "Neuling",
+   "gender": "Masc",
+   "uri": "https://de.wiktionary.org/wiki/Neuling",
+   "attribution": "Wiktionary contributors; German entry: https://de.wiktionary.org/wiki/Neuling; normalized from Kaikki/Wiktextract."
+  },
+  {
+   "record_id": "noun:Säugling",
+   "noun": "Säugling",
+   "gender": "Masc",
+   "uri": "https://de.wiktionary.org/wiki/Säugling",
+   "attribution": "Wiktionary contributors; German entry: https://de.wiktionary.org/wiki/Säugling; normalized from Kaikki/Wiktextract."
+  },
+  {
+   "record_id": "noun:Zwilling",
+   "noun": "Zwilling",
+   "gender": "Masc",
+   "uri": "https://de.wiktionary.org/wiki/Zwilling",
+   "attribution": "Wiktionary contributors; German entry: https://de.wiktionary.org/wiki/Zwilling; normalized from Kaikki/Wiktextract."
+  }
+ ]
+}

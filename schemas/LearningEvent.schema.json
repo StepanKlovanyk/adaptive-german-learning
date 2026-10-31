@@ -106,6 +106,7 @@
                 "lex_aux",
                 "lex_part2",
                 "lex_praet",
+                "lex_praes",
                 "lex_frame"
               ],
               "type": "string"

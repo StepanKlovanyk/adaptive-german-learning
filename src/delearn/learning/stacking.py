@@ -20,6 +20,7 @@ from typing import Literal, NamedTuple
 
 from delearn.domain.contracts import LearningEvent, require
 from delearn.domain.kinds import LATEST, registry
+from delearn.learning.dose import DoseShares
 from delearn.learning.duration import DurationHistory
 from delearn.learning.forecast import Candidate, weighted_gain
 from delearn.learning.policy import AttachedPart, FeasibleAction, Scheduler, Selection, Session, estimated_new_seconds
@@ -95,11 +96,13 @@ class StackingScheduler(Scheduler):
 
     def __init__(self, reducer: Reducer, candidates: list[Candidate], durations: DurationHistory = DurationHistory(),
                  *, streaks: Mapping[str, int] | None = None, alpha: float = DEFAULT_ALPHA, rule: Rule = 'rate',
-                 gates: Mapping[str, tuple[frozenset[str], ...]] | None = None):
+                 gates: Mapping[str, tuple[frozenset[str], ...]] | None = None,
+                 dose: DoseShares | None = None):
         require(0 < alpha <= 1 and rule in ('rate', 'positive'), 'Invalid attached-slot cost fraction or rule')
         super().__init__(reducer, [c for c in candidates if c.attached is None], durations)
         self.streaks, self.alpha, self.rule = dict(streaks or {}), alpha, rule
         self.gates = dict(gates or {})
+        self.dose = dose
         self.weights = unit_weights(reducer, candidates)
         self.composites: dict[tuple, list[Candidate]] = {}
         for c in candidates:
@@ -190,6 +193,52 @@ class StackingScheduler(Scheduler):
         (skill, surface), = self._slot_facts(a.candidate)
         return (-a.gain / a.cost_seconds, a.due_at_ms if a.due_at_ms is not None else math.inf,
                 by_skill.get(skill, -1), by_surface.get(surface, -1), _hash(session.id, a.candidate.unit_id), a.candidate.identity)
+
+    def _anchor(self, session: Session, feasible: list[FeasibleAction], reasons: list[str],
+                introduced: set[str] | None = None) -> tuple[FeasibleAction | None, bool]:
+        """The planner anchor, with introductions limited to the family furthest below its dose share when the setup has shares.
+
+        ``introduced`` (the units already introduced) lets the dose filter prefer an introduction that opens a gate."""
+        if self.dose is not None:
+            feasible = self._within_dose(session, feasible, reasons, introduced)
+        return super()._anchor(session, feasible, reasons)
+
+    def _within_dose(self, session: Session, feasible: list[FeasibleAction], reasons: list[str],
+                     introduced: set[str] | None = None) -> list[FeasibleAction]:
+        """The feasible actions with the introductions of one family only; reviews are kept as they are.
+
+        Inside the favoured family an introduction that gives a gated unit its last missing prerequisite group goes first: a
+        unit behind a gate (a preterite needs the auxiliary and the participle of its lemma) is otherwise opened only by
+        chance, and a kind that never opens is never served. Which introduction opens a gate is a fact of the unit ids and
+        of what is introduced, so no probability enters and reviews are untouched."""
+        cheapest: dict[str, float] = {}
+        for a in feasible:
+            if a.action_kind == 'introduction' and a.gain >= 0:
+                family = self.dose.family(a.candidate.unit_id)
+                cheapest[family] = min(cheapest.get(family, math.inf), a.cost_seconds)
+        if not cheapest:
+            return feasible
+        favoured = self.dose.favoured(session.completed, cheapest)
+        reasons.append(f'dose_family:{favoured}')
+        kept = [a for a in feasible if a.action_kind != 'introduction' or self.dose.family(a.candidate.unit_id) == favoured]
+        if introduced is not None:
+            opening = [a for a in kept if a.action_kind == 'introduction' and a.gain >= 0 and self._opens_gate(a.candidate.unit_id, introduced)]
+            if opening:
+                reasons.append('gate_opening_introductions')
+                kept = [a for a in kept if a.action_kind != 'introduction' or a in opening]
+        return kept
+
+    def _opens_gate(self, unit_id: str, introduced: set[str]) -> bool:
+        """Whether introducing the unit leaves some gated unit with every prerequisite group held and none of them held before."""
+        if unit_id in introduced:
+            return False
+        for gated, groups in self.gates.items():
+            if gated in introduced:
+                continue
+            missing = [g for g in groups if not g & introduced]
+            if len(missing) == 1 and unit_id in missing[0] and len(groups) > 1:
+                return True
+        return False
 
     # Caps count slots per unit and tasks per lemma.
 
@@ -326,7 +375,7 @@ class StackingScheduler(Scheduler):
                known_costs: dict[str, float] | None = None) -> Selection:
         session, feasible, reasons = self.feasible(session, checkpoint, now_ms, known_costs)
         reasons.extend(f'{unit_id}:no_one_slot_anchor' for unit_id in self.unanchored)
-        chosen, aging = self._anchor(session, feasible, reasons)
+        chosen, aging = self._anchor(session, feasible, reasons, {u.unit_id for u in checkpoint.model.units if u.introduced})
         if chosen is None:
             reasons.append('no_feasible_nonnegative_action')
         else:

@@ -85,12 +85,35 @@ def _preterite(base: list[str], rule: str) -> str | None:
     }[rule]
 
 
-FORM_RULES: dict[str, Callable[[list[str], str], str | None]] = {"plural": _plural, "part2": _participle, "praet": _preterite}
+def _present(base: list[str], rule: str) -> str | None:
+    """Wrong third-person forms of a stem-changing verb: the stem with another vowel change, or a past-tense ending."""
+    infinitive, key = base
+    particle = key.split(" ", 1)[1] if " " in key else ""
+    s = stem(infinitive[len(particle):])
+    tail = " " + particle if particle else ""
+    um = _umlaut(s)
+    e = s.rfind("e")
+    swapped = {"i": s[:e] + "i" + s[e + 1:], "ie": s[:e] + "ie" + s[e + 1:]} if e >= 0 else {}
+    form = {
+        "praes_t": s + "t",
+        "praes_te": s + "te",
+        "praes_umlaut_t": None if um is None else um + "t",
+        "praes_umlaut_te": None if um is None else um + "te",
+        "praes_i_t": None if "i" not in swapped else swapped["i"] + "t",
+        "praes_ie_t": None if "ie" not in swapped else swapped["ie"] + "t",
+        "praes_i_te": None if "i" not in swapped else swapped["i"] + "te",
+        "praes_ie_te": None if "ie" not in swapped else swapped["ie"] + "te",
+    }[rule]
+    return None if form is None else form + tail
+
+
+FORM_RULES: dict[str, Callable[[list[str], str], str | None]] = {"plural": _plural, "part2": _participle, "praet": _preterite, "praes": _present}
 FORM_ENDINGS = {
     "plural": ("plural_e", "plural_en", "plural_n", "plural_s", "plural_er", "plural_umlaut_e", "plural_umlaut_er", "plural_umlaut",
                "plural_nen", "plural_drop_e_en", "plural_drop_e_er"),
     "part2": ("part2_ge_t", "part2_ge_en", "part2_t", "part2_ge_et", "part2_ge_ent", "part2_no_prefix", "part2_en"),
     "praet": ("praet_te", "praet_ete", "praet_ge_t", "praet_ate", "praet_tte", "praet_t"),
+    "praes": ("praes_t", "praes_te", "praes_umlaut_t", "praes_umlaut_te", "praes_i_t", "praes_ie_t", "praes_i_te", "praes_ie_te"),
 }
 
 

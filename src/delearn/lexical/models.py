@@ -31,8 +31,8 @@ def stacked_instruction(key) -> str | None:
 # Closed fact domains give fewer options; every open fact needs MAX_OPTIONS.
 MAX_OPTIONS = 4
 DOMAINS = {"gender": ARTICLES, "aux": AUXILIARIES, "frame_case": CASES, "reflexive": REFLEXIVE}
-Fact = Literal["gender", "plural", "aux", "part2", "praet", "preposition", "frame_case", "lexeme", "reflexive"]
-KIND_OF_FACT = {"gender": "lex_gender", "plural": "lex_plural", "aux": "lex_aux", "part2": "lex_part2", "praet": "lex_praet",
+Fact = Literal["gender", "plural", "aux", "part2", "praet", "praes", "preposition", "frame_case", "lexeme", "reflexive"]
+KIND_OF_FACT = {"gender": "lex_gender", "plural": "lex_plural", "aux": "lex_aux", "part2": "lex_part2", "praet": "lex_praet", "praes": "lex_praes",
                 "preposition": "lex_frame", "frame_case": "lex_frame"}
 # The expected fact a sub-choice tests, by the slot kind's own fact.
 SUB_FACTS = ("lexeme", "reflexive", "preposition", "frame_case")

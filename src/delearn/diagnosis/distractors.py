@@ -102,15 +102,39 @@ def verify_certificate(key: AnswerKey, tag: TaggedDistractor, certificate: Distr
     require(current == certificate and current_tag == tag, 'Certificate is stale')
 
 
+PASSIVE_FOILS_METHOD = 'passive_foils_v2'
+
+
+def passive_aux_foils(key: AnswerKey, lexicon: FrozenLexicon) -> set[str]:
+    """Wrong answers for a passive-auxiliary gap that cannot also be right.
+
+    Offered: the form of haben in the gap's person, number and tense (indicative, and Konjunktiv II in the past), which with
+    the participle reads as an active perfect or pluperfect. Never offered: a form of sein, because sein plus participle is
+    a valid Zustandspassiv next to the werden passive the item asks for, and a Konjunktiv form of werden (würde, würden,
+    werde), because it plus the participle is a valid passive too. A wrong-number form of werden is not a foil here: it
+    breaks agreement, a fact the item does not assess, so the diagnosis cannot certify it.
+    """
+    (constraint,) = key.tested_constraints
+    expected = constraint.expected_morph
+    require(constraint.skill == 'passive_aux' and None not in (expected.person, expected.number, expected.tense),
+            'Passive foils need a passive-auxiliary key with person, number and tense')
+    return {cell.surface for cell in lexicon.cells(sorted(constraint.lookup_lemma_ids))
+            if cell.lemma_id == 'de:AUX:haben' and cell.morph.verb_form == 'Fin'
+            and (cell.morph.person, cell.morph.number, cell.morph.tense) == (expected.person, expected.number, expected.tense)
+            and (cell.morph.mood == 'Ind' or expected.tense == 'Past')}
+
+
 def build_choices(key: AnswerKey, lexicon: FrozenLexicon, *, rules: RuleBook | None = None,
-                  max_choices: int = 4) -> ChoiceSet:
+                  max_choices: int = 4, candidates: set[str] | None = None) -> ChoiceSet:
+    """Certified choices; ``candidates`` replaces the default pool of every sibling cell and approved malformed form."""
     validate_key(key, lexicon)
     require(2 <= max_choices <= 4, 'Choice count must be 2..4')
     rules = rules if rules is not None else approved_rules(lexicon)
     scope = sorted({lemma for c in key.tested_constraints for lemma in c.lookup_lemma_ids})
-    candidates = {c.surface for c in lexicon.cells(scope)}
-    for c in key.tested_constraints:
-        candidates.update(r.malformed_surface for r in rules.rules if r.lemma_id == c.target_lemma_id and r.skill == c.skill)
+    if candidates is None:
+        candidates = {c.surface for c in lexicon.cells(scope)}
+        for c in key.tested_constraints:
+            candidates.update(r.malformed_surface for r in rules.rules if r.lemma_id == c.target_lemma_id and r.skill == c.skill)
     accepted = {normalize_answer(s, key.normalization_policy)[0] for s in key.accepted_answers}
     tags, certificates = [], []
     seen = set(accepted)

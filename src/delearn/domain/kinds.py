@@ -130,15 +130,20 @@ _LEXICAL = (
 )
 KINDS_V3 = Registry(registry_id="kinds_v3", unit_kinds=(*KINDS_V2.unit_kinds, "gender", "plural", "aux", "part2", "praet", "frame"),
                     slot_kinds=(*KINDS_V2.slot_kinds, *_LEXICAL))
-REGISTRIES = {r.registry_id: r for r in (KINDS_V1, KINDS_V2, KINDS_V3)}
-# The registry that new tasks are stamped with; kinds_v3 only adds slot kinds, so contract checks read LATEST.
+_LEXICAL_V4 = (
+    _lexical("lex_praes", "praes", "Präsens дієслова (3-тя особа однини)", ("Präsens des Verbs", "verb present", "теперішній час дієслова")),
+)
+# kinds_v4 adds one lexical kind, the stem-changing Präsens; every earlier slot kind is unchanged.
+KINDS_V4 = Registry(registry_id="kinds_v4", unit_kinds=(*KINDS_V3.unit_kinds, "praes"), slot_kinds=(*KINDS_V3.slot_kinds, *_LEXICAL_V4))
+REGISTRIES = {r.registry_id: r for r in (KINDS_V1, KINDS_V2, KINDS_V3, KINDS_V4)}
+# The registry that new tasks are stamped with; later registries only add slot kinds, so contract checks read LATEST.
 CURRENT = KINDS_V2
-LATEST = KINDS_V3
+LATEST = KINDS_V4
 
 
 def home(kind: str) -> Registry:
-    """The registry a new task of this slot kind is stamped with: the current one, or the latest for newer kinds."""
-    return CURRENT if any(k.kind == kind for k in CURRENT.slot_kinds) else LATEST
+    """The registry a new task of this slot kind is stamped with: the first one that holds the kind, so a task keeps its stamp."""
+    return next(r for r in (CURRENT, KINDS_V3, KINDS_V4) if any(k.kind == kind for k in r.slot_kinds))
 
 
 def registry(registry_id: str) -> Registry:

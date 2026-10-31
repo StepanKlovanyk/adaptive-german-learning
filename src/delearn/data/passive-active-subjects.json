@@ -1,0 +1,13 @@
+{
+  "schema_version": "1.0",
+  "purpose": "Passive tasks whose subject can act, so haben plus the participle may be a valid active sentence and no haben option is offered; app_setup/bank_passive.py rebuilds these as typing tasks. Keys are item ids of balanced-bank.json.",
+  "items": {
+    "580e330a-723a-459c-9260-d6c3fecbba29": "impersonal 'Es' subject: 'hatte es ... gesprochen' reads as an active sentence",
+    "a2e5df92-0d31-46a6-a8cb-6b2af2dcb90b": "'die Lehrerin' can act: 'hatte die Lehrerin ... angerufen' is a possible active sentence",
+    "a36c60a2-39b6-4a42-9bf0-9841240435a3": "'die beiden Kinder' can act: 'haben die Kinder ... angemeldet' is a possible active sentence",
+    "bb9c0fbd-d174-4857-9131-945a3f9be3a0": "'die Versicherten' (persons) can act: 'hatten die Versicherten ... betreut' is a possible active sentence",
+    "cc8f40a4-3b42-4c1f-a621-6cf0efccc16b": "'die Eltern' can act: 'haben die Eltern ... eingeschaltet' is a possible active sentence",
+    "d098f685-7802-41e2-8211-7ecb19ca6905": "'das Arbeitsamt' is an institution that acts: 'hatte das Arbeitsamt ... eingeschaltet' is a possible active sentence",
+    "eb007085-bef0-4aee-9478-4db0f1c42b81": "'die Werkstatt' is an institution that acts: 'hatte die Werkstatt ... geschlossen' is a possible active sentence"
+  }
+}

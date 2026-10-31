@@ -1,0 +1,13 @@
+{
+  "schema_version": "1.0",
+  "license": "CC-BY-SA-4.0 OR GFDL-1.2-or-later; this distribution selects CC BY-SA 4.0",
+  "attribution": "Wiktionary contributors (German edition), via Kaikki/Wiktextract per-word extracts; each noun names its source page.",
+  "reason": "Feminine nouns of the DTZ word list that the suffix table does not settle, added so that the lexical gender units reach the word list's share of feminine nouns (see bank-quotas.json). Gender and Ukrainian gloss are the dictionary's own (gloss of sense 1); no model wrote any of it.",
+  "nouns": [
+    {"lemma": "Arbeit", "gender": "Fem", "gloss_uk": "робота", "topics": ["work"], "source": "https://de.wiktionary.org/wiki/Arbeit"},
+    {"lemma": "Miete", "gender": "Fem", "gloss_uk": "орендна платня", "topics": ["housing"], "source": "https://de.wiktionary.org/wiki/Miete"},
+    {"lemma": "Post", "gender": "Fem", "gloss_uk": "пошта", "topics": ["authorities"], "source": "https://de.wiktionary.org/wiki/Post"},
+    {"lemma": "Reise", "gender": "Fem", "gloss_uk": "подорож", "topics": ["mobility"], "source": "https://de.wiktionary.org/wiki/Reise"},
+    {"lemma": "Stunde", "gender": "Fem", "gloss_uk": "година", "topics": ["lessons"], "source": "https://de.wiktionary.org/wiki/Stunde"}
+  ]
+}

@@ -32,7 +32,7 @@ Topic = Literal[
 
 SKILLS = get_args(Skill)
 # Slot kinds that sub-choice evidence atoms may name besides the seven tracked skills.
-LexicalSkill = Literal["translate_uk_de", "translate_de_uk", "lex_gender", "lex_plural", "lex_aux", "lex_part2", "lex_praet", "lex_frame"]
+LexicalSkill = Literal["translate_uk_de", "translate_de_uk", "lex_gender", "lex_plural", "lex_aux", "lex_part2", "lex_praet", "lex_praes", "lex_frame"]
 # Lexical features name the sub-choices of a stacked lexical slot; they are no morphological tags of the expected reading.
 LEXICAL_FEATURES = ('lexeme', 'reflexive', 'preposition', 'frame_case')
 Feature = Literal['case', 'gender', 'number', 'person', 'tense', 'mood', 'verb_form', 'auxiliary', 'separable',
@@ -113,6 +113,21 @@ class UnitRef(Strict):
         require(self.lemma == normalized(self.lemma) and bool(self.lemma), 'Lemma must be nonempty NFC')
         require('|' not in self.form_id and '|' not in self.lemma_id, 'Reserved unit separator')
         return self
+
+
+RULE_CELL_FORM_PREFIX = "rule."
+
+
+def is_rule_cell(unit: UnitRef) -> bool:
+    """A rule cell is a unit that belongs to a rule and is shared by many host words: an auxiliary, a preposition or a rule
+    name as lemma and a form id that starts with ``rule.``. Its host (the word the sentence asks about) is named by the key's constraint."""
+    return unit.form.pos in ("AUX", "OTHER") and unit.form_id.startswith(RULE_CELL_FORM_PREFIX)
+
+
+def hint_lemma(key: AnswerKey) -> str:
+    """The lemma the public exercise names: the target unit's lemma, or for a rule cell the host of the key's constraint."""
+    unit = key.target_units[0]
+    return key.tested_constraints[0].target_lemma_id.split(":", 2)[2] if is_rule_cell(unit) else unit.lemma
 
 
 class FormCell(Strict):
@@ -259,7 +274,8 @@ class AnswerKey(Strict):
         unique([u.unit_id for u in self.target_units], 'target units')
         unique([c.constraint_id for c in self.tested_constraints], 'constraint IDs')
         require(not set(self.incidental_skills) & {c.skill for c in self.tested_constraints}, 'Tested skills cannot be incidental')
-        require(all(c.target_lemma_id in {u.lemma_id for u in self.target_units} for c in self.tested_constraints), 'Constraint host must be a target')
+        require(all(c.target_lemma_id in {u.lemma_id for u in self.target_units} for c in self.tested_constraints)
+                or (len(self.target_units) == 1 and is_rule_cell(self.target_units[0])), 'Constraint host must be a target')
         require(all(len(a) <= 256 for a in self.accepted_answers), 'Answer length exceeds submission limit')
         return self
 

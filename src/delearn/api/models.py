@@ -25,6 +25,7 @@ from delearn.domain.contracts import (
     Topic,
     require,
 )
+from delearn.learning.dose import DoseShares
 from delearn.learning.predictor import Calibration, UnitEncoding
 from delearn.lexical.leak import verify_composite
 from delearn.lexical.models import Composite, LexicalMaterial
@@ -116,6 +117,9 @@ class PredictorConfig(Strict):
     learning_policy: Literal["learning_state_v1", "learning_state_v2"] = Field(
         default="learning_state_v1", exclude_if=lambda value: value == "learning_state_v1"
     )
+    # Shares of introduction time per family of units, for a stacked setup; absent (and not dumped) for a setup without them,
+    # which plans exactly as before.
+    dose_shares: DoseShares | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class SessionInput(Strict):

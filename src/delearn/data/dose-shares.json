@@ -1,0 +1,12 @@
+{
+  "families": ["gender", "meaning", "lexical", "rule"],
+  "shares": {"gender": 0.2, "meaning": 0.3, "lexical": 0.3, "rule": 0.2},
+  "form_prefixes": {
+    "gender": ["gender.v1"],
+    "meaning": ["meaning."],
+    "rule": ["rule."],
+    "lexical": ["plural.v1", "aux.", "part2.v1", "praet.v1", "praes.v1", "frame."]
+  },
+  "form_suffixes": {},
+  "reason": "Design values, not measurements. Gender and rule cells are small pools that saturate quickly, so they take a smaller share than the long pools of meanings and lexical forms."
+}

@@ -12,7 +12,7 @@ from pydantic import Field, model_validator
 
 from delearn.domain.contracts import (
     AnswerKey, BankStatus, Choice, Digest, Exercise, Feature, Format, ID, Millis, NonNeg, SourceKind, SourceRef, Strict,
-    TaskBankItem, Topic, UnitRef, ValidationStage, require, unique,
+    TaskBankItem, Topic, UnitRef, ValidationStage, hint_lemma, require, unique,
 )
 from delearn.domain.boundaries import validate_choices
 from delearn.domain.evidence import assessed_features
@@ -130,7 +130,7 @@ def task_from_bank(item: TaskBankItem, exercise: Exercise) -> Task:
     unit = key.target_units[0]
     require(exercise.exercise_id == item.item_id and exercise.revision == item.revision, 'Exercise/item revision mismatch')
     kind = LATEST.slot(item.target_skill)
-    require(exercise.instruction_code == kind.instruction_code and exercise.target_lemma == (unit.lemma if kind.lemma_hint else None),
+    require(exercise.instruction_code == kind.instruction_code and exercise.target_lemma == (hint_lemma(key) if kind.lemma_hint else None),
             'Exercise differs from the slot it derives')
     return Task(
         registry_id=home(item.target_skill).registry_id, task_id=item.item_id, revision=item.revision, status=item.status,
@@ -160,7 +160,7 @@ def task_to_bank(task: Task) -> tuple[TaskBankItem, Exercise]:
     exercise = Exercise(
         exercise_id=task.task_id, revision=task.revision, presentation_id=bank.presentation_id, format=slot.mode,
         sentence_with_marker=task.sentence_with_marker, instruction_code=kind.instruction_code,
-        target_lemma=slot.unit.lemma if kind.lemma_hint else None, choices=slot.choices, topics=bank.exercise_topics, attribution=bank.attribution,
+        target_lemma=hint_lemma(slot.key) if kind.lemma_hint else None, choices=slot.choices, topics=bank.exercise_topics, attribution=bank.attribution,
         estimated_seconds=bank.estimated_seconds, expires_at_ms=bank.expires_at_ms)
     return item, exercise
 

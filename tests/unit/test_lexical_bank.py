@@ -268,7 +268,7 @@ def test_option_composition_wants_one_key_distinct_surfaces_and_the_domain_size(
 
 
 def test_kinds_v3_adds_the_lexical_kinds_and_leaves_the_earlier_registries_alone():
-    assert registry("kinds_v3") is KINDS_V3 is LATEST and CURRENT is KINDS_V2
+    assert registry("kinds_v3") is KINDS_V3 and LATEST.registry_id == "kinds_v4" and CURRENT is KINDS_V2
     assert KINDS_V3.slot_kinds[:len(KINDS_V2.slot_kinds)] == KINDS_V2.slot_kinds
     assert tuple(k.kind for k in KINDS_V3.slot_kinds[len(KINDS_V2.slot_kinds):]) == LEXICAL_KINDS
     for name in LEXICAL_KINDS:

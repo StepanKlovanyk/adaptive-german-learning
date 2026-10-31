@@ -14,6 +14,7 @@ A noun or sense that cannot be served safely is excluded with a named reason; no
 from __future__ import annotations
 
 import hashlib
+import json
 import unicodedata
 from collections import Counter, defaultdict
 from importlib.resources import files
@@ -48,7 +49,12 @@ FACTS_PATH = files("delearn").joinpath("data/lexical-facts.json")
 STAGE_REVISION = "lexical_key_v1"
 SEPARATOR = " — "
 HAT = {"haben": "hat", "sein": "ist"}
-SHAPES = ("gender", "plural", "aux", "part2", "praet", "frame", "article_noun", "verb_frame")
+SHAPES = ("gender", "plural", "aux", "part2", "praet", "praes", "frame", "article_noun", "verb_frame", "extra_noun")
+# The base bank (lexical-bank.json) has every shape but the stem-changing Präsens; the extra bank has that shape alone.
+# The extra bank also holds the gender items of a few nouns that the inventory does not have (data/lexical-extra-nouns.json).
+PROFILES = {"base": tuple(s for s in SHAPES if s not in ("praes", "extra_noun")), "extra": ("praes", "extra_noun")}
+EXTRA_NOUNS_PATH = files("delearn").joinpath("data/lexical-extra-nouns.json")
+EXTRA_OUTPUT = ROOT / "src/delearn/data/lexical-extra-bank.json"
 
 
 def facts_digest() -> str:
@@ -58,8 +64,8 @@ def facts_digest() -> str:
 class Build:
     """The inputs of one build and the entries and exclusions it has produced so far."""
 
-    def __init__(self, inventory: Inventory, facts: LexicalFacts, served: dict, bank_topics: dict, judgements: Judgements):
-        self.inventory, self.facts, self.served, self.bank_topics = inventory, facts, served, bank_topics
+    def __init__(self, inventory: Inventory, facts: LexicalFacts, served: dict, bank_topics: dict, judgements: Judgements, profile: str = "base"):
+        self.inventory, self.facts, self.served, self.bank_topics, self.profile = inventory, facts, served, bank_topics, profile
         judgements.check(inventory, facts)
         self.judgements, self.judge, self.excluded_units = judgements.senses, judgements.judge.identity, judgements.excluded_units
         self.inventory_sha, self.facts_sha = digest_of_inventory(), facts_digest()
@@ -74,6 +80,8 @@ class Build:
         self.excluded: dict[str, dict[str, list[str]]] = {shape: defaultdict(list) for shape in SHAPES}
         self.aux_checks: list[tuple[str, str, str, str]] = []
         self.anchors, self.anchor_exclusions = self.anchor_prompts()
+        self.extra_nouns: dict[tuple[str, str], dict] = {}
+        self.extra_license = self.extra_attribution = ""
 
     def anchor_prompts(self) -> tuple[dict[str, tuple[Sense, str, str | None]], dict[str, str]]:
         """The Ukrainian prompt that anchors each sense, with the judge when a model wrote it; the reason for each sense left out.
@@ -105,10 +113,16 @@ class Build:
         return any(u.unit_id in self.excluded_units for u in units)
 
     def topics(self, pos: str, lemma: str) -> list[str]:
+        if (pos, lemma) in self.extra_nouns:
+            return list(self.extra_nouns[(pos, lemma)]["topics"])
         found = sorted({t for sense in self.senses[(pos, lemma)] for t in sense_topics(sense, self.bank_topics)})
         return [t for t in found if t != "general"] or ["general"]
 
     def source(self, unit_id: str, lemma: str) -> SourceRef:
+        if ("NOUN", lemma) in self.extra_nouns:
+            raw = EXTRA_NOUNS_PATH.read_bytes()
+            return SourceRef(dataset="lexical-extra-nouns", release="schema 1.0", record_id=unit_id, artifact_sha256=hashlib.sha256(raw).hexdigest(),
+                             license_id=self.extra_license, attribution=self.extra_attribution, uri=self.extra_nouns[("NOUN", lemma)]["source"])
         return SourceRef(dataset="lexical-facts", release=f"schema {self.facts.schema_version}", record_id=unit_id, artifact_sha256=self.facts_sha,
                          license_id=self.facts.license, attribution=self.facts.attribution, uri="https://de.wiktionary.org/wiki/" + quote(lemma))
 
@@ -238,6 +252,23 @@ def add_gender(build: Build) -> dict[str, BankEntry]:
     return found
 
 
+def add_extra_nouns(build: Build) -> None:
+    """Gender items of the nouns in data/lexical-extra-nouns.json, whose gender and gloss are the dictionary's own."""
+    raw = json.loads(EXTRA_NOUNS_PATH.read_text(encoding="utf-8"))
+    build.extra_license, build.extra_attribution = raw["license"], raw["attribution"]
+    for row in raw["nouns"]:
+        lemma = row["lemma"]
+        require(gender_by_suffix(lemma) is None, f"{lemma}: the ending predicts a gender, so the noun has no lexical gender unit")
+        require((("NOUN", lemma)) not in build.lemmas, f"{lemma} is in the inventory")
+        build.extra_nouns[("NOUN", lemma)] = row
+        article = ARTICLE[row["gender"]]
+        entry = lexical_entry(
+            build, kind="lex_gender", pos="NOUN", lemma=lemma, form_id="gender.v1", prompt=row["gloss_uk"] + SEPARATOR, suffix=" " + lemma,
+            answer=article, variants=[], display=f"{article} {lemma}",
+            options=closed_options(ONE_SLOT_ID, None, "gender", article, build.facts_sha))
+        keep(build, "extra_noun", lemma, entry)
+
+
 def add_plural(build: Build) -> None:
     for row in build.inventory.lemmas:
         if row.pos != "NOUN":
@@ -313,6 +344,14 @@ def add_verb_forms(build: Build) -> None:
             build, kind="lex_praet", pos="VERB", lemma=row.lemma, form_id="praet.v1", prompt=f"{row.lemma}{SEPARATOR}er/sie/es (Präteritum): ",
             suffix="", answer=preterite, variants=[v for v in forms.preterite_variants if v != preterite], display=preterite, options=options),
             "too_few_distractors")
+        change = verb.praesens_stem_change
+        if change is not None and build.profile == "extra":
+            # The dictionary lists the du and er forms ("fährst, fährt"); the er/sie/es form is the one asked.
+            present = change.value.split(", ")[-1]
+            options = form_options(ONE_SLOT_ID, "praes", present, [row.lemma, present], known, build.facts_sha)
+            keep(build, "praes", row.lemma, None if options is None else lexical_entry(
+                build, kind="lex_praes", pos="VERB", lemma=row.lemma, form_id="praes.v1", prompt=f"{row.lemma}{SEPARATOR}er/sie/es (Präsens): ",
+                suffix="", answer=present, variants=[], display=present, options=options), "too_few_distractors")
 
 
 def attached_slot(slot_id: str, kind: str, entry: BankEntry, *, choices=None, sub_choices=None, depends_on: str | None = None) -> Slot:
@@ -462,11 +501,14 @@ def add_anchored(build: Build, genders: dict[str, BankEntry], frames: dict[str, 
         stacked(build, shape, sense.sense_id, base, task, groups, shown, attached.material.lexical.model_copy(update={"options": [] if not noun else lexical.options}), cases)
 
 
-def build_entries(inventory: Inventory, facts: LexicalFacts, judgements: Judgements | None = None) -> Build:
+def build_entries(inventory: Inventory, facts: LexicalFacts, judgements: Judgements | None = None, profile: str = "base") -> Build:
     served, _ = translation_plan(inventory, load_curation())
     bank_topics = {e.item.item_id: e.item.topics for bundle in packaged_bundles() for e in bundle.entries}
-    build = Build(inventory, facts, served, bank_topics, judgements or load_judgements())
+    require(profile in PROFILES, f"Unknown lexical profile {profile}")
+    build = Build(inventory, facts, served, bank_topics, judgements or load_judgements(), profile)
     genders = add_gender(build)
+    if profile == "extra":
+        add_extra_nouns(build)
     add_plural(build)
     add_verb_forms(build)
     frames = add_frames(build)
@@ -475,9 +517,9 @@ def build_entries(inventory: Inventory, facts: LexicalFacts, judgements: Judgeme
 
 
 def build_bundle(inventory: Inventory | None = None, facts: LexicalFacts | None = None,
-                 judgements: Judgements | None = None) -> tuple[BankBundle, Build]:
-    build = build_entries(inventory or load_inventory(), facts or load_facts(), judgements)
-    entries = sorted((e for shape in SHAPES for e in build.entries[shape]), key=lambda e: (e.composite is not None, e.item.item_id))
+                 judgements: Judgements | None = None, profile: str = "base") -> tuple[BankBundle, Build]:
+    build = build_entries(inventory or load_inventory(), facts or load_facts(), judgements, profile)
+    entries = sorted((e for shape in PROFILES[profile] for e in build.entries[shape]), key=lambda e: (e.composite is not None, e.item.item_id))
     ids = [e.item.item_id for e in entries]
     require(len(set(ids)) == len(ids), "Lexical items must be unique")
     return BankBundle(entries=sorted(entries, key=lambda e: e.item.item_id)), build
@@ -501,7 +543,7 @@ def report(bundle: BankBundle, build: Build) -> str:
             judged = sum(1 for e in entries if e.item.judge_model_identity is not None)
             lines.append(f"  prompts: dictionary {len(entries) - judged}, model-written and accepted by {build.judge} {judged}")
     units = {u.unit_id: u for e in bundle.entries for u in units_of(e)}
-    kinds = Counter(u.form_id.split(".")[0] if u.form_id.split(".")[0] in {"gender", "plural", "aux", "part2", "praet", "frame"} else "meaning" for u in units.values())
+    kinds = Counter(u.form_id.split(".")[0] if u.form_id.split(".")[0] in {"gender", "plural", "aux", "part2", "praet", "praes", "frame"} else "meaning" for u in units.values())
     lines.append("units per kind: " + ", ".join(f"{k} {v}" for k, v in sorted(kinds.items())))
     lines.append(f"entries in the bank: {len(bundle.entries)} (two-slot {sum(1 for e in bundle.entries if e.composite and len(e.composite.task.slots) == 2)})")
     return "\n".join(lines)

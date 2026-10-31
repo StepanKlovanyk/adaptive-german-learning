@@ -38,6 +38,11 @@ def add_parsers(sub):
         action="store_true",
         help="Write credit policy v2 for the database of this setup, so it can serve stacked lexical tasks",
     )
+    model.add_argument(
+        "--dose-shares",
+        type=Path,
+        help="Data file with the shares of introduction time per family of units (stacked setups only)",
+    )
     monotone = app.add_parser(
         "fit-monotone-model",
         help="Fit the sign-bounded history model and its validation temperature on the frozen E1 features",
@@ -104,6 +109,7 @@ def execute(args):
             args.output,
             encodings_file=args.encodings,
             stacked=args.stacked,
+            dose_shares_file=args.dose_shares,
         )
         print(json.dumps(result, ensure_ascii=False, sort_keys=True))
     elif args.operation == "fit-monotone-model":

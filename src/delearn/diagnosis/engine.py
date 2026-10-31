@@ -1,7 +1,7 @@
 """Learner-answer diagnosis with current choice-certificate verification."""
 from __future__ import annotations
 
-from delearn.domain.contracts import AnswerKey, Diagnosis, Exercise, LearnerAnswer, require
+from delearn.domain.contracts import AnswerKey, Diagnosis, Exercise, LearnerAnswer, hint_lemma, require
 from delearn.domain.normalization import check_collisions, normalize_answer
 from delearn.diagnosis.resources import FrozenLexicon
 from delearn.diagnosis.rules import RuleBook
@@ -25,7 +25,7 @@ def diagnose(key: AnswerKey, answer: LearnerAnswer, lexicon: FrozenLexicon, *,
     if exercise is not None:
         if (exercise.exercise_id, exercise.revision, exercise.presentation_id) != (answer.exercise_id, answer.exercise_revision, answer.presentation_id):
             return Diagnosis(**{**base, 'outcome': 'invalid_item', 'reason_code': 'presentation_mismatch'})
-        if exercise.sentence_with_marker != key.masked_sentence() or exercise.target_lemma not in {u.lemma for u in key.target_units}:
+        if exercise.sentence_with_marker != key.masked_sentence() or exercise.target_lemma not in {u.lemma for u in key.target_units} | {hint_lemma(key)}:
             return Diagnosis(**{**base, 'outcome': 'invalid_item', 'reason_code': 'exercise_key_mismatch'})
         if exercise.expires_at_ms is not None and answer.submitted_at_ms >= exercise.expires_at_ms:
             return Diagnosis(**{**base, 'outcome': 'invalid_item', 'reason_code': 'presentation_expired'})

@@ -7,7 +7,7 @@ import re
 from pathlib import Path
 
 from delearn.api.models import Material, SessionInput
-from delearn.diagnosis.distractors import ChoiceSet, attach_choices, build_choices
+from delearn.diagnosis.distractors import ChoiceSet, attach_choices, build_choices, passive_aux_foils
 from delearn.diagnosis.resources import FrozenLexicon, SlotLicense
 from delearn.domain.boundaries import template_hash
 from delearn.domain.contracts import AnswerKey, Exercise, FormCell, TaskBankItem, require
@@ -138,7 +138,10 @@ class CertifiedBank:
             licenses=[license],
             enumeration=material.enumeration,
         )
-        choices = build_choices(item.answer_key, lexicon, rules=material.rules)
+        # The opt-in bank offers a passive-auxiliary gap only foils that are not valid passives themselves.
+        foils = (passive_aux_foils(item.answer_key, lexicon)
+                 if target.content_policy is not None and constraint.skill == "passive_aux" else None)
+        choices = build_choices(item.answer_key, lexicon, rules=material.rules, candidates=foils)
         reason = choices.reason_code
         available_options = len(choices.choices)
         nominal_evidence = None

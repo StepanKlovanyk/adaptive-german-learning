@@ -2,9 +2,12 @@
 from __future__ import annotations
 
 import json
+import re
 import urllib.parse
 import urllib.request
 from dataclasses import dataclass
+from functools import lru_cache
+from importlib.resources import files
 
 from delearn.diagnosis.articles import ARTICLE_LEMMA_ID
 from delearn.domain.contracts import AnswerKey, require
@@ -251,3 +254,78 @@ class LanguageToolCheck:
         return CheckResult(result='fail' if blocking else 'abstain' if unknown else 'pass',
             reason_codes=['blocking_language_match'] if blocking else ['unclassified_language_match'] if unknown else [],
             evidence={'matches': evidence, 'blocking': blocking, 'unclassified': unknown, 'policy_sha256': self.policy.revision})
+
+
+FIXED_GOVERNMENT = 'fixed_verb_government'
+GOVERNMENT_FILE = 'data/verb-government.json'
+PREPOSITION_CELL = re.compile(r'^de:OTHER:([^|]+)\|rule\.prep\.(?:acc|dat)\.v1$')
+
+
+@lru_cache(maxsize=1)
+def verb_government() -> tuple[frozenset[str], dict[tuple[str, str], dict], str, dict[str, frozenset[str]]]:
+    """The packaged verb + preposition pairs: the prepositions whose case a cell decides, the pairs, the file digest and the
+    verb each single-word form belongs to."""
+    raw = files('delearn').joinpath(GOVERNMENT_FILE).read_bytes()
+    data = json.loads(raw)
+    require(data.get('schema_version') == '1.0', 'Unsupported verb government schema')
+    cells = frozenset(data['cell_prepositions'])
+    pairs = {}
+    for pair in data['pairs']:
+        require(set(pair) == {'verb', 'preposition', 'case', 'source_url', 'evidence'}, 'Verb government pair has the wrong fields')
+        require(pair['preposition'] in cells and pair['case'] in {None, 'Acc', 'Dat'}, 'Verb government pair is outside the cell prepositions')
+        require(pair['source_url'] == 'https://de.wiktionary.org/wiki/' + pair['verb'], 'Verb government pair needs its own Wiktionary entry as source')
+        require((pair['verb'], pair['preposition']) not in pairs, 'Duplicate verb government pair')
+        pairs[(pair['verb'], pair['preposition'])] = pair
+    require({v for v, _ in pairs} <= set(data['verb_forms']), 'Every verb government pair needs its verb forms')
+    forms: dict[str, set[str]] = {}
+    for verb, surfaces in data['verb_forms'].items():
+        for surface in surfaces:
+            forms.setdefault(surface.casefold(), set()).add(verb)
+    return cells, pairs, digest(data), {surface: frozenset(verbs) for surface, verbs in forms.items()}
+
+
+def _verb_lemmas(token) -> set[str]:
+    lemmas = {token.lemma_.casefold()} | set(verb_government()[3].get(token.text.casefold(), ()))
+    lemmas |= {child.text.casefold() + token.lemma_.casefold() for child in token.children if child.dep_ == 'svp'}
+    return lemmas
+
+
+class GovernmentCheck:
+    """Refuses a candidate for a preposition cell whose case the cell's rule decides when the verb the preposition belongs to
+    governs that preposition (``denken an``, ``warten auf``): the case then comes from the verb, so the cell's rule would be
+    taught on a sentence it does not decide. Deterministic: the pinned analyzer's parse and the packaged pair list."""
+    def __init__(self, analyzer: SpacyAnalyzer | None = None):
+        self.analyzer = analyzer or SpacyAnalyzer()
+        self.revision = 'verb-government-v1-' + verb_government()[2][:16] + '-' + self.analyzer.revision
+
+    def __call__(self, target: Target, key: AnswerKey) -> CheckResult:
+        return self.evaluate(key)
+
+    def evaluate(self, key: AnswerKey) -> CheckResult:
+        return self.evaluate_sentence(key.target_units[0].unit_id, key.canonical_sentence, key.gap_span.start, key.gap_span.end)
+
+    def evaluate_sentence(self, unit: str, sentence: str, start: int, end: int) -> CheckResult:
+        """``unit`` is the cell's unit id, ``sentence`` the full sentence and ``start:end`` the span of the gap in it."""
+        cells, pairs, _, _ = verb_government()
+        cell = PREPOSITION_CELL.match(unit)
+        if cell is None or cell.group(1) not in cells:
+            return CheckResult(result='pass', reason_codes=[], evidence={'applicable': False})
+        preposition = cell.group(1)
+        doc = self.analyzer.nlp(sentence)
+        gap = doc.char_span(start, end, alignment_mode='expand')
+        require(gap is not None, 'Gap must be a token span')
+        before = [t for t in doc[:gap.start] if t.text.casefold() == preposition]
+        require(bool(before), 'Preposition cell sentence has no preposition before the gap')
+        token, found = before[-1], []
+        node = token.head
+        for _ in range(3):
+            if node.pos_ in {'VERB', 'AUX'}:
+                governing = [node] + ([node.head] if node.dep_ == 'conj' and node.head.pos_ in {'VERB', 'AUX'} else [])
+                for verb in governing:
+                    found += [pairs[(lemma, preposition)] for lemma in sorted(_verb_lemmas(verb)) if (lemma, preposition) in pairs]
+                break
+            if node.head == node:
+                break
+            node = node.head
+        evidence = {'preposition': preposition, 'pairs': [{'verb': p['verb'], 'preposition': p['preposition'], 'source_url': p['source_url']} for p in found]}
+        return CheckResult(result='fail' if found else 'pass', reason_codes=[FIXED_GOVERNMENT] if found else [], evidence=evidence)

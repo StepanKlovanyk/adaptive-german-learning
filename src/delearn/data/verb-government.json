@@ -1,0 +1,1074 @@
+{
+ "schema_version": "1.0",
+ "reason": "Verbs that govern a preposition whose case a preposition cell would otherwise decide by the spatial rule (Wo? dative, Wohin? accusative). A sentence with such a verb and the cell's preposition is refused for that cell: the verb, not the rule, fixes the case. Each pair cites the German Wiktionary entry of the verb and one line of that entry that shows the construction. verb_forms lists the single-word forms of each verb from the inflection table of the same entry, because the analyzer's lemmas are not always right (bewirbt -> bewirben).",
+ "source": {
+  "name": "German Wiktionary (de.wiktionary.org), entry text retrieved with action=raw on 2026-10-31",
+  "license": "CC BY-SA 4.0 (the source offers CC-BY-SA-4.0 OR GFDL-1.2-or-later; this file selects CC BY-SA 4.0)",
+  "attribution": "Wiktionary contributors, see the page history of each entry URL"
+ },
+ "cell_prepositions": [
+  "in",
+  "an",
+  "auf",
+  "über",
+  "unter",
+  "vor",
+  "hinter",
+  "neben",
+  "zwischen"
+ ],
+ "pairs": [
+  {
+   "verb": "achten",
+   "preposition": "auf",
+   "case": null,
+   "source_url": "https://de.wiktionary.org/wiki/achten",
+   "evidence": "etwas achten: auf etwas Acht geben, etwas Beachtung schenken"
+  },
+  {
+   "verb": "ankommen",
+   "preposition": "auf",
+   "case": "Acc",
+   "source_url": "https://de.wiktionary.org/wiki/ankommen",
+   "evidence": ":es auf etwas ankommen lassen"
+  },
+  {
+   "verb": "appellieren",
+   "preposition": "an",
+   "case": null,
+   "source_url": "https://de.wiktionary.org/wiki/appellieren",
+   "evidence": "Sie appellieren an die Regierung, möglichst schnell zu handeln."
+  },
+  {
+   "verb": "arbeiten",
+   "preposition": "an",
+   "case": "Dat",
+   "source_url": "https://de.wiktionary.org/wiki/arbeiten",
+   "evidence": "an etwas (Dativ) arbeiten, als etwas (Beruf) arbeiten, wie +Adjektiv arbeiten (zum Beispiel wie verrückt arbeiten), in einem Ort arbeiten, als Angestellte arbeiten, effizient..."
+  },
+  {
+   "verb": "aufpassen",
+   "preposition": "auf",
+   "case": null,
+   "source_url": "https://de.wiktionary.org/wiki/aufpassen",
+   "evidence": "Als Museumswächter muss ich auf die Juwelen aufpassen."
+  },
+  {
+   "verb": "berichten",
+   "preposition": "über",
+   "case": null,
+   "source_url": "https://de.wiktionary.org/wiki/berichten",
+   "evidence": "Der Reporter berichtet über die Verhältnisse in Afrika."
+  },
+  {
+   "verb": "beschränken",
+   "preposition": "auf",
+   "case": null,
+   "source_url": "https://de.wiktionary.org/wiki/beschränken",
+   "evidence": "„[Der Kampf des angolanischen Präsidenten Lourenço] gegen die Misswirtschaft [beschränkt sich] nicht nur auf Familienangehörige des ehemaligen Präsidenten.“"
+  },
+  {
+   "verb": "bestehen",
+   "preposition": "auf",
+   "case": null,
+   "source_url": "https://de.wiktionary.org/wiki/bestehen",
+   "evidence": "„Allerdings braucht sich der Unternehmer nicht gefallen zu lassen, dass der Mitarbeiter auf die Anwesenheit eines Rechtsbeistandes besteht, da damit die individuelle Eigenart..."
+  },
+  {
+   "verb": "bestehen",
+   "preposition": "in",
+   "case": null,
+   "source_url": "https://de.wiktionary.org/wiki/bestehen",
+   "evidence": "„Der wesentliche Unterschied zwischen beiden Sportarten besteht in den Fluggeräten.“"
+  },
+  {
+   "verb": "beteiligen",
+   "preposition": "an",
+   "case": null,
+   "source_url": "https://de.wiktionary.org/wiki/beteiligen",
+   "evidence": "sich/jemanden an etwas beteiligen"
+  },
+  {
+   "verb": "bewahren",
+   "preposition": "vor",
+   "case": null,
+   "source_url": "https://de.wiktionary.org/wiki/bewahren",
+   "evidence": "jemanden vor etwas bewahren: vor einer Gefahr schützen"
+  },
+  {
+   "verb": "bewerben",
+   "preposition": "auf",
+   "case": null,
+   "source_url": "https://de.wiktionary.org/wiki/bewerben",
+   "evidence": "sich um/auf etwas (ein Amt/Praktikum, einen Ausbildungsplatz/Job/Praktikumsplatz/Sitz/Studienplatz, eine Stelle, jemandes Nachfolge) bewerben; sich um die Olympischen..."
+  },
+  {
+   "verb": "beziehen",
+   "preposition": "auf",
+   "case": "Acc",
+   "source_url": "https://de.wiktionary.org/wiki/beziehen",
+   "evidence": "Ich beziehe mich bei meiner Untersuchung auf die Vorarbeiten von Dr. Klein."
+  },
+  {
+   "verb": "denken",
+   "preposition": "an",
+   "case": "Acc",
+   "source_url": "https://de.wiktionary.org/wiki/denken",
+   "evidence": "an etwas denken (mit Akkusativ), sich etwas denken, an jemanden denken"
+  },
+  {
+   "verb": "diskutieren",
+   "preposition": "über",
+   "case": null,
+   "source_url": "https://de.wiktionary.org/wiki/diskutieren",
+   "evidence": "„So wie ich hörte, wurde auch über nichts anderes diskutiert als über Fisch, Wellhornschnecken, Preise und Wetter.“"
+  },
+  {
+   "verb": "drängen",
+   "preposition": "auf",
+   "case": null,
+   "source_url": "https://de.wiktionary.org/wiki/drängen",
+   "evidence": "auf etwas drängen"
+  },
+  {
+   "verb": "einigen",
+   "preposition": "auf",
+   "case": null,
+   "source_url": "https://de.wiktionary.org/wiki/einigen",
+   "evidence": "sich auf etwas einigen, sich außergerichtlich einigen (), sich freundschaftlich einigen, sich gütlich einigen"
+  },
+  {
+   "verb": "ekeln",
+   "preposition": "vor",
+   "case": null,
+   "source_url": "https://de.wiktionary.org/wiki/ekeln",
+   "evidence": "Ich ekele mich vor dem Moment, wo man bei Buñuel die Rasierklinge am Auge sieht."
+  },
+  {
+   "verb": "erinnern",
+   "preposition": "an",
+   "case": null,
+   "source_url": "https://de.wiktionary.org/wiki/erinnern",
+   "evidence": "sich an etwas erinnern"
+  },
+  {
+   "verb": "erkranken",
+   "preposition": "an",
+   "case": null,
+   "source_url": "https://de.wiktionary.org/wiki/erkranken",
+   "evidence": "Er erkrankte an AIDS."
+  },
+  {
+   "verb": "fehlen",
+   "preposition": "an",
+   "case": null,
+   "source_url": "https://de.wiktionary.org/wiki/fehlen",
+   "evidence": "es fehlt an: nicht in genügendem Ausmaß vorhanden sein, nicht ausreichen, zu knapp sein, mangeln"
+  },
+  {
+   "verb": "freuen",
+   "preposition": "auf",
+   "case": null,
+   "source_url": "https://de.wiktionary.org/wiki/freuen",
+   "evidence": "sich auf etwas freuen: bei dem Gedanken an ein zukünftiges Ereignis Freude empfinden; Vorfreude empfinden"
+  },
+  {
+   "verb": "freuen",
+   "preposition": "über",
+   "case": null,
+   "source_url": "https://de.wiktionary.org/wiki/freuen",
+   "evidence": "sich (über etwas) freuen: Freude erleben oder empfinden"
+  },
+  {
+   "verb": "fürchten",
+   "preposition": "vor",
+   "case": null,
+   "source_url": "https://de.wiktionary.org/wiki/fürchten",
+   "evidence": ", etwas fürchten: vor etwas Angst (Furcht) haben"
+  },
+  {
+   "verb": "gewöhnen",
+   "preposition": "an",
+   "case": null,
+   "source_url": "https://de.wiktionary.org/wiki/gewöhnen",
+   "evidence": "jemanden an etwas gewöhnen: Sorgen dafür, dass jemand sich allmählich an etwas gewöhnt<sup>[1]</sup>"
+  },
+  {
+   "verb": "glauben",
+   "preposition": "an",
+   "case": "Acc",
+   "source_url": "https://de.wiktionary.org/wiki/glauben",
+   "evidence": "»an jemanden (/etwas) glauben« (Akkusativ): jemandem vertrauen, auf jemanden vertrauen; auf etwas setzen"
+  },
+  {
+   "verb": "hinweisen",
+   "preposition": "auf",
+   "case": "Acc",
+   "source_url": "https://de.wiktionary.org/wiki/hinweisen",
+   "evidence": "jemanden auf etwas hinweisen"
+  },
+  {
+   "verb": "hoffen",
+   "preposition": "auf",
+   "case": null,
+   "source_url": "https://de.wiktionary.org/wiki/hoffen",
+   "evidence": "auf etwas hoffen, hoffen zu + Infinitiv"
+  },
+  {
+   "verb": "hüten",
+   "preposition": "vor",
+   "case": null,
+   "source_url": "https://de.wiktionary.org/wiki/hüten",
+   "evidence": "Hüte dich vor der Eifersucht!"
+  },
+  {
+   "verb": "informieren",
+   "preposition": "über",
+   "case": null,
+   "source_url": "https://de.wiktionary.org/wiki/informieren",
+   "evidence": "Er informierte uns über das bevorstehende Unwetter."
+  },
+  {
+   "verb": "irren",
+   "preposition": "in",
+   "case": null,
+   "source_url": "https://de.wiktionary.org/wiki/irren",
+   "evidence": "sich in etwas irren, sich in der Sache irren, sich im Standpunkt irren; sich in jemandem irren, sich in ihm/ihr irren"
+  },
+  {
+   "verb": "klagen",
+   "preposition": "über",
+   "case": null,
+   "source_url": "https://de.wiktionary.org/wiki/klagen",
+   "evidence": "Maria klagte ein ganzes Jahr über den Verlust ihres Mannes."
+  },
+  {
+   "verb": "konzentrieren",
+   "preposition": "auf",
+   "case": null,
+   "source_url": "https://de.wiktionary.org/wiki/konzentrieren",
+   "evidence": "Du musst dich ganz auf die Aufgabe konzentrieren und dich nicht immer ablenken lassen."
+  },
+  {
+   "verb": "leiden",
+   "preposition": "an",
+   "case": null,
+   "source_url": "https://de.wiktionary.org/wiki/leiden",
+   "evidence": "an / unter etwas leiden, an Hunger leiden, an Migräne leiden, an Qualen leiden"
+  },
+  {
+   "verb": "leiden",
+   "preposition": "unter",
+   "case": null,
+   "source_url": "https://de.wiktionary.org/wiki/leiden",
+   "evidence": "an / unter etwas leiden, an Hunger leiden, an Migräne leiden, an Qualen leiden"
+  },
+  {
+   "verb": "liegen",
+   "preposition": "an",
+   "case": null,
+   "source_url": "https://de.wiktionary.org/wiki/liegen",
+   "evidence": "liegen an: die Abhängigkeit von einer Person oder einem Sachverhalt bezeichnend"
+  },
+  {
+   "verb": "mangeln",
+   "preposition": "an",
+   "case": null,
+   "source_url": "https://de.wiktionary.org/wiki/mangeln",
+   "evidence": "Den Faulen wird es mangeln an Hab und Gut, die Fleißigen aber erlangen Reichtum."
+  },
+  {
+   "verb": "reagieren",
+   "preposition": "auf",
+   "case": null,
+   "source_url": "https://de.wiktionary.org/wiki/reagieren",
+   "evidence": "auf etwas reagieren"
+  },
+  {
+   "verb": "reden",
+   "preposition": "über",
+   "case": null,
+   "source_url": "https://de.wiktionary.org/wiki/reden",
+   "evidence": "über etwas reden"
+  },
+  {
+   "verb": "schreiben",
+   "preposition": "an",
+   "case": null,
+   "source_url": "https://de.wiktionary.org/wiki/schreiben",
+   "evidence": "etwas schreiben<sup>[1, 2]</sup> und an jemanden schicken"
+  },
+  {
+   "verb": "schützen",
+   "preposition": "vor",
+   "case": null,
+   "source_url": "https://de.wiktionary.org/wiki/schützen",
+   "evidence": "„Normalerweise schützt die Plazenta den Fötus vor dem Stresshormon Cortisol.“"
+  },
+  {
+   "verb": "sprechen",
+   "preposition": "über",
+   "case": null,
+   "source_url": "https://de.wiktionary.org/wiki/sprechen",
+   "evidence": "Er möchte mit uns über seine Abenteuerreise in die Arktis sprechen."
+  },
+  {
+   "verb": "sterben",
+   "preposition": "an",
+   "case": null,
+   "source_url": "https://de.wiktionary.org/wiki/sterben",
+   "evidence": "an etwas sterben; an Hunger sterben (verhungern), an einer Krankheit sterben, an einem Herzinfarkt/Schlaganfall sterben"
+  },
+  {
+   "verb": "stützen",
+   "preposition": "auf",
+   "case": null,
+   "source_url": "https://de.wiktionary.org/wiki/stützen",
+   "evidence": "Ich war so krank, dass ich mich auf meine Mutter stützen musste."
+  },
+  {
+   "verb": "teilnehmen",
+   "preposition": "an",
+   "case": null,
+   "source_url": "https://de.wiktionary.org/wiki/teilnehmen",
+   "evidence": "Nach der Eingangskontrolle konnten wir an der Veranstaltung teilnehmen."
+  },
+  {
+   "verb": "verfügen",
+   "preposition": "über",
+   "case": null,
+   "source_url": "https://de.wiktionary.org/wiki/verfügen",
+   "evidence": "über etwas oder jemanden: Macht/Verfügungsgewalt darüber haben"
+  },
+  {
+   "verb": "verlassen",
+   "preposition": "auf",
+   "case": null,
+   "source_url": "https://de.wiktionary.org/wiki/verlassen",
+   "evidence": ", sich auf etwas/jemanden verlassen: ein Verhalten, eine Sache als sicher annehmen und darauf vertrauen"
+  },
+  {
+   "verb": "verlieben",
+   "preposition": "in",
+   "case": null,
+   "source_url": "https://de.wiktionary.org/wiki/verlieben",
+   "evidence": "Er hat sich Hals über Kopf in sie verliebt."
+  },
+  {
+   "verb": "verstehen",
+   "preposition": "unter",
+   "case": null,
+   "source_url": "https://de.wiktionary.org/wiki/verstehen",
+   "evidence": "„Was versteht sie unter unbedingtem Gehorsam?“"
+  },
+  {
+   "verb": "vertiefen",
+   "preposition": "in",
+   "case": null,
+   "source_url": "https://de.wiktionary.org/wiki/vertiefen",
+   "evidence": "Wenn Kilian sich in sein Hobby vertieft, vergisst er reglmäßig, zu Abend zu essen."
+  },
+  {
+   "verb": "vertrauen",
+   "preposition": "auf",
+   "case": null,
+   "source_url": "https://de.wiktionary.org/wiki/vertrauen",
+   "evidence": "Ich vertraue auf deine guten Fahrkünste."
+  },
+  {
+   "verb": "verweisen",
+   "preposition": "auf",
+   "case": "Acc",
+   "source_url": "https://de.wiktionary.org/wiki/verweisen",
+   "evidence": "auf etwas verweisen"
+  },
+  {
+   "verb": "verzichten",
+   "preposition": "auf",
+   "case": null,
+   "source_url": "https://de.wiktionary.org/wiki/verzichten",
+   "evidence": "auf etwas verzichten"
+  },
+  {
+   "verb": "verzweifeln",
+   "preposition": "an",
+   "case": "Dat",
+   "source_url": "https://de.wiktionary.org/wiki/verzweifeln",
+   "evidence": "Er verzweifelt an seinem Ehestreit."
+  },
+  {
+   "verb": "vorbereiten",
+   "preposition": "auf",
+   "case": null,
+   "source_url": "https://de.wiktionary.org/wiki/vorbereiten",
+   "evidence": "Ich muss mich noch auf die morgige Prüfung vorbereiten."
+  },
+  {
+   "verb": "warten",
+   "preposition": "auf",
+   "case": "Acc",
+   "source_url": "https://de.wiktionary.org/wiki/warten",
+   "evidence": "Seit Stunden warten die Kunden auf die Lieferung."
+  },
+  {
+   "verb": "wenden",
+   "preposition": "an",
+   "case": null,
+   "source_url": "https://de.wiktionary.org/wiki/wenden",
+   "evidence": "sich mit Problemen, Sorgen an jemanden wenden"
+  },
+  {
+   "verb": "wetten",
+   "preposition": "auf",
+   "case": null,
+   "source_url": "https://de.wiktionary.org/wiki/wetten",
+   "evidence": "zum Ausdruck bringen, dass man sich einer Sache ganz sicher ist, dass ma auf etwas wetten würde"
+  },
+  {
+   "verb": "wundern",
+   "preposition": "über",
+   "case": null,
+   "source_url": "https://de.wiktionary.org/wiki/wundern",
+   "evidence": "erstaunt sein, Augen machen, große Augen machen; über etwas verwundert sein; irritiert sein; sich über etwas verwundern"
+  },
+  {
+   "verb": "zielen",
+   "preposition": "auf",
+   "case": null,
+   "source_url": "https://de.wiktionary.org/wiki/zielen",
+   "evidence": "Auch im Spiel zielt man nicht auf Menschen."
+  },
+  {
+   "verb": "zweifeln",
+   "preposition": "an",
+   "case": "Dat",
+   "source_url": "https://de.wiktionary.org/wiki/zweifeln",
+   "evidence": "an etwas/jemandem zweifeln"
+  },
+  {
+   "verb": "ärgern",
+   "preposition": "über",
+   "case": null,
+   "source_url": "https://de.wiktionary.org/wiki/ärgern",
+   "evidence": "Ich ärgerte mich über sein Verhalten."
+  }
+ ],
+ "verb_forms": {
+  "achten": [
+   "acht",
+   "achte",
+   "achten",
+   "achtend",
+   "achtest",
+   "achtet",
+   "achtete",
+   "geachtet"
+  ],
+  "ankommen": [
+   "angekommen",
+   "ankommen",
+   "ankommend",
+   "anzukommen",
+   "anzukommender"
+  ],
+  "appellieren": [
+   "appellier",
+   "appelliere",
+   "appellieren",
+   "appellierend",
+   "appellierst",
+   "appelliert",
+   "appellierte"
+  ],
+  "arbeiten": [
+   "arbeit",
+   "arbeite",
+   "arbeiten",
+   "arbeitend",
+   "arbeitest",
+   "arbeitet",
+   "arbeitete",
+   "gearbeitet"
+  ],
+  "aufpassen": [
+   "aufgepasst",
+   "aufpassen",
+   "aufpassend",
+   "aufzupassen",
+   "aufzupassende",
+   "aufzupassender"
+  ],
+  "berichten": [
+   "bericht",
+   "berichte",
+   "berichten",
+   "berichtend",
+   "berichtest",
+   "berichtet",
+   "berichtete"
+  ],
+  "beschränken": [
+   "beschränk",
+   "beschränke",
+   "beschränken",
+   "beschränkend",
+   "beschränkst",
+   "beschränkt",
+   "beschränkte",
+   "höflichkeitsform"
+  ],
+  "bestehen": [
+   "bestand",
+   "bestanden",
+   "besteh",
+   "bestehe",
+   "bestehen",
+   "bestehend",
+   "bestehst",
+   "besteht",
+   "bestände",
+   "bestünde"
+  ],
+  "beteiligen": [
+   "beteilig",
+   "beteilige",
+   "beteiligen",
+   "beteiligend",
+   "beteiliget",
+   "beteiligst",
+   "beteiligt",
+   "beteiligte",
+   "höflichkeitsform"
+  ],
+  "bewahren": [
+   "bewahr",
+   "bewahre",
+   "bewahren",
+   "bewahrend",
+   "bewahrst",
+   "bewahrt",
+   "bewahrte"
+  ],
+  "bewerben": [
+   "bewarb",
+   "bewerbe",
+   "bewerben",
+   "bewerbend",
+   "bewerbt",
+   "bewirb",
+   "bewirbst",
+   "bewirbt",
+   "beworben",
+   "bewürbe"
+  ],
+  "beziehen": [
+   "bezieh",
+   "beziehe",
+   "beziehen",
+   "beziehend",
+   "beziehst",
+   "bezieht",
+   "bezog",
+   "bezogen",
+   "bezöge"
+  ],
+  "denken": [
+   "dachte",
+   "denk",
+   "denke",
+   "denken",
+   "denkend",
+   "denkst",
+   "denkt",
+   "dächte",
+   "gedacht"
+  ],
+  "diskutieren": [
+   "discutieren",
+   "diskutier",
+   "diskutiere",
+   "diskutieren",
+   "diskutierend",
+   "diskutierst",
+   "diskutiert",
+   "diskutierte"
+  ],
+  "drängen": [
+   "dräng",
+   "dränge",
+   "drängen",
+   "drängend",
+   "dränget",
+   "drängst",
+   "drängt",
+   "drängte",
+   "gedrängt"
+  ],
+  "einigen": [
+   "einig",
+   "einige",
+   "einigen",
+   "einigend",
+   "einigst",
+   "einigt",
+   "einigte",
+   "geeinigt"
+  ],
+  "ekeln": [
+   "ekel",
+   "ekele",
+   "ekeln",
+   "ekelnd",
+   "ekelst",
+   "ekelt",
+   "ekelte",
+   "ekle",
+   "geekelt"
+  ],
+  "erinnern": [
+   "erinner",
+   "erinnere",
+   "erinnern",
+   "erinnernd",
+   "erinnerst",
+   "erinnert",
+   "erinnerte",
+   "erinnre"
+  ],
+  "erkranken": [
+   "erkrank",
+   "erkranke",
+   "erkranken",
+   "erkrankend",
+   "erkranket",
+   "erkrankst",
+   "erkrankt",
+   "erkrankte"
+  ],
+  "fehlen": [
+   "fehl",
+   "fehle",
+   "fehlen",
+   "fehlend",
+   "fehlst",
+   "fehlt",
+   "fehlte",
+   "gefehlt"
+  ],
+  "freuen": [
+   "freu",
+   "freue",
+   "freuen",
+   "freust",
+   "freut",
+   "freute",
+   "gefreut",
+   "höflichkeitsform"
+  ],
+  "fürchten": [
+   "fürcht",
+   "fürchte",
+   "fürchten",
+   "fürchtend",
+   "fürchtest",
+   "fürchtet",
+   "fürchtete",
+   "gefürchtet"
+  ],
+  "gewöhnen": [
+   "gewöhn",
+   "gewöhne",
+   "gewöhnen",
+   "gewöhnend",
+   "gewöhnst",
+   "gewöhnt",
+   "gewöhnte"
+  ],
+  "glauben": [
+   "geglaubt",
+   "glaub",
+   "glaube",
+   "glauben",
+   "glaubend",
+   "glaubst",
+   "glaubt",
+   "glaubte"
+  ],
+  "hinweisen": [
+   "hingewiesen",
+   "hinweisen",
+   "hinweisend",
+   "hinzuweisen",
+   "hinzuweisender"
+  ],
+  "hoffen": [
+   "gehofft",
+   "hoff",
+   "hoffe",
+   "hoffen",
+   "hoffend",
+   "hoffst",
+   "hofft",
+   "hoffte"
+  ],
+  "hüten": [
+   "gehütet",
+   "hüt",
+   "hüte",
+   "hüten",
+   "hütend",
+   "hütest",
+   "hütet",
+   "hütete"
+  ],
+  "informieren": [
+   "höflichkeitsform",
+   "inf.",
+   "informier",
+   "informiere",
+   "informieren",
+   "informierend",
+   "informierst",
+   "informiert",
+   "informierte"
+  ],
+  "irren": [
+   "geirrt",
+   "höflichkeitsform",
+   "irr",
+   "irre",
+   "irren",
+   "irrst",
+   "irrt",
+   "irrte"
+  ],
+  "klagen": [
+   "geklagt",
+   "klag",
+   "klage",
+   "klagen",
+   "klagend",
+   "klagst",
+   "klagt",
+   "klagte"
+  ],
+  "konzentrieren": [
+   "höflichkeitsform",
+   "konzentrier",
+   "konzentriere",
+   "konzentrieren",
+   "konzentrierend",
+   "konzentrierst",
+   "konzentriert",
+   "konzentrierte"
+  ],
+  "leiden": [
+   "gelitten",
+   "leid",
+   "leide",
+   "leiden",
+   "leidend",
+   "leidest",
+   "leidet",
+   "litt",
+   "litte"
+  ],
+  "liegen": [
+   "gelegen",
+   "lag",
+   "lieg",
+   "liege",
+   "liegen",
+   "liegst",
+   "liegt",
+   "läge"
+  ],
+  "mangeln": [
+   "gemangelt",
+   "mangel",
+   "mangele",
+   "mangeln",
+   "mangelnd",
+   "mangelst",
+   "mangelt",
+   "mangelte",
+   "mangle",
+   "mängeln"
+  ],
+  "reagieren": [
+   "reagier",
+   "reagiere",
+   "reagieren",
+   "reagierend",
+   "reagierst",
+   "reagiert",
+   "reagierte"
+  ],
+  "reden": [
+   "geredet",
+   "red",
+   "rede",
+   "reden",
+   "redend",
+   "redest",
+   "redet",
+   "redete"
+  ],
+  "schreiben": [
+   "geschrieben",
+   "schreib",
+   "schreibe",
+   "schreiben",
+   "schreibend",
+   "schreibst",
+   "schreibt",
+   "schrieb",
+   "schriebe"
+  ],
+  "schützen": [
+   "geschützt",
+   "schütz",
+   "schütze",
+   "schützen",
+   "schützend",
+   "schützt",
+   "schützte"
+  ],
+  "sprechen": [
+   "gesprochen",
+   "sprach",
+   "spreche",
+   "sprechen",
+   "sprechend",
+   "sprecht",
+   "sprich",
+   "sprichst",
+   "spricht",
+   "spräche"
+  ],
+  "sterben": [
+   "gestorben",
+   "starb",
+   "sterbe",
+   "sterben",
+   "sterbend",
+   "sterbt",
+   "stirb",
+   "stirbst",
+   "stirbt",
+   "stürbe"
+  ],
+  "stützen": [
+   "gestützt",
+   "stütz",
+   "stütze",
+   "stützen",
+   "stützend",
+   "stützt",
+   "stützte"
+  ],
+  "teilnehmen": [
+   "teilgenommen",
+   "teilnehmen",
+   "teilnehmend",
+   "teilzunehmen",
+   "teilzunehmender"
+  ],
+  "verfügen": [
+   "verfüg",
+   "verfüge",
+   "verfügen",
+   "verfügend",
+   "verfüget",
+   "verfügst",
+   "verfügt",
+   "verfügte"
+  ],
+  "verlassen": [
+   "verlass",
+   "verlasse",
+   "verlassen",
+   "verlassend",
+   "verlassene",
+   "verlassenem",
+   "verlassenen",
+   "verlassener",
+   "verlassenere",
+   "verlassenerem",
+   "verlasseneren",
+   "verlassenerer",
+   "verlasseneres",
+   "verlassenes",
+   "verlassenste",
+   "verlassenstem",
+   "verlassensten",
+   "verlassenster",
+   "verlassenstes",
+   "verlassnere",
+   "verlassnerem",
+   "verlassneren",
+   "verlassnerer",
+   "verlassneres",
+   "verlasst",
+   "verliess",
+   "verliesse",
+   "verlässt"
+  ],
+  "verlieben": [
+   "höflichkeitsform",
+   "verlieb",
+   "verliebe",
+   "verlieben",
+   "verliebst",
+   "verliebt",
+   "verliebte"
+  ],
+  "verstehen": [
+   "verstand",
+   "verstanden",
+   "versteh",
+   "verstehe",
+   "verstehen",
+   "verstehend",
+   "verstehst",
+   "versteht",
+   "verstände",
+   "verstünde"
+  ],
+  "vertiefen": [
+   "vertief",
+   "vertiefe",
+   "vertiefen",
+   "vertiefend",
+   "vertiefst",
+   "vertieft",
+   "vertiefte"
+  ],
+  "vertrauen": [
+   "vertrau",
+   "vertraue",
+   "vertrauen",
+   "vertrauend",
+   "vertrauet",
+   "vertraust",
+   "vertraut",
+   "vertraute"
+  ],
+  "verweisen": [
+   "verweis",
+   "verweise",
+   "verweisen",
+   "verweisend",
+   "verweiset",
+   "verweist",
+   "verwies",
+   "verwiese",
+   "verwiesen"
+  ],
+  "verzichten": [
+   "verzicht",
+   "verzichte",
+   "verzichten",
+   "verzichtend",
+   "verzichtest",
+   "verzichtet",
+   "verzichtete"
+  ],
+  "verzweifeln": [
+   "verzweifel",
+   "verzweifele",
+   "verzweifeln",
+   "verzweifelnd",
+   "verzweifelst",
+   "verzweifelt",
+   "verzweifelte",
+   "verzweifle"
+  ],
+  "vorbereiten": [
+   "höflichkeitsform",
+   "vorbereiten",
+   "vorbereitend",
+   "vorbereitet",
+   "vorzubereiten",
+   "vorzubereitende",
+   "vorzubereitender"
+  ],
+  "warten": [
+   "gewartet",
+   "wart",
+   "warte",
+   "warten",
+   "wartend",
+   "wartest",
+   "wartet",
+   "wartete"
+  ],
+  "wenden": [
+   "gewandt",
+   "gewendet",
+   "wandte",
+   "wend",
+   "wende",
+   "wenden",
+   "wendend",
+   "wendest",
+   "wendet",
+   "wendete"
+  ],
+  "wetten": [
+   "gewettet",
+   "wett",
+   "wette",
+   "wetten",
+   "wettend",
+   "wettest",
+   "wettet",
+   "wettete"
+  ],
+  "wundern": [
+   "gewundert",
+   "höflichkeitsform",
+   "wunder",
+   "wundere",
+   "wundern",
+   "wundernd",
+   "wunderst",
+   "wundert",
+   "wunderte",
+   "wundre"
+  ],
+  "zielen": [
+   "gezielt",
+   "ziel",
+   "ziele",
+   "zielen",
+   "zielend",
+   "zielet",
+   "zielst",
+   "zielt",
+   "zielte"
+  ],
+  "zweifeln": [
+   "gezweifelt",
+   "zweifel",
+   "zweifele",
+   "zweifeln",
+   "zweifelnd",
+   "zweifelst",
+   "zweifelt",
+   "zweifelte",
+   "zweifle"
+  ],
+  "ärgern": [
+   "geärgert",
+   "ärger",
+   "ärgere",
+   "ärgern",
+   "ärgernd",
+   "ärgerst",
+   "ärgert",
+   "ärgerte",
+   "ärgre"
+  ]
+ }
+}

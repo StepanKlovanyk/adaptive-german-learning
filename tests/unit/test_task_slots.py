@@ -106,6 +106,16 @@ def test_every_packaged_bank_entry_round_trips_through_the_one_slot_adapter():
         assert [s.slot_id for s in task.slots] == ["gap"] and task.slots[0].unit == entry.item.answer_key.target_units[0]
 
 
+def test_every_balanced_bank_entry_round_trips_through_the_one_slot_adapter():
+    from importlib.resources import files
+    from delearn.api.models import BankBundle
+    bundle = BankBundle.model_validate_json(files("delearn").joinpath("data/balanced-bank.json").read_text(encoding="utf-8"))
+    assert len(bundle.entries) > 400
+    for entry in bundle.entries:
+        task = task_from_bank(entry.item, entry.exercise)
+        assert task_to_bank(task) == (entry.item, entry.exercise)
+
+
 def test_candidates_from_tasks_equal_the_direct_v1_construction():
     for entry in ENTRIES:
         item, exercise = entry.item, entry.exercise

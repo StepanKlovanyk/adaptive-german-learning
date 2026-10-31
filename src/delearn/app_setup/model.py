@@ -11,7 +11,8 @@ from pathlib import Path
 import numpy as np
 
 from delearn.api.models import BankBundle, PredictorConfig
-from delearn.domain.contracts import require
+from delearn.domain.contracts import is_rule_cell, require
+from delearn.learning.dose import load_dose_shares
 from delearn.knowledge.artifacts import ModelArtifact
 from delearn.knowledge.history import sign_bounds
 from delearn.learning.predictor import Calibration, FrozenHLR, UnitEncoding
@@ -50,7 +51,7 @@ def catalog(bundle: BankBundle, names: list[str]) -> list[UnitEncoding]:
             require(prior == unit, "Conflicting unit definitions in bank")
             tags = assessments.setdefault(unit.unit_id, {})
             for constraint in entry.item.answer_key.tested_constraints:
-                if constraint.target_lemma_id != unit.lemma_id:
+                if constraint.target_lemma_id != unit.lemma_id and not is_rule_cell(unit):
                     continue
                 for field in constraint.assessed_feature_names:
                     value = getattr(constraint.expected_morph, field, None)
@@ -72,11 +73,14 @@ def setup_model(
     *,
     encodings_file: Path | None = None,
     stacked: bool = False,
+    dose_shares_file: Path | None = None,
 ) -> dict:
     """Copy (never refit) a selected model and validation-only map, fail closed.
 
     A stacked setup writes credit policy v2 and the second learning-state policy for every event of its database;
     the original setup keeps writing what it always wrote.
+    A stacked setup may declare dose shares (a data file): the planner then splits its introductions by family; without
+    them the setup plans as before and its predictor file has the same bytes.
     """
     require(
         not output.exists(), "Refusing to overwrite model setup; choose a new directory"
@@ -169,6 +173,8 @@ def setup_model(
         expected_sha256=source_hashes["model.json"],
         calibration=calibration,
     )
+    require(dose_shares_file is None or stacked, "Dose shares belong to a stacked setup")
+    dose = None if dose_shares_file is None else load_dose_shares(dose_shares_file)
     output.parent.mkdir(parents=True, exist_ok=True)
     temporary = Path(tempfile.mkdtemp(prefix=".model-setup-", dir=output.parent))
     try:
@@ -192,6 +198,7 @@ def setup_model(
             encodings=encodings,
             calibration=calibration,
             learning_policy="learning_state_v2" if stacked else "learning_state_v1",
+            dose_shares=dose,
         )
         save_json(temporary / "predictor.json", config.model_dump(mode="json"))
         result = {
@@ -217,6 +224,8 @@ def setup_model(
         }
         if stacked:
             result["learning_policy"] = config.learning_policy
+        if dose is not None:
+            result["dose_shares_sha256"] = sha256(dose_shares_file)
         save_json(temporary / "setup.json", result)
         temporary.rename(output)
     except BaseException:

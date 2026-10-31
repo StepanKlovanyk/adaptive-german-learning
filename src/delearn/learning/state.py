@@ -13,7 +13,7 @@ from typing import Literal
 from pydantic import Field, model_validator
 
 from delearn.domain.contracts import (SKILLS, AnswerKey, Constraint, Digest, EvidenceAtom, HistoryEntry, ID, LearningEvent,
-                                      Millis, ModelState, Prob, Strict, UnitState, require)
+                                      Millis, ModelState, Prob, Strict, UnitRef, UnitState, is_rule_cell, require)
 from delearn.domain.replay import ZERO_HASH, event_hash, verify_chain
 from delearn.domain.task import Slot, Task
 from delearn.knowledge.pfa import priors, update
@@ -114,9 +114,10 @@ def _tracked(skill: str) -> bool:
     return skill in SKILLS
 
 
-def _atom_targets(atom: EvidenceAtom, unit_id: str, lemma_id: str,
+def _atom_targets(atom: EvidenceAtom, unit: UnitRef,
                   constraints: dict[str, Constraint]) -> list[tuple[str, str, list[AssessmentSupport]]]:
     """Authenticate one atom against its frozen key and list the (namespace, target, support) it can project to."""
+    unit_id, lemma_id = unit.unit_id, unit.lemma_id
     require(atom.unit_id == unit_id, 'Evidence belongs to an unassessed unit')
     require(set(atom.constraint_ids) <= set(constraints), 'Evidence references an unassessed constraint')
     require(atom.assessment_id is None or atom.assessment_id in atom.constraint_ids,
@@ -127,7 +128,8 @@ def _atom_targets(atom: EvidenceAtom, unit_id: str, lemma_id: str,
                    for c in atom.constraint_ids]
         return [('unit', atom.unit_id, support), ('lemma', lemma_id, support)]
     authorized = [constraints[c] for c in atom.constraint_ids]
-    require(all(c.skill == atom.skill and c.target_lemma_id == lemma_id for c in authorized),
+    # A rule cell is shared by many hosts, so its constraint names the host word, not the cell's own lemma.
+    require(all(c.skill == atom.skill and (c.target_lemma_id == lemma_id or is_rule_cell(unit)) for c in authorized),
             'Skill evidence differs from frozen assessment')
     require(set(atom.assessed_feature_names) <= {f for c in authorized for f in c.assessed_feature_names},
             'Incidental features cannot receive history credit')
@@ -191,7 +193,7 @@ def projections(event: LearningEvent, key: AnswerKey) -> list[Projection]:
     for atom in event.atoms:
         if atom.skill is None:
             unit_atoms.append(atom)
-        for namespace, name, support in _atom_targets(atom, target.unit_id, target.lemma_id, constraints):
+        for namespace, name, support in _atom_targets(atom, target, constraints):
             _merge(merged, event.answer_id, namespace, name, atom, support)
     require(len(unit_atoms) == 1 or not event.atoms, 'One explicit response-unit projection required')
     if unit_atoms:
@@ -252,7 +254,7 @@ def _slot_projections(answer_id: str, slot: Slot, atoms: list[EvidenceAtom], mod
                       blocked: bool, dont_know: bool) -> tuple[EvidenceAtom, dict]:
     """The unit, skill and morph projections of one slot; lemma history belongs to the task (task_projections)."""
     constraints = {c.constraint_id: c for c in slot.key.tested_constraints}
-    targets = [(a, _atom_targets(a, slot.unit.unit_id, slot.unit.lemma_id, constraints)) for a in atoms]
+    targets = [(a, _atom_targets(a, slot.unit, constraints)) for a in atoms]
     unit_atoms = [a for a in atoms if a.skill is None]
     require(len(unit_atoms) == 1, 'One explicit response-unit atom per slot required')
     response = unit_atoms[0]
@@ -312,7 +314,7 @@ def task_projections(event: LearningEvent, task: Task) -> list[Projection]:
             anchor_solved = response.outcome == 'success'
             anchor_morph = {pair for pair in merged if pair[0] == 'morph'}
             constraints = {c.constraint_id: c for c in slot.key.tested_constraints}
-            for namespace, name, support in _atom_targets(response, slot.unit.unit_id, slot.unit.lemma_id, constraints):
+            for namespace, name, support in _atom_targets(response, slot.unit, constraints):
                 if namespace == 'lemma':
                     _merge(merged, event.answer_id, namespace, name, response, support)
         else:

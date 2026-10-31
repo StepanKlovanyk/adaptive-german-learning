@@ -21,7 +21,7 @@ from delearn.api.models import (
 from delearn.api.repository import AppStore, dump
 from delearn.api.summaries import save_skill_boundary, selection_availability
 from delearn.api.wording import shown_instruction, wording_for
-from delearn.domain.contracts import Exercise, LearnerAnswer, TaskBankItem, require
+from delearn.domain.contracts import Exercise, LearnerAnswer, TaskBankItem, is_rule_cell, require
 from delearn.domain.handlers import handlers
 from delearn.domain.kinds import CURRENT as KINDS
 from delearn.domain.kinds import LATEST
@@ -53,12 +53,15 @@ LOOKAHEAD = 3
 
 
 class Application:
-    def __init__(self, path: Path, predictor, *, clock=None, explanation=None, policy="learning_state_v1", serve_unjudged=False):
+    def __init__(self, path: Path, predictor, *, clock=None, explanation=None, policy="learning_state_v1", serve_unjudged=False, dose=None):
         require(policy in {"learning_state_v1", "learning_state_v2"}, "Unknown learning policy")
+        require(dose is None or policy == "learning_state_v2", "Dose shares belong to a stacked setup")
         migrate(path)
         self.path, self.predictor, self.policy = path, predictor, policy
         # Content that no judge of another model family has accepted is served only when the operator allows it.
         self.serve_unjudged = serve_unjudged
+        # Shares of introduction time per family of units (a DoseShares), or None: the planner then ranks introductions alone.
+        self.dose = dose
         # A stacked setup: credit policy v2 for every event, stacked lexical tasks in the bank.
         self.stacked = policy == "learning_state_v2"
         self.clock = clock or (lambda: time.time_ns() // 1_000_000)
@@ -316,7 +319,7 @@ class Application:
             history = history.add(action.duration)
         streaks = unit_streaks(e.event for e in store.envelopes(db))
         gates = lexical_gates(self.predictor.encodings) if self.stacked else None
-        return StackingScheduler(store.reducer, candidates, history, streaks=streaks, gates=gates)
+        return StackingScheduler(store.reducer, candidates, history, streaks=streaks, gates=gates, dose=self.dose)
 
     def candidates(self, entries, composites=None):
         """Candidate actions of the entries and, per candidate identity, what presents it:
@@ -1043,7 +1046,7 @@ class Application:
         for key in keys:
             for constraint in key.tested_constraints:
                 for unit in key.target_units:
-                    if unit.lemma_id == constraint.target_lemma_id:
+                    if unit.lemma_id == constraint.target_lemma_id or is_rule_cell(unit):
                         unit_skills.setdefault(unit.unit_id, set()).add(
                             constraint.skill
                         )

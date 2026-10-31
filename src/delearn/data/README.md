@@ -58,3 +58,11 @@ checks that the packaged file equals a fresh build. `lexical-judgements.json` ho
 verdicts of a judge model on model-written Ukrainian prompts, frames and not-accepted prepositions, with the
 judged text repeated. Both carry inventory-derived text and, like the inventory, are redistributed under
 CC BY-SA 4.0, as is `translation-bank.json`. See [lexical inventory](../../../docs/lexical-inventory.md).
+
+`verb-government.json` lists verbs that govern a preposition whose case a preposition cell would otherwise decide by the spatial
+rule (`denken an`, `warten auf`); `generation.checks.GovernmentCheck` and the bank gate use it to refuse such sentences in those
+cells. Each pair cites the German Wiktionary entry of the verb (`https://de.wiktionary.org/wiki/<verb>`) and one line of that
+entry that shows the construction; `verb_forms` lists the single-word forms from the inflection table of the same entries. The
+entry texts were retrieved on 2026-10-31. The content is from Wiktionary contributors and is redistributed under
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) (the source offers `CC-BY-SA-4.0 OR GFDL-1.2-or-later`;
+this file selects CC BY-SA 4.0). No DWDS or Duden text is used.

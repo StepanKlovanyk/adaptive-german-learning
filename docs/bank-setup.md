@@ -106,6 +106,66 @@ uv run python -m delearn.app_setup.bank_bundle --general src/delearn/data/dtz-ba
 The catalog of the model setup covers the units of every slot, attached ones included. Without
 `--lexical` the export is unchanged.
 
+### Balanced bank
+
+`--balanced` replaces the work bank with `src/delearn/data/balanced-bank.json` (the work tasks moved onto rule cells such as
+`rule.prep.dat.v1`, plus new generated tasks) and adds `lexical-extra-bank.json`. It needs `--translation` and `--lexical`,
+excludes `--general`, and refuses a build that breaks `src/delearn/data/bank-quotas.json`. The model setup should declare the
+introduction shares with `--dose-shares src/delearn/data/dose-shares.json` (stacked setups only; a design choice, not a
+measurement). Use a **new** setup and a **fresh** database. `python -m delearn.app_setup.bank_balance --bank <files>` prints the
+quota report for any bank and never fails unless `--check` is given.
+
+The report can also read what was served. `--database <app.sqlite>` measures an app database and `--simulation <result.json>` a
+stacked-simulation result (units and time only), both with `--dose-shares` to name the families. Per presentation and per asked
+slot it gives the family and unit-kind shares, new against review and seconds against slots, the gender spread, the shown
+position of the key of a multiple-choice task, and the distinct units and lemmas per day. The gate rules `served.family_deviation`
+(a family feasible at every decision within 10 points of its dose share, from 100 served slots) and
+`served.key_position_deviation` (every position within 15 points of 1/k) apply only when one of the two options is given.
+
+A rule in `bank-quotas.json` has a mode: `gate` (default; a failure refuses the build), `known_gap` (a design threshold the
+packaged bank does not yet reach; listed as `GAP` with its number and a note, never gating) and `report` (shown as `info`).
+A threshold is never moved to the value the bank has. Dictionary rows that supply the plural present cells and the masculine
+`-ling`/`-ismus` nouns are in `src/delearn/data/grammar-extra-facts.json`, each with its source and attribution.
+The exporter also requires ready serving permission for every entry, an OpenAI-family judge for the generated entries named in
+the provenance, and that the packaged bank text (line ends normalized) matches the digest in its provenance.
+
+#### Writing sentences for preposition cells
+
+A preposition cell such as `rule.prep.acc.v1` for `in`, `an` or `auf` teaches one rule: the case follows from the meaning, a
+place gives the dative (Wo?) and a movement to a place gives the accusative (Wohin?). A sentence serves that rule only when
+nothing else decides the case. Authors, human or model, keep to this:
+
+- The sentence is a plain spatial statement or movement. The verb is an ordinary action that happens at or moves to a place.
+- The verb does not govern the preposition. `denken an`, `warten auf`, `sich erinnern an`, `schreiben an`, `sich bewerben auf`,
+  `sich beziehen auf` and similar verbs fix the case themselves, so the learner would apply the verb's pattern and the cell's
+  rule would not be what the sentence tests. The packaged pairs are in `src/delearn/data/verb-government.json`, each with its
+  Wiktionary entry; the bank gate refuses a preposition-cell entry whose verb governs the cell's preposition
+  (`government.fixed_pairs`, reason code `fixed_verb_government` in `generation.checks.GovernmentCheck`).
+- No verb that allows both cases for the same meaning (`speichern`, `schreiben`, `notieren`), because the other case would also
+  be correct.
+- Exactly one answer is licensed: the definite article is the only natural choice, so the noun is unique in the situation, and
+  a contracted form (`im`, `am`, `beim`, `zum`, `ins`) is not the natural way to say it. When it is, use another noun.
+- Everything stated is true about everyday life in Germany, and the situation is believable.
+
+The pair list is a deterministic filter, not a proof that a sentence is spatial: it covers the common verbs with a
+prepositional object, so a sentence with a rarer governing verb still needs a reader. The check runs in the bank gate only; it is
+not a generation stage, so recorded generation runs are unaffected.
+
+#### Choices of passive-auxiliary tasks
+
+A passive gap asks for the werden auxiliary. A form of `sein` next to the participle is a valid Zustandspassiv (`sind bestellt`),
+and a Konjunktiv form of `werden` (`würde`, `würden`, `werde`) next to the participle is a valid passive too, so such an option can
+be a second correct answer. The wrong options of a passive task are therefore the `haben` forms of the gap's person, number and
+tense (`hatte`, `hätte` in the past, `haben` in the present plural), which with the participle read as an active perfect and
+need an agent; `passive_aux_foils` in `diagnosis/distractors.py` builds that pool and the opt-in bank build uses it for every
+passive task. A wrong-number form of `werden` (`wird` for a plural subject) and the participle `worden` are not options: the
+item assesses the auxiliary only, so the diagnosis cannot certify them as wrong. A task with fewer than three certified options
+is typed, not multiple choice. Where the subject can act (a person or an institution: `die Lehrerin`, `die Eltern`, `die
+Werkstatt`) `haben` plus the participle may be a valid active sentence, so such a task is typed too. The gate rule
+`passive.valid_passive_choices` refuses a multiple-choice passive task that offers any form of `sein` or any Konjunktiv form of
+`werden`. `app_setup/bank_passive.py` rebuilds the options of existing tasks as a new revision with the validation evidence
+carried over (stage label `passive_foils_v2`); the default option pool of the other skills is unchanged.
+
 Two-slot tasks are served only by a stacked setup: build the model with `--stacked`
 (see [model setup](model-setup.md#stacked-lexical-tasks)) and import the bank into a fresh database.
 A bank with two-slot tasks is refused by any other setup, and a database of the other policy is refused
