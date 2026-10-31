@@ -313,8 +313,11 @@ def from_environment():
         expected_sha256=config.model_sha256,
         calibration=config.calibration,
     )
+    serve_unjudged = os.environ.get("APP_SERVE_UNJUDGED") or "0"
+    require(serve_unjudged in {"0", "1"}, "APP_SERVE_UNJUDGED must be 0 or 1")
     application = Application(
-        Path(os.environ.get("APP_DB") or "runs/app.sqlite"), predictor, policy=config.learning_policy
+        Path(os.environ.get("APP_DB") or "runs/app.sqlite"), predictor, policy=config.learning_policy,
+        serve_unjudged=serve_unjudged == "1",
     )
     if os.environ.get("APP_LLM_CONFIG"):
         import json

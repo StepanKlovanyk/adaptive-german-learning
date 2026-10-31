@@ -39,6 +39,9 @@ automatically load `.env`):
   Generate it privately with `python -c "import secrets; print(secrets.token_urlsafe(32))"`.
 - `APP_DB`: database filename, default `runs/app.sqlite`.
 - `APP_PREDICTOR_CONFIG`: private/local JSON matching `PredictorConfig`.
+- Optionally `APP_SERVE_UNJUDGED`: `1` serves tasks that no judge of another model
+  family has accepted yet (see [Trust and certification](#trust-and-certification));
+  empty or `0` (the default) holds them back. Any other value is rejected.
 - Optionally `APP_ALLOWED_ORIGINS`: comma-separated exact trusted origins for the
   request-origin guard. This is not a CORS grant. The included browser UI is served
   directly at `/`; no development/reverse proxy is needed. Cross-origin browser
@@ -105,10 +108,10 @@ integer UTC milliseconds.
 | Endpoint | Input | Successful response |
 | --- | --- | --- |
 | `GET /health` | none, no auth | `{status:"ok"}` |
-| `GET /readiness` | auth | `{status:"ready",ready_items,predictor_artifact_sha256,inference_mode}`; an empty bank is operationally valid |
+| `GET /readiness` | auth | `{status:"ready",ready_items,predictor_artifact_sha256,inference_mode}`; `ready_items` counts the tasks that may be served under the current flag; an empty bank is operationally valid |
 | `POST /sessions` | `{budget_seconds:600,skills:[],topics:[],unit_ids:[],format:"auto"}` | 201: `{id,status,reason,budget_seconds,remaining_seconds,horizon_at_ms,items_done,presentation_id,pending_feedback}` |
 | `GET /sessions/{id}` | none | same session status; pending feedback survives restart |
-| `GET /sessions/{id}/next` | none | 200 public exercise; 202 `{code:"content_pending",job_id,job_status,reason,message}`; 204 with reason in session status; 409 `feedback_pending` |
+| `GET /sessions/{id}/next` | none | 200 public exercise; 202 `{code:"content_pending",job_id,job_status,reason,message}` (reason `certify_chosen`/`certify_lookahead` while a task waits for its judge); a task served unjudged carries `unjudged:true`; 204 with reason in session status; 409 `feedback_pending` |
 | `GET /sessions/{id}/summary` | none | session status plus `budget_min,items_answered,items_correct,strengthened,weakened,next_review:null,availability` |
 | `POST /answers` | `Idempotency-Key` header; answer body below | immutable feedback result below |
 | `GET /answers/{id}` | none | original immutable feedback result |
@@ -312,6 +315,82 @@ This implementation favors inspectable correctness over large-scale performance:
 it reloads the frozen key inventory and stores full rich checkpoints. No constant-
 time answer-write, large-bank latency, human learning or production coverage claim
 is established by the small software controls.
+
+## Trust and certification
+
+Every task carries a serving permission derived from its stage results, its
+authors and the verdicts of independent judges. It is never stored as a free
+field:
+
+- `quarantined`: the task is quarantined or flagged, a stage failed, or a judge
+  rejected it. It is never served.
+- `ready`: the deterministic stages passed and either no model wrote the task, or
+  a passing judge of a known model family different from the family of every
+  author exists.
+- `unjudged`: everything else, including a task whose author or judge family is
+  unknown. Unknown identities never count as different.
+
+Model families come from the identity prefix (`gpt-` is `openai`, `deepseek-` is
+`deepseek`, `claude-` is `anthropic`; a leading `provider/` is ignored). The author of
+a task is, in order: the author declared at import, the expected model of the
+generation call that wrote it, the packaged generator record of an LLM-written
+bank, or the recorded annotator models of the lexical inventory. Human-written
+packaged tasks have no author and are `ready` once their deterministic stages passed.
+The packaged banks all map to `ready` without a changed key:
+
+```powershell
+uv run dlab app permission-report
+uv run dlab app serving-report --db runs/app.sqlite
+```
+
+`permission-report` lists, per packaged bank, one row per entry (item, revision,
+permission, author or null), the model-written count, the count per permission and
+a digest of the keys (item, revision, contract hash). `serving-report` counts what a
+database presented, by permission, and gives a verdict: `clean`, `served_unjudged`,
+or `unknown` when some presentations carry no permission record (a database that
+predates the record), since then nothing can be said about what was served.
+
+With `APP_SERVE_UNJUDGED` off, `next` never presents an unjudged task. With it on
+the task is served and the browser marks it "Без незалежної перевірки" on the task
+and on its feedback. Each presentation records the permission it was served with.
+The permission is checked again when an open presentation is resumed: if it is no
+longer servable (the flag was switched off, or a judge rejected the task), the
+presentation is withdrawn as for a learner flag and the planner chooses again. A
+learner flag quarantines the task like any other. The storage method
+`Store.present` applies the same gate and refuses an unjudged task unless
+`serve_unjudged=True` is passed.
+
+When unjudged tasks fall in the session scope, `next` queues a certification job
+for the planner's top candidates (the chosen one and up to two more) through the
+content-job queue. If the chosen task is unjudged and the flag is off, the answer
+is 202 with that job; otherwise the next servable task is chosen. The worker
+(`work-content`) judges them with the configured `judge` route:
+
+- a judge of the same family as an author, or of an unknown family, is refused
+  before any call (`judge_family_matches_author`, `judge_family_unknown`,
+  `author_unknown`, `author_family_unknown`), as is a task kind without a judge
+  (`no_judge_for_kind`). A job that no judge could ever finish (unknown author or
+  author family, or a kind without a judge) is never queued: the task stays
+  unjudged, is left out while the flag is off, and a session never waits on it;
+- a passing verdict certifies that revision, a failing one quarantines it, and an
+  abstention or provider error leaves it unjudged;
+- a job exists once per revision, and a revision written by one family is never
+  certified by that family, even when its predecessor was.
+
+Tasks written outside the application are imported with their author:
+
+```powershell
+uv run dlab app import-tasks --from-jsonl data/processed/new-tasks.jsonl
+```
+
+Each line holds `item`, `exercise`, `material`, an optional `author` (a known model
+identity) and optional `fixed_argument_facts`. The item arrives as `validating` with
+no stage results. The import runs the contract, analyzer and LanguageTool stages
+(local LanguageTool, see `--languagetool-url`), leaves the judge for the worker,
+and writes all lines or none. Without an author the task stays unjudged for good.
+A task of a kind that has no judge (translation, lexical) is refused with
+`no_judge_for_kind` when it names an author. Importing a revision again is accepted
+only with the same author; another author is refused with `author_conflict`.
 
 ## Content worker and explanations
 

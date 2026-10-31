@@ -20,6 +20,7 @@ from delearn.generation.service import GenerationService
 from delearn.repro import digest
 from delearn.storage.database import transaction
 from delearn.storage.repository import encoded
+from delearn.trust.certify import certify
 
 
 def nominal_choice_ambiguities(
@@ -241,6 +242,13 @@ def process_content(application, generation, targets: list[Target]):
                 (job["job_id"],),
             ).rowcount
         if not claimed:
+            continue
+        body = json.loads(job["body"])
+        if "certify" in body:
+            status, reason = certify(application, generation, body["certify"]["item_id"], body["certify"]["revision"])
+            with store.connection() as db, transaction(db):
+                db.execute("UPDATE app_content_jobs SET status=?,reason=? WHERE job_id=?", (status, reason, job["job_id"]))
+            results.append({"job_id": job["job_id"], "status": status, "reason": reason})
             continue
         scope = SessionInput.model_validate_json(job["body"])
         selected = [

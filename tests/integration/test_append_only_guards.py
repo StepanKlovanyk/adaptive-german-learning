@@ -98,7 +98,10 @@ def test_original_schema_upgrades_without_rewriting_evidence(tmp_path):
     store.put_item(item, exercise)
     store.activate_item(item.item_id, item.revision)
     store.put_decision(decision)
-    store.present(presentation)
+    # The old schema predates the serving record, so the legacy presentation is written as it was.
+    with store.connection() as db:
+        db.execute('INSERT INTO presentations VALUES (?,?,?,?,?)', (presentation.id, presentation.item_id, presentation.revision, presentation.scheduler_decision_id, encoded(presentation)))
+        db.execute("INSERT INTO presentation_status VALUES (?,'open',NULL,NULL)", (presentation.id,))
     store.submit(answer, diagnosis, expected_contract_hash=item.answer_key.contract_sha256,
                  model_policy_version='authored-v1', recorded_at_ms=2001)
     before = store.events(), store.checkpoint()

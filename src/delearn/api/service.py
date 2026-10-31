@@ -45,13 +45,20 @@ from delearn.storage.repository import (
     encoded,
     payload_hash,
 )
+from delearn.trust import certify
+from delearn.trust.standing import Standing, declare_author, servable
+
+
+LOOKAHEAD = 3
 
 
 class Application:
-    def __init__(self, path: Path, predictor, *, clock=None, explanation=None, policy="learning_state_v1"):
+    def __init__(self, path: Path, predictor, *, clock=None, explanation=None, policy="learning_state_v1", serve_unjudged=False):
         require(policy in {"learning_state_v1", "learning_state_v2"}, "Unknown learning policy")
         migrate(path)
         self.path, self.predictor, self.policy = path, predictor, policy
+        # Content that no judge of another model family has accepted is served only when the operator allows it.
+        self.serve_unjudged = serve_unjudged
         # A stacked setup: credit policy v2 for every event, stacked lexical tasks in the bank.
         self.stacked = policy == "learning_state_v2"
         self.clock = clock or (lambda: time.time_ns() // 1_000_000)
@@ -126,7 +133,8 @@ class Application:
         self._catalog = (tuple(fingerprint), reducer)
         return AppStore(self.path, reducer, **kwargs)
 
-    def import_bank(self, bundle: BankBundle):
+    def import_bank(self, bundle: BankBundle, authors=None):
+        """Import entries; `authors` maps (item id, revision) to the model that wrote each, None when it is not stated."""
         # All linguistic/certificate validation is outside the write transaction.
         labels = ALL_LABELS if self.stacked else KIND_LABELS
         for entry in bundle.entries:
@@ -171,6 +179,15 @@ class Application:
                         (task[0] if task else None) == (encoded(entry.composite) if entry.composite else None),
                         "Task revision is immutable",
                     )
+                    if authors is not None and (item.item_id, item.revision) in authors:
+                        declared = db.execute(
+                            "SELECT author FROM app_item_authors WHERE item_id=? AND revision=?",
+                            (item.item_id, item.revision),
+                        ).fetchone()
+                        require(
+                            (declared[0] if declared else None) == authors[(item.item_id, item.revision)],
+                            "author_conflict: the revision was imported with another author",
+                        )
                     continue
                 # Certificate-only rebinds carry old cascade approval forward;
                 # they do not authorize upgrading an existing learner database.
@@ -212,6 +229,8 @@ class Application:
                         "INSERT INTO app_tasks VALUES (?,?,?)",
                         (item.item_id, item.revision, encoded(entry.composite)),
                     )
+                if authors is not None and (item.item_id, item.revision) in authors:
+                    declare_author(db, item.item_id, item.revision, authors[(item.item_id, item.revision)])
                 status = (
                     item.status
                     if item.status in {"ready", "quarantined", "retired"}
@@ -244,6 +263,20 @@ class Application:
         return {"imported": len(bundle.entries)}
 
     def inventory(self, db):
+        """The entries that may be served now: ready ones, and unjudged ones when the operator allows them."""
+        return [entry for entry, permission in self.standing(db) if permission == "ready" or self.serve_unjudged]
+
+    def standing(self, db):
+        """Every active ready entry that is not quarantined, with its serving permission."""
+        standing = Standing.load(db)
+        result = []
+        for entry in self._entries(db):
+            permission = standing.permission(entry[0])
+            if permission != "quarantined":
+                result.append((entry, permission))
+        return result
+
+    def _entries(self, db):
         entries = []
         for row in db.execute(
             "SELECT i.body,i.exercise,m.body FROM items i JOIN active_items a USING(item_id,revision) JOIN app_materials m USING(item_id,revision) WHERE a.status='ready' ORDER BY CASE json_extract(i.body,'$.source_kind') WHEN 'tatoeba' THEN 0 ELSE 1 END,i.item_id"
@@ -507,9 +540,13 @@ class Application:
                 return 204, None
             if row["open_presentation_id"]:
                 p = db.execute(
-                    "SELECT ap.*,ps.status FROM app_presentations ap JOIN presentation_status ps USING(presentation_id) WHERE presentation_id=?",
+                    "SELECT ap.*,ps.status,pr.item_id,pr.revision FROM app_presentations ap JOIN presentation_status ps USING(presentation_id) JOIN presentations pr USING(presentation_id) WHERE presentation_id=?",
                     (row["open_presentation_id"],),
                 ).fetchone()
+                if p["status"] == "open" and servable(db, p["item_id"], p["revision"], self.serve_unjudged) is None:
+                    # Its permission changed since it was shown: withdraw it like a learner flag and choose again.
+                    self.withdraw(store, db, p["item_id"], p["revision"])
+                    p = {"status": "withdrawn"}
                 if p["status"] == "open":
                     public = Exercise.model_validate_json(p["exercise"])
                     shown = db.execute(
@@ -517,7 +554,7 @@ class Application:
                         (row["open_presentation_id"],),
                     ).fetchone()
                     if shown is not None:
-                        return 200, self._stacked_public(
+                        return 200, self._marked(db, row["open_presentation_id"], self._stacked_public(
                             public,
                             json.loads(p["snapshot"]),
                             Selection.model_validate_json(p["selection"]),
@@ -525,13 +562,13 @@ class Application:
                             json.loads(shown[1]),
                             json.loads(shown[2]),
                             self.composites(db)[(public.exercise_id, public.revision)],
-                        )
-                    return 200, self._public(
+                        ))
+                    return 200, self._marked(db, row["open_presentation_id"], self._public(
                         public,
                         json.loads(p["snapshot"]),
                         Selection.model_validate_json(p["selection"]),
                         store.reducer.keys[(public.exercise_id, public.revision)],
-                    )
+                    ))
                 if p["status"] == "answered":
                     return 409, {
                         "code": "feedback_pending",
@@ -547,7 +584,15 @@ class Application:
                     (session_id,),
                 ).fetchone()[0]
             )
-            entries = self.scoped_entries(self.inventory(db), scope)
+            standing = self.standing(db)
+            permissions = {(item.item_id, item.revision): permission for (item, _, _), permission in standing}
+            entries = self.scoped_entries([entry for entry, _ in standing], scope)
+            waiting, held = None, False
+            if any(permissions[(item.item_id, item.revision)] == "unjudged" for item, _, _ in entries):
+                waiting = self._certify_ahead(store, db, session, cp, now, session_id, entries, permissions)
+                if not self.serve_unjudged:
+                    held = True
+                    entries = [e for e in entries if permissions[(e[0].item_id, e[0].revision)] == "ready"]
             candidates, templates = self.ranked_candidates(entries, db, session_id)
             scheduler = self.scheduler(store, db, candidates)
             selection = scheduler.choose(session, cp, now)
@@ -577,12 +622,14 @@ class Application:
                     if session.remaining_seconds <= 0
                     else "no_eligible_item"
                 )
-                if not candidates and session.remaining_seconds > 0:
-                    job_id = digest(scope.model_dump(mode="json"))
-                    db.execute(
-                        "INSERT OR IGNORE INTO app_content_jobs VALUES (?,?,?,'queued','bank_empty')",
-                        (job_id, job_id, encoded(scope)),
-                    )
+                if (not (candidates or held) or waiting) and session.remaining_seconds > 0:
+                    # Items held back for want of a judge come first; only a truly empty bank asks for new content.
+                    job_id = waiting or digest(scope.model_dump(mode="json"))
+                    if not waiting:
+                        db.execute(
+                            "INSERT OR IGNORE INTO app_content_jobs VALUES (?,?,?,'queued','bank_empty')",
+                            (job_id, job_id, encoded(scope)),
+                        )
                     db.execute(
                         "UPDATE app_sessions SET reason='content_pending' WHERE session_id=?",
                         (session_id,),
@@ -670,6 +717,10 @@ class Application:
                 (presentation.id,),
             )
             db.execute(
+                "INSERT INTO app_presentation_permission VALUES (?,?)",
+                (presentation.id, permissions[(item.item_id, item.revision)]),
+            )
+            db.execute(
                 "INSERT INTO app_presentations VALUES (?,?,?,?,?,?,?)",
                 (
                     presentation.id,
@@ -691,8 +742,32 @@ class Application:
                 (presentation.id, session_id),
             )
             if composite is not None:
-                return 200, self._stacked_public(public, prediction, selection, task, modes, issued, composite)
-            return 200, self._public(public, prediction, selection, item.answer_key)
+                return 200, self._marked(db, presentation.id, self._stacked_public(public, prediction, selection, task, modes, issued, composite))
+            return 200, self._marked(db, presentation.id, self._public(public, prediction, selection, item.answer_key))
+
+    @staticmethod
+    def _marked(db, presentation_id, payload):
+        """Content no independent judge has accepted is shown as such."""
+        row = db.execute("SELECT permission FROM app_presentation_permission WHERE presentation_id=?", (presentation_id,)).fetchone()
+        return {**payload, "unjudged": True} if row is not None and row[0] == "unjudged" else payload
+
+    def _certify_ahead(self, store, db, session, cp, now, session_id, entries, permissions):
+        """Queue certification of the unjudged items the planner would reach first (at most three).
+        Returns the job of the item it would choose when that is unjudged."""
+        candidates, templates = self.ranked_candidates(entries, db, session_id)
+        queued, waiting, standing = [], None, Standing.load(db)
+        for rank, action in enumerate(self.scheduler(store, db, candidates).ranked(session, cp, now)):
+            item = templates[action.candidate.identity][0]
+            key = item.item_id, item.revision
+            # A job that no judge can finish is never queued: such an item just stays unjudged.
+            if permissions[key] == "unjudged" and key not in queued and certify.blocked(item, standing.authors(item)) is None:
+                queued.append(key)
+                job = certify.queue(db, *key, "chosen" if rank == 0 else "lookahead")
+                if rank == 0:
+                    waiting = job
+                if len(queued) == LOOKAHEAD:
+                    break
+        return waiting
 
     def submit(self, request: AnswerInput, request_key: str):
         request_hash = digest(request.model_dump(mode="json"))
@@ -865,6 +940,41 @@ class Application:
             "event_sequence": event.sequence,
         }
 
+    def withdraw(self, store, db, item_id, revision):
+        """Take a revision out of its open presentations and sessions, as a learner flag does."""
+        db.execute(
+            "UPDATE presentation_status SET status='invalidated',closed_at_ms=? WHERE status='open' AND presentation_id IN (SELECT presentation_id FROM presentations WHERE item_id=? AND revision=?)",
+            (self.clock(), item_id, revision),
+        )
+        cancelled = db.execute(
+            "SELECT s.session_id,ap.selection,r.body FROM app_sessions s JOIN app_presentations ap ON ap.presentation_id=s.open_presentation_id JOIN presentations p ON p.presentation_id=ap.presentation_id LEFT JOIN answers a ON a.presentation_id=p.presentation_id LEFT JOIN app_results r USING(answer_id) WHERE p.item_id=? AND p.revision=?",
+            (item_id, revision),
+        ).fetchall()
+        for row in cancelled:
+            selection = Selection.model_validate_json(row[1])
+            if row[2]:
+                result = json.loads(row[2])
+                completed = Scheduler(store.reducer, []).complete(
+                    selection.session,
+                    selection,
+                    ended_at_ms=max(
+                        self.clock(),
+                        selection.started_at_ms
+                        + result["elapsed_ms"]
+                        + result["interruption_ms"],
+                    ),
+                    actual_active_seconds=result["elapsed_ms"] / 1000,
+                    interrupted_seconds=result["interruption_ms"] / 1000,
+                )
+                db.execute(
+                    "UPDATE app_sessions SET body=? WHERE session_id=?",
+                    (encoded(completed), row[0]),
+                )
+            db.execute(
+                "UPDATE app_sessions SET open_presentation_id=NULL,reason='item_quarantined' WHERE session_id=?",
+                (row[0],),
+            )
+
     def flag(self, item_id, request):
         store = self.store()
         with store.connection() as db, transaction(db):
@@ -884,10 +994,6 @@ class Application:
             db.execute(
                 "INSERT INTO app_flags VALUES (?,?,?,?,?)",
                 (str(uuid4()), item_id, request.revision, request.reason, self.clock()),
-            )
-            db.execute(
-                "UPDATE presentation_status SET status='invalidated',closed_at_ms=? WHERE status='open' AND presentation_id IN (SELECT presentation_id FROM presentations WHERE item_id=? AND revision=?)",
-                (self.clock(), item_id, request.revision),
             )
             # An explicit bad-content report can revoke prior evidence. Preserve the
             # full original chain and rebuild learning after every revocation.
@@ -916,34 +1022,7 @@ class Application:
                         model_policy_version=scored.model_policy_version,
                         credit_policy=scored.credit_policy,
                     )
-            cancelled = db.execute(
-                "SELECT s.session_id,ap.selection,r.body FROM app_sessions s JOIN app_presentations ap ON ap.presentation_id=s.open_presentation_id JOIN presentations p ON p.presentation_id=ap.presentation_id LEFT JOIN answers a ON a.presentation_id=p.presentation_id LEFT JOIN app_results r USING(answer_id) WHERE p.item_id=? AND p.revision=?",
-                (item_id, request.revision),
-            ).fetchall()
-            for row in cancelled:
-                selection = Selection.model_validate_json(row[1])
-                if row[2]:
-                    result = json.loads(row[2])
-                    completed = Scheduler(store.reducer, []).complete(
-                        selection.session,
-                        selection,
-                        ended_at_ms=max(
-                            self.clock(),
-                            selection.started_at_ms
-                            + result["elapsed_ms"]
-                            + result["interruption_ms"],
-                        ),
-                        actual_active_seconds=result["elapsed_ms"] / 1000,
-                        interrupted_seconds=result["interruption_ms"] / 1000,
-                    )
-                    db.execute(
-                        "UPDATE app_sessions SET body=? WHERE session_id=?",
-                        (encoded(completed), row[0]),
-                    )
-                db.execute(
-                    "UPDATE app_sessions SET open_presentation_id=NULL,reason='item_quarantined' WHERE session_id=?",
-                    (row[0],),
-                )
+            self.withdraw(store, db, item_id, request.revision)
         return {
             "item_id": item_id,
             "revision": request.revision,

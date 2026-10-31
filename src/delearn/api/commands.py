@@ -60,6 +60,15 @@ def add_parsers(sub):
                 default="off",
             )
             command.add_argument("--cache", type=Path)
+    tasks = app.add_parser(
+        "import-tasks", help="Import externally written tasks as unjudged items; the deterministic checks run, the judge does not"
+    )
+    tasks.add_argument("--from-jsonl", type=Path, required=True)
+    tasks.add_argument("--languagetool-policy", type=Path, default=Path("configs/languagetool-6.6.json"))
+    tasks.add_argument("--languagetool-url", default="http://127.0.0.1:8081")
+    app.add_parser("permission-report", help="Serving permission of every entry of each packaged bank")
+    report = app.add_parser("serving-report", help="Count what a learner database served, by serving permission")
+    report.add_argument("--db", type=Path, required=True)
     check = app.add_parser("self-test")
     check.add_argument("--restart-at-each-boundary", action="store_true", required=True)
     check.add_argument("--run", required=True)
@@ -104,6 +113,14 @@ def execute(args):
         from delearn.experiments.monotone import fit_app_model
 
         print(json.dumps(fit_app_model(args.data_dir, args.output), ensure_ascii=False, sort_keys=True))
+    elif args.operation == "permission-report":
+        from delearn.trust.report import PACKAGED_BANKS, bank_report
+
+        print(json.dumps({name: bank_report(name) for name in PACKAGED_BANKS}, ensure_ascii=False, sort_keys=True))
+    elif args.operation == "serving-report":
+        from delearn.trust.report import serving_report
+
+        print(json.dumps(serving_report(args.db), ensure_ascii=False, sort_keys=True))
     elif args.operation == "init":
         from delearn.storage.database import migrate
 
@@ -191,6 +208,16 @@ def execute(args):
                 BankBundle.model_validate_json(
                     args.from_file.read_text(encoding="utf-8")
                 )
+            )
+        elif args.operation == "import-tasks":
+            from delearn.generation.checks import LanguageToolCheck, RulePolicy, SpacyAnalyzer
+            from delearn.trust.importer import import_tasks
+
+            policy = RulePolicy(**{k: frozenset(v) if k != "server_version" else v
+                                   for k, v in json.loads(args.languagetool_policy.read_text(encoding="utf-8")).items()})
+            result = import_tasks(
+                application, args.from_jsonl.read_text(encoding="utf-8").splitlines(),
+                SpacyAnalyzer(), LanguageToolCheck(policy, args.languagetool_url),
             )
         elif args.operation == "replay":
             result = application.store().verify_replay()

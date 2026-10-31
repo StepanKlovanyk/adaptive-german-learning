@@ -107,7 +107,8 @@ window.Views = (function () {
 
   function tagsHtml(item) {
     return '<div class="tags"><span class="tag">' + esc(item.kind) + '</span><span class="tag">' + esc(item.skill.label) + '</span>' +
-      (item.situation ? '<span class="tag">' + esc(SITUATIONS[item.situation] || item.situation) + '</span>' : '') + '</div>';
+      (item.situation ? '<span class="tag">' + esc(SITUATIONS[item.situation] || item.situation) + '</span>' : '') +
+      (item.unjudged ? '<span class="tag tag--unjudged" id="unjudged-badge">Без незалежної перевірки</span>' : '') + '</div>';
   }
 
   // The card holds the item; the footer sits below it and stays pinned on phones. Typed items wrap both in the answer form.

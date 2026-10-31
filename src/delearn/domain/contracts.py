@@ -560,7 +560,10 @@ class TaskBankItem(Strict):
         if self.status == 'ready':
             require(len(self.answer_key.target_units) == 1, 'Ready requires exactly one target unit')
             stages = list(KINDS.slot(self.target_skill).ready_stages)
-            require([v.stage for v in self.validation] == stages and all(v.result == 'pass' for v in self.validation), 'Ready requires the ordered passing checks of its slot kind')
+            require([v.stage for v in self.validation] == stages, 'Ready requires the ordered passing checks of its slot kind')
+            # A judge may be deferred: such an item has no judge identity and is not yet certified.
+            deferred = stages[-1] == 'judge' and self.validation[-1].result == 'not_run' and self.judge_model_identity is None
+            require(all(v.result == 'pass' for v in (self.validation[:-1] if deferred else self.validation)), 'Ready requires the ordered passing checks of its slot kind')
             require(self.quarantine_reason is None, 'Quarantined item cannot be ready')
             require(all(v.item_revision == self.revision and v.contract_sha256 == self.answer_key.contract_sha256
                         and v.resource_manifest_sha256 == self.answer_key.dictionary_manifest_sha256

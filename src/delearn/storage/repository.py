@@ -20,6 +20,7 @@ from delearn.domain.supporting import (AuditFinding, BudgetReservation, Job, Mod
                                        Presentation, SchedulerDecision, SplitRef)
 from delearn.repro import ResourceManifest, RunManifest, canonical, digest
 from delearn.storage.database import connect, transaction
+from delearn.trust.standing import servable
 
 
 class Conflict(ValueError):
@@ -142,12 +143,14 @@ class Store:
         with self.connection() as db, transaction(db):
             db.execute('INSERT INTO scheduler_decisions VALUES (?,?)', (decision.id, encoded(decision)))
 
-    def present(self, presentation: Presentation) -> Exercise:
+    def present(self, presentation: Presentation, *, serve_unjudged: bool = False) -> Exercise:
         presentation = Presentation.model_validate_json(encoded(presentation))
         require(presentation.status == 'open', 'New presentation must be open')
         with self.connection() as db, transaction(db):
             row = db.execute('SELECT i.exercise, a.status FROM items i JOIN active_items a USING(item_id,revision) WHERE item_id=? AND revision=?', (presentation.item_id, presentation.revision)).fetchone()
             require(row is not None and row['status'] == 'ready', 'Only the current ready revision can be served')
+            permission = servable(db, presentation.item_id, presentation.revision, serve_unjudged)
+            require(permission is not None, 'A revision without an independent judge is not served')
             decision = db.execute('SELECT body FROM scheduler_decisions WHERE decision_id=?', (presentation.scheduler_decision_id,)).fetchone()
             require(decision is not None, 'Missing scheduler decision')
             decision = SchedulerDecision.model_validate_json(decision['body'])
@@ -156,6 +159,7 @@ class Store:
                 require(decision.predictor_artifact_sha256 == self.projector.model_artifact_sha256, 'Scheduler predictor artifact changed')
             db.execute('INSERT INTO presentations VALUES (?,?,?,?,?)', (presentation.id, presentation.item_id, presentation.revision, presentation.scheduler_decision_id, encoded(presentation)))
             db.execute("INSERT INTO presentation_status VALUES (?,'open',NULL,NULL)", (presentation.id,))
+            db.execute('INSERT INTO app_presentation_permission VALUES (?,?)', (presentation.id, permission))
             public = Exercise.model_validate_json(row['exercise']).model_dump()
             public.update(presentation_id=presentation.id, expires_at_ms=presentation.expires_at_ms)
             return Exercise.model_validate(public)

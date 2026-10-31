@@ -139,6 +139,12 @@ cost it is null. These are observed conditional arrival counts, not a product of
 assumed-independent stage accuracies. `verify` checks database integrity and the
 actual stage/call evidence for revisions produced by this module.
 
+Certification jobs reuse this ledger. `Ledger.enqueue_record` queues a job under the
+cohort `app-certify`, and `Ledger.certified` publishes a passing verdict by marking
+the job ready. A certification job runs only the independent judge on an already
+stored item (the same reserve-before-call accounting, `2 * route.maximum` reserved),
+never changes the item body, and appends its verdict to the application database.
+
 Optional `record` / `replay_only` modes need `--cache` pointing to a private,
 untracked directory. Replay matches exact prompt, route/model/tariff/capabilities,
 schema, effective options and replicate; a miss never makes an HTTP request.

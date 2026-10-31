@@ -73,7 +73,7 @@ def test_durable_empty_bank_job_certifies_before_cascade_or_remains_pending(
         if outage:
             raise TimeoutError()
         return response(
-            "gen-model" if payload["model"] == "generator" else "jud-model",
+            "deepseek-model" if payload["model"] == "generator" else "gpt-model",
             {"sentence": "Ich fahre heute mit meiner Schwester gemeinsam zur Schule."}
             if payload["model"] == "generator"
             else JUDGMENT,
@@ -86,8 +86,8 @@ def test_durable_empty_bank_job_certifies_before_cascade_or_remains_pending(
         SpacyAnalyzer(),
         RecordedCheck(),
         PortableClient(ledger, transport, mode="live", clock=clock),
-        route("generator", "gen"),
-        route("judge", "jud"),
+        route("generator", "deepseek"),
+        route("judge", "gpt"),
         reserved_ids=set(),
         clock=clock,
         prepare=adapter.prepare,

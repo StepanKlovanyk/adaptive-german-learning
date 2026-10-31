@@ -294,6 +294,14 @@ class Scheduler:
             reasons.append('no_feasible_nonnegative_action')
         return self.selection(session, checkpoint, now_ms, feasible, chosen, aging, reasons)
 
+    def ranked(self, session: Session, checkpoint: Checkpoint, now_ms: int,
+               known_costs: dict[str, float] | None = None) -> list[FeasibleAction]:
+        """The feasible actions in planning order: the action ``choose`` would anchor on first, then the rest by rank."""
+        session, feasible, reasons = self.feasible(session, checkpoint, now_ms, known_costs)
+        chosen, _ = self._anchor(session, feasible, reasons)
+        rest = sorted((a for a in feasible if a is not chosen), key=lambda a: self._rank_key(session, a))
+        return ([chosen] if chosen is not None else []) + rest
+
     def _aging_key(self, session: Session, a: FeasibleAction):
         return a.due_at_ms, a.candidate.unit_id, a.candidate.identity
 

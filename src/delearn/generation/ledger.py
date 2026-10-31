@@ -11,7 +11,7 @@ from delearn.domain.contracts import Strict, TokenUsage, require, SKILLS
 from delearn.generation.models import Target
 from delearn.storage.repository import Store, encoded, BudgetOverrun
 from delearn.storage.database import transaction
-from delearn.repro import canonical
+from delearn.repro import canonical, digest
 
 
 def money(value: Decimal | str) -> int:
@@ -129,6 +129,22 @@ class Ledger:
                 return
             db.execute("INSERT INTO generation_jobs(job_id,cohort,target_hash,target_json,status) VALUES(?,?,?,?,'queued')",
                        (job_id, cohort, target.identity, encoded(target)))
+
+    def enqueue_record(self, job_id: str, cohort: str, body: dict) -> None:
+        """Queue work that has no generation target (a certification) under the same lease and budget rules."""
+        with self.store.connection() as db, transaction(db):
+            if db.execute('SELECT 1 FROM generation_jobs WHERE job_id=?', (job_id,)).fetchone():
+                return
+            text = canonical(body).decode()
+            db.execute("INSERT INTO generation_jobs(job_id,cohort,target_hash,target_json,status) VALUES(?,?,?,?,'queued')",
+                       (job_id, cohort, digest(body), text))
+
+    def certified(self, job_id: str, owner: str, now: int, item_id: str, revision: int) -> None:
+        with self.store.connection() as db, transaction(db):
+            self.require_lease(db, job_id, owner, now)
+            db.execute("UPDATE generation_jobs SET status='ready',reason='certified',result_item_id=?,result_item_revision=?,lease_owner=NULL,lease_until_ms=NULL WHERE job_id=?",
+                       (item_id, revision, job_id))
+            db.execute('UPDATE generation_reservations SET unspent=0 WHERE job_id=?', (job_id,))
 
     def job(self, job_id: str) -> dict:
         with self.store.connection() as db:
