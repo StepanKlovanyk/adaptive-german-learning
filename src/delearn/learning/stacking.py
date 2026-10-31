@@ -5,6 +5,8 @@
 - a unit's gain counts by its target weight, a property of the slot kinds that target it;
 - the presentation format of a unit follows a ladder over its answer history instead of a skill threshold;
 - ties go to the least recently served skill and surface, then to a stable hash of session and unit;
+- a unit that is not yet introduced may be gated: it waits until every group of its prerequisites holds an introduced
+  unit (the gates are data, empty by default, and an empty set changes nothing);
 - after the anchor is chosen (as in v1, among one-slot actions), one two-slot task that keeps the anchor's key may
   add a second slot when the rule below accepts it. This is greedy: it looks one action ahead, so an attachment can
   crowd out a better later task and a refused one can leave seconds unused.
@@ -17,7 +19,7 @@ from functools import lru_cache
 from typing import Literal, NamedTuple
 
 from delearn.domain.contracts import LearningEvent, require
-from delearn.domain.kinds import CURRENT, registry
+from delearn.domain.kinds import LATEST, registry
 from delearn.learning.duration import DurationHistory
 from delearn.learning.forecast import Candidate, weighted_gain
 from delearn.learning.policy import AttachedPart, FeasibleAction, Scheduler, Selection, Session, estimated_new_seconds
@@ -40,7 +42,7 @@ def unit_weights(reducer: Reducer, candidates: Iterable[Candidate]) -> dict[str,
     for candidate in candidates:
         if candidate.attached is None:
             require((candidate.item_id, candidate.revision) in reducer.keys, 'Candidate unit has no frozen key')
-            found.setdefault(candidate.unit_id, set()).add(CURRENT.slot(candidate.target_skill).target_weight)
+            found.setdefault(candidate.unit_id, set()).add(LATEST.slot(candidate.target_skill).target_weight)
     for task in reducer.tasks.values():
         for slot in task.slots:
             found.setdefault(slot.unit.unit_id, set()).add(registry(task.registry_id).slot(slot.kind).target_weight)
@@ -92,10 +94,12 @@ class StackingScheduler(Scheduler):
     policy_version = 'direct_gain_v2'
 
     def __init__(self, reducer: Reducer, candidates: list[Candidate], durations: DurationHistory = DurationHistory(),
-                 *, streaks: Mapping[str, int] | None = None, alpha: float = DEFAULT_ALPHA, rule: Rule = 'rate'):
+                 *, streaks: Mapping[str, int] | None = None, alpha: float = DEFAULT_ALPHA, rule: Rule = 'rate',
+                 gates: Mapping[str, tuple[frozenset[str], ...]] | None = None):
         require(0 < alpha <= 1 and rule in ('rate', 'positive'), 'Invalid attached-slot cost fraction or rule')
         super().__init__(reducer, [c for c in candidates if c.attached is None], durations)
         self.streaks, self.alpha, self.rule = dict(streaks or {}), alpha, rule
+        self.gates = dict(gates or {})
         self.weights = unit_weights(reducer, candidates)
         self.composites: dict[tuple, list[Candidate]] = {}
         for c in candidates:
@@ -121,15 +125,24 @@ class StackingScheduler(Scheduler):
             return 'type_form'
         return 'multiple_choice'
 
+    def _gated(self, unit_id: str, introduced: set[str]) -> bool:
+        """Whether a not yet introduced unit still lacks a prerequisite: every group needs an introduced unit."""
+        if unit_id in introduced:
+            return False
+        return any(not group & introduced for group in self.gates.get(unit_id, ()))
+
     def _formats(self, checkpoint: Checkpoint, session: Session | None, now_ms: int,
                  scope: set[str], format_scope: str) -> tuple[list[Candidate], list[str]]:
         reasons, selected = [], []
         groups: dict[tuple[str, str], list[Candidate]] = {}
+        introduced = {u.unit_id for u in checkpoint.model.units if u.introduced}
         for candidate in self.candidates:
             if candidate.unit_id not in scope:
                 reasons.append(f'{candidate.item_id}:outside_scope')
             elif not candidate.ready:
                 reasons.append(f'{candidate.item_id}:bank_not_ready')
+            elif self._gated(candidate.unit_id, introduced):
+                reasons.append(f'{candidate.item_id}:gate_unmet')
             else:
                 groups.setdefault((candidate.unit_id, candidate.target_skill), []).append(candidate)
         for (unit_id, _), items in sorted(groups.items()):
@@ -215,6 +228,7 @@ class StackingScheduler(Scheduler):
         key = self.reducer.keys[(a.item_id, a.revision)]
         group = self.composites.get((key.key_id, key.revision, key.contract_sha256, a.target_skill, a.format), ())
         units = {u.unit_id: u for u in checkpoint.model.units}
+        introduced = {unit_id for unit_id, u in units.items() if u.introduced}
         index = self._constraint_index(session)
         by_task: dict[tuple, list[Candidate]] = {}
         for c in group:
@@ -230,6 +244,8 @@ class StackingScheduler(Scheduler):
                 reason = 'bank_not_ready'
             elif v not in session.scope_unit_ids:
                 reason = 'outside_scope'
+            elif self._gated(v, introduced):
+                reason = 'gate_unmet'
             else:
                 reason = self._unit_constraint(session, v, now_ms, index)
             partner_kind = 'review' if units[v].introduced else 'introduction'

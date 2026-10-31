@@ -13,6 +13,7 @@ from delearn.diagnosis.rules import RuleBook
 from delearn.domain.boundaries import validate_pair
 from delearn.domain.handlers import handlers
 from delearn.domain.kinds import CURRENT as KINDS
+from delearn.domain.kinds import LATEST
 from delearn.domain.contracts import (
     ID,
     Digest,
@@ -110,11 +111,16 @@ class PredictorConfig(Strict):
     calibration: Calibration = Calibration(
         kind="logit_temperature", parameter=2.5030548448775112
     )
+    # The policy every event of a database written under this setup carries. Absent (and not dumped) for the
+    # original setup, so its file keeps its bytes; the stacked setup names learning_state_v2.
+    learning_policy: Literal["learning_state_v1", "learning_state_v2"] = Field(
+        default="learning_state_v1", exclude_if=lambda value: value == "learning_state_v1"
+    )
 
 
 class SessionInput(Strict):
     budget_seconds: Annotated[float, Field(ge=0, le=86400, allow_inf_nan=False)] = 600
-    skills: list[ID] = Field(default_factory=list)  # slot kinds of the kind registry
+    skills: list[ID] = Field(default_factory=list)  # slot kinds of the setup's registry; the setup narrows the check at the boundary
     topics: list[Topic] = Field(default_factory=list)
     unit_ids: list[ID] = Field(default_factory=list)
     format: Literal["auto", "type_form", "multiple_choice"] = "auto"
@@ -122,7 +128,7 @@ class SessionInput(Strict):
     @field_validator("skills")
     @classmethod
     def _known_kinds(cls, skills):
-        require(all(skill in KIND_LABELS for skill in skills), "Unknown skill")
+        require(all(skill in ALL_LABELS for skill in skills), "Unknown skill")
         return skills
 
 
@@ -130,12 +136,32 @@ class AnswerInput(Strict):
     presentation_id: ID
     exercise_id: ID
     exercise_revision: Annotated[int, Field(ge=1, le=2**63 - 1)]
-    kind: Literal["text", "choice", "dont_know"]
+    kind: Literal["text", "choice", "dont_know", "slots"]
     raw_text: Annotated[str, Field(max_length=256)] | None = None
     choice_id: ID | None = None
+    # A stacked task: one value per control, a typed text or the presentation alias of a chosen option.
+    values: dict[Annotated[str, Field(min_length=1, max_length=64)], Annotated[str, Field(min_length=1, max_length=256)]] | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     submitted_at_ms: Millis
     elapsed_ms: Millis
     interruption_ms: Millis = 0
+
+    @model_validator(mode="after")
+    def _slot_values(self):
+        require(
+            (self.kind == "slots") == (self.values is not None),
+            "Control values belong to a stacked answer",
+        )
+        if self.values is not None:
+            require(
+                self.raw_text is None
+                and self.choice_id is None
+                and 1 <= len(self.values) <= 4
+                and all(v.strip() for v in self.values.values()),
+                "A stacked answer carries one nonblank value per control only",
+            )
+        return self
 
 
 class AckInput(Strict):
@@ -158,6 +184,8 @@ class ScopeInput(Strict):
 # The learner's tracked skills, and every slot kind the learner can ask to practise.
 SKILL_LABELS = {k.kind: k.label for k in KINDS.slot_kinds if k.skill_state}
 KIND_LABELS = {k.kind: k.label for k in KINDS.slot_kinds}
+# Every slot kind a stacked setup serves, the lexical ones included.
+ALL_LABELS = {k.kind: k.label for k in LATEST.slot_kinds}
 OUTCOMES = {
     "correct": "Правильно.",
     "incorrect": "Відповідь не збігається з очікуваною.",

@@ -15,7 +15,7 @@ from delearn.domain.replay import event_hash
 from delearn.domain.task import Slot, Task, task_from_bank
 from delearn.domain.evidence import assessed_features
 from delearn.learning.predictor import FrozenHLR
-from delearn.learning.state import Checkpoint, EffectiveEvent, Reducer, projections
+from delearn.learning.state import MAX_CHOICES, Checkpoint, EffectiveEvent, Reducer, projections
 from delearn.repro import digest
 
 FORECAST_KERNEL = 'binary_recall_v1'
@@ -24,7 +24,7 @@ JOINT_KERNEL = 'binary_recall_v2'
 
 def _choice_contract(format: str, choice_count: int, certified_distractors: bool) -> None:
     require((format == 'type_form' and choice_count == 0)
-            or (format == 'multiple_choice' and 2 <= choice_count <= 4 and certified_distractors),
+            or (format == 'multiple_choice' and 2 <= choice_count <= MAX_CHOICES and certified_distractors),
             'Multiple choice requires certified alternatives')
 
 
@@ -34,7 +34,7 @@ class AttachedSlot(Strict):
     unit_id: ID
     target_skill: ID
     format: Format
-    choice_count: int = Field(ge=0, le=4)
+    choice_count: int = Field(ge=0, le=MAX_CHOICES)
     certified_distractors: bool = False
 
     @model_validator(mode='after')
@@ -49,7 +49,7 @@ class Candidate(Strict):
     unit_id: ID
     target_skill: ID
     format: Format
-    choice_count: int = Field(ge=0, le=4)
+    choice_count: int = Field(ge=0, le=MAX_CHOICES)
     certified_distractors: bool = False
     ready: bool = True
     # A composite action: item_id is then the two-slot task and the fields above describe its anchor slot.
@@ -70,12 +70,14 @@ class Candidate(Strict):
         return (self.unit_id,) if self.attached is None else (self.unit_id, self.attached.unit_id)
 
     @classmethod
-    def from_task(cls, task: Task) -> Candidate:
+    def from_task(cls, task: Task, mode: str | None = None) -> Candidate:
         require(task.status == 'ready', 'Only validated ready tasks may be scheduled')
         require(len(task.slots) == 1, 'Only one-slot tasks can be scheduled')
         slot = task.slots[0]
+        mode = mode or slot.mode
+        require(mode == 'type_form' or slot.mode == 'multiple_choice', 'A typing slot cannot be presented as a choice')
         return cls(item_id=task.task_id, revision=task.revision, unit_id=slot.unit.unit_id, target_skill=slot.kind,
-                   format=slot.mode, choice_count=len(slot.choices), certified_distractors=slot.mode == 'multiple_choice')
+                   format=mode, choice_count=slot.choice_count(mode), certified_distractors=mode == 'multiple_choice')
 
     @classmethod
     def composite(cls, task: Task, anchor_mode: str | None = None, attached_mode: str | None = None) -> Candidate:
@@ -86,7 +88,7 @@ class Candidate(Strict):
         modes = [anchor_mode or anchor.mode, attached_mode or attached.mode]
         for slot, mode in zip(task.slots, modes):
             require(mode == 'type_form' or slot.mode == 'multiple_choice', 'A typing slot cannot be presented as a choice')
-        counts = [len(slot.choices) if mode == 'multiple_choice' else 0 for slot, mode in zip(task.slots, modes)]
+        counts = [slot.choice_count(mode) for slot, mode in zip(task.slots, modes)]
         return cls(item_id=task.task_id, revision=task.revision, unit_id=anchor.unit.unit_id, target_skill=anchor.kind,
                    format=modes[0], choice_count=counts[0], certified_distractors=modes[0] == 'multiple_choice',
                    attached=AttachedSlot(unit_id=attached.unit.unit_id, target_skill=attached.kind, format=modes[1],
@@ -216,7 +218,7 @@ class Branch(NamedTuple):
 def _slot_atoms(answer_id: str, slot: Slot, mode: str, success: bool) -> list[EvidenceAtom]:
     """The binary observation of one slot: a success credits every assessed feature, a failure only the unit."""
     constraints = slot.key.tested_constraints
-    weight = (1. if mode == 'type_form' else 1 - 1 / len(slot.choices)) if success else 1.
+    weight = (1. if mode == 'type_form' else 1 - 1 / slot.choice_count(mode)) if success else 1.
     reason = 'binary_correct' if success else 'binary_incorrect'
     unit_id = slot.unit.unit_id
     atoms = [EvidenceAtom(atom_id=digest([answer_id, unit_id, 'unit']), unit_id=unit_id, skill=None,
@@ -228,6 +230,13 @@ def _slot_atoms(answer_id: str, slot: Slot, mode: str, success: bool) -> list[Ev
                                       outcome='success', weight=weight, constraint_ids=sorted(ids), reason_code=reason,
                                       assessed_feature_names=[feature]))
     return atoms
+
+
+def _slot_input(answer_id: str, slot: Slot, mode: str, success: bool):
+    """What credit_task reads for one slot: the sub-choice results of a choice slot, else the slot's binary atoms."""
+    if slot.sub_choices and mode == 'multiple_choice':
+        return {sub.sub_id: 'right' if success else 'wrong' for sub in slot.sub_choices}
+    return _slot_atoms(answer_id, slot, mode, success)
 
 
 def outcome_branches(reducer: Reducer, checkpoint: Checkpoint, item: Candidate, now_ms: int, end_ms: int,
@@ -245,19 +254,19 @@ def outcome_branches(reducer: Reducer, checkpoint: Checkpoint, item: Candidate, 
                 Branch(p, binary_events(reducer, checkpoint, item, True, end_ms, digest([answer_id, True]))[1])]
     task = reducer.tasks.get((item.item_id, item.revision))
     require(task is not None and len(task.slots) == 2, 'Composite action differs from its frozen two-slot task')
-    require(not any(slot.sub_choices for slot in task.slots), 'Sub-choice slots are not supported by the binary kernel')
     slots = list(zip(task.slots, (item.format, item.attached.format), (item.choice_count, item.attached.choice_count)))
     require([slot.unit.unit_id for slot, _, _ in slots] == [item.unit_id, item.attached.unit_id]
             and [slot.kind for slot, _, _ in slots] == [item.target_skill, item.attached.target_skill]
             and all(mode == 'type_form' or slot.mode == 'multiple_choice' for slot, mode, _ in slots)
-            and all(count == (len(slot.choices) if mode == 'multiple_choice' else 0) for slot, mode, count in slots),
+            and all(count == slot.choice_count(mode) for slot, mode, count in slots),
             'Composite action differs from its frozen two-slot task')
     p = [slot_probability(reducer, checkpoint, slot.unit.unit_id, mode, count, now_ms) for slot, mode, count in slots]
     modes = {slot.slot_id: mode for slot, mode, _ in slots}
     result = []
     for outcome in product((False, True), repeat=2):
         branch_id = digest([answer_id, *outcome])
-        atoms = credit_task(branch_id, task, [_slot_atoms(branch_id, slot, mode, ok) for (slot, mode, _), ok in zip(slots, outcome)])
+        atoms = credit_task(branch_id, task, [_slot_input(branch_id, slot, mode, ok) for (slot, mode, _), ok in zip(slots, outcome)],
+                            modes=modes)
         wins = [a.unit_id for a in atoms if a.skill is None and a.outcome == 'success']
         scored = sealed_event(checkpoint, answer_id=branch_id, item=item, at_ms=end_ms, kind='answer_scored', atoms=atoms,
                               exposures=wins, v2=True, presented_modes=modes)

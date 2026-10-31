@@ -33,6 +33,11 @@ def add_parsers(sub):
     model.add_argument("--bank", type=Path, required=True)
     model.add_argument("--output", type=Path, default=Path("data/models/app"))
     model.add_argument("--encodings", type=Path)
+    model.add_argument(
+        "--stacked",
+        action="store_true",
+        help="Write credit policy v2 for the database of this setup, so it can serve stacked lexical tasks",
+    )
     monotone = app.add_parser(
         "fit-monotone-model",
         help="Fit the sign-bounded history model and its validation temperature on the frozen E1 features",
@@ -89,6 +94,7 @@ def execute(args):
             args.bank,
             args.output,
             encodings_file=args.encodings,
+            stacked=args.stacked,
         )
         print(json.dumps(result, ensure_ascii=False, sort_keys=True))
     elif args.operation == "fit-monotone-model":

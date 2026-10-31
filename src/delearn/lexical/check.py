@@ -109,7 +109,8 @@ def diagnose(key: AnswerKey, answer: LearnerAnswer, material, exercise: Exercise
             invalid = "exercise_key_mismatch"
         elif exercise.expires_at_ms is not None and answer.submitted_at_ms >= exercise.expires_at_ms:
             invalid = "presentation_expired"
-        require((exercise.format == "type_form") == (answer.kind != "choice"), "Submission kind differs from the exercise format")
+        require((exercise.format == "type_form") == (answer.kind != "choice") or answer.kind == "dont_know",
+                "Submission kind differs from the exercise format")
     if invalid:
         return Diagnosis(**{**base, "outcome": "invalid_item", "reason_code": invalid})
     if answer.kind == "dont_know":

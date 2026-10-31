@@ -19,6 +19,15 @@ ARTICLES = ("der", "die", "das")
 AUXILIARIES = ("hat", "ist")
 CASES = ("Akk", "Dat")
 REFLEXIVE = ("sich", "без sich")
+# The one instruction of every typed verb meaning task on a stacked setup: it must not say whether the verb is reflexive.
+VERB_MEANING_INSTRUCTION = "Введіть німецьке дієслово в інфінітиві; якщо воно зворотне, додайте sich."
+
+
+def stacked_instruction(key) -> str | None:
+    """The fixed instruction a stacked setup shows for the slot of this key, or None when its ordinary wording applies."""
+    if key.tested_constraints[0].skill == "translate_uk_de" and key.target_units[0].form.pos == "VERB":
+        return VERB_MEANING_INSTRUCTION
+    return None
 # Closed fact domains give fewer options; every open fact needs MAX_OPTIONS.
 MAX_OPTIONS = 4
 DOMAINS = {"gender": ARTICLES, "aux": AUXILIARIES, "frame_case": CASES, "reflexive": REFLEXIVE}

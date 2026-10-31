@@ -10,9 +10,10 @@ from dataclasses import dataclass
 
 from delearn.api.facts import feedback_facts, feedback_features
 from delearn.api.instructions import instruction
-from delearn.api.models import DIAGNOSIS_NOTES, KIND_LABELS, OUTCOMES
+from delearn.api.models import ALL_LABELS, DIAGNOSIS_NOTES, KIND_LABELS, OUTCOMES
 from delearn.domain.contracts import AnswerKey, require
 from delearn.domain.kinds import LATEST, REGISTRIES
+from delearn.lexical.models import stacked_instruction
 
 
 @dataclass(frozen=True)
@@ -88,7 +89,7 @@ def _translation_facts(key, diagnosis, material, acceptance=None):
     facts = [
         {"fact_id": "outcome", "statement": _translation_outcome(diagnosis)},
         {"fact_id": "key", "statement": "Очікувана відповідь: " + " / ".join("«" + a + "»" for a in shown) + "."},
-        {"fact_id": "target", "statement": "Завдання: " + KIND_LABELS[_direction(key)] + "."},
+        {"fact_id": "target", "statement": "Завдання: " + ALL_LABELS[_direction(key)] + "."},
     ]
     return " ".join(f["statement"] for f in facts), facts
 
@@ -104,7 +105,7 @@ def _translation_rows(key, diagnosis):
         status, note = "unknown", DIAGNOSIS_NOTES["invalid_item"]
     else:
         status, note = "error", "не збігається зі словником"
-    return [{"feature": KIND_LABELS[_direction(key)], "status": status, "note": note}]
+    return [{"feature": ALL_LABELS[_direction(key)], "status": status, "note": note}]
 
 
 TRANSLATION = Wording(
@@ -161,6 +162,12 @@ WORDINGS = {"grammar": GRAMMAR, "translation": TRANSLATION, "lexical": LEXICAL}
 for _registry in REGISTRIES.values():
     for _kind in _registry.slot_kinds:
         require(_kind.wording in WORDINGS, f"Slot kind {_kind.kind!r} of {_registry.registry_id} names an unknown wording {_kind.wording!r}")
+
+
+def shown_instruction(key: AnswerKey, stacked: bool) -> str:
+    """The instruction as the learner sees it. On a stacked setup a verb meaning task has one text for every verb, so it never says
+    whether the verb is reflexive; the old setup keeps its own text."""
+    return (stacked_instruction(key) if stacked else None) or wording_for(key).instruction(key)
 
 
 def wording_for(key: AnswerKey) -> Wording:

@@ -7,7 +7,9 @@ import time
 from pathlib import Path
 from uuid import uuid4
 
+from delearn.api import stacked
 from delearn.api.models import (
+    ALL_LABELS,
     KIND_LABELS,
     SKILL_LABELS,
     AckInput,
@@ -18,10 +20,12 @@ from delearn.api.models import (
 )
 from delearn.api.repository import AppStore, dump
 from delearn.api.summaries import save_skill_boundary, selection_availability
-from delearn.api.wording import wording_for
+from delearn.api.wording import shown_instruction, wording_for
 from delearn.domain.contracts import Exercise, LearnerAnswer, TaskBankItem, require
 from delearn.domain.handlers import handlers
 from delearn.domain.kinds import CURRENT as KINDS
+from delearn.domain.kinds import LATEST
+from delearn.domain.slot_credit import credit_task
 from delearn.domain.supporting import Presentation
 from delearn.domain.task import task_from_bank
 from delearn.knowledge.pfa import propensity
@@ -30,10 +34,13 @@ from delearn.learning.forecast import Candidate
 from delearn.learning.policy import Scheduler, Selection, Session
 from delearn.learning.stacking import StackingScheduler, unit_streaks
 from delearn.learning.state import Reducer, snapshot
+from delearn.lexical.gates import lexical_gates
+from delearn.lexical.models import Composite
 from delearn.repro import digest
 from delearn.storage.database import migrate, transaction
 from delearn.storage.repository import (
     Conflict,
+    ScoredTask,
     Store,
     encoded,
     payload_hash,
@@ -41,11 +48,17 @@ from delearn.storage.repository import (
 
 
 class Application:
-    def __init__(self, path: Path, predictor, *, clock=None, explanation=None):
+    def __init__(self, path: Path, predictor, *, clock=None, explanation=None, policy="learning_state_v1"):
+        require(policy in {"learning_state_v1", "learning_state_v2"}, "Unknown learning policy")
         migrate(path)
-        self.path, self.predictor = path, predictor
+        self.path, self.predictor, self.policy = path, predictor, policy
+        # A stacked setup: credit policy v2 for every event, stacked lexical tasks in the bank.
+        self.stacked = policy == "learning_state_v2"
         self.clock = clock or (lambda: time.time_ns() // 1_000_000)
         self.explanation = explanation
+        # (fingerprint of the bank tables, reducer over their parsed content); see store().
+        self._catalog = None
+        self._check_policy()
         # Refuse a silent artifact/catalog change on an existing event stream.
         store = self.store()
         with store.connection() as db:
@@ -57,32 +70,77 @@ class Application:
             )
         store.verify_replay()
 
+    def _check_policy(self):
+        """A database belongs to one learning policy from its first event; a setup of the other policy refuses it."""
+        with Store(self.path).connection() as db, transaction(db):
+            marked = db.execute("SELECT 1 FROM records WHERE family='AppPolicy' AND record_id='learning'").fetchone()
+            written = {r[0] for r in db.execute("SELECT DISTINCT json_extract(body,'$.model_policy_version') FROM events")}
+            tasks = db.execute("SELECT 1 FROM app_tasks LIMIT 1").fetchone()
+            if not self.stacked:
+                require(marked is None and tasks is None and written <= {"learning_state_v1"},
+                        "Database was written under the stacked learning policy; use its setup")
+                return
+            require(written <= {"learning_state_v2"} and (marked is not None or not written),
+                    "Database was written under another learning policy; use a new database")
+            if marked is None:
+                db.execute("INSERT INTO records VALUES ('AppPolicy','learning',?)", (dump({"learning_policy": self.policy}),))
+
     def store(self, **kwargs):
+        """A store over the catalog of published material; the parsed catalog is reused while the bank is unchanged."""
         base = Store(self.path)
         with base.connection() as db:
-            keys = [
-                TaskBankItem.model_validate_json(r[0]).answer_key
-                # Generation retains rejected drafts in the same database. Only
-                # atomically published app material admits a key to the learner
-                # catalog; retain it after flagging for historical replay.
-                for r in db.execute(
-                    "SELECT i.body FROM items i JOIN app_materials m USING(item_id,revision) "
-                    "ORDER BY i.item_id,i.revision"
-                )
-            ]
-        return AppStore(self.path, Reducer(self.predictor, keys), **kwargs)
+            # The catalog tables are append-only: a changed bank always changes a row count or the highest rowid.
+            # Status and quarantine live in active_items, which neither the keys nor the tasks depend on.
+            fingerprint = db.execute(
+                "SELECT (SELECT count(*)||':'||coalesce(max(rowid),0) FROM items), "
+                "(SELECT count(*)||':'||coalesce(max(rowid),0) FROM app_materials), "
+                "(SELECT count(*)||':'||coalesce(max(rowid),0) FROM app_tasks)"
+            ).fetchone()
+            cached = self._catalog
+            if cached is not None and cached[0] == tuple(fingerprint):
+                return AppStore(self.path, cached[1], **kwargs)
+            if self.stacked:
+                entries = [
+                    (TaskBankItem.model_validate_json(r[0]), Exercise.model_validate_json(r[1]),
+                     Composite.model_validate_json(r[2]) if r[2] is not None else None)
+                    for r in db.execute(
+                        "SELECT i.body,i.exercise,t.body FROM items i JOIN app_materials m USING(item_id,revision) "
+                        "LEFT JOIN app_tasks t USING(item_id,revision) ORDER BY i.item_id,i.revision"
+                    )
+                ]
+                tasks = [task for item, exercise, composite in entries for task in stacked.entry_tasks(item, exercise, composite)]
+                keys = [item.answer_key for item, _, _ in entries]
+                reducer = Reducer(self.predictor, keys, tasks, policy_version=self.policy)
+            else:
+                keys = [
+                    TaskBankItem.model_validate_json(r[0]).answer_key
+                    # Generation retains rejected drafts in the same database. Only
+                    # atomically published app material admits a key to the learner
+                    # catalog; retain it after flagging for historical replay.
+                    for r in db.execute(
+                        "SELECT i.body FROM items i JOIN app_materials m USING(item_id,revision) "
+                        "ORDER BY i.item_id,i.revision"
+                    )
+                ]
+                reducer = Reducer(self.predictor, keys)
+        self._catalog = (tuple(fingerprint), reducer)
+        return AppStore(self.path, reducer, **kwargs)
 
     def import_bank(self, bundle: BankBundle):
         # All linguistic/certificate validation is outside the write transaction.
+        labels = ALL_LABELS if self.stacked else KIND_LABELS
         for entry in bundle.entries:
-            require(entry.item.target_skill in KIND_LABELS, "Unknown skill")
+            require(entry.item.target_skill in labels, "Unknown skill")
+            require(self.stacked or entry.composite is None, "A stacked task needs a stacked setup")
             entry.material.validate_for(entry.item, entry.exercise)
-            unit = entry.item.answer_key.target_units[0]
-            require(
-                unit.unit_id in self.predictor.encodings
-                and self.predictor.encodings[unit.unit_id].unit == unit,
-                "Bank unit differs from predictor catalog",
-            )
+            for unit in [entry.item.answer_key.target_units[0]] + (
+                [slot.unit for slot in entry.composite.task.slots] if entry.composite else []
+            ):
+                require(
+                    unit.unit_id in self.predictor.encodings
+                    and self.predictor.encodings[unit.unit_id].unit == unit,
+                    "Bank unit differs from predictor catalog",
+                )
         store = self.store()
         with store.connection() as db, transaction(db):
             existing_items = db.execute("SELECT 1 FROM items LIMIT 1").fetchone() is not None
@@ -104,6 +162,14 @@ class Application:
                     require(
                         material is not None and material[0] == encoded(entry.material),
                         "Material revision is immutable",
+                    )
+                    task = db.execute(
+                        "SELECT body FROM app_tasks WHERE item_id=? AND revision=?",
+                        (item.item_id, item.revision),
+                    ).fetchone()
+                    require(
+                        (task[0] if task else None) == (encoded(entry.composite) if entry.composite else None),
+                        "Task revision is immutable",
                     )
                     continue
                 # Certificate-only rebinds carry old cascade approval forward;
@@ -141,6 +207,11 @@ class Application:
                     "INSERT INTO app_materials VALUES (?,?,?)",
                     (item.item_id, item.revision, encoded(entry.material)),
                 )
+                if entry.composite is not None:
+                    db.execute(
+                        "INSERT INTO app_tasks VALUES (?,?,?)",
+                        (item.item_id, item.revision, encoded(entry.composite)),
+                    )
                 status = (
                     item.status
                     if item.status in {"ready", "quarantined", "retired"}
@@ -186,6 +257,17 @@ class Application:
             )
         return entries
 
+    def composites(self, db):
+        """The stacked task records of the active revisions, by item and revision."""
+        if not self.stacked:
+            return {}
+        return {
+            (row[0], row[1]): Composite.model_validate_json(row[2])
+            for row in db.execute(
+                "SELECT t.item_id,t.revision,t.body FROM app_tasks t JOIN active_items a USING(item_id,revision)"
+            )
+        }
+
     def scheduler(self, store, db, candidates):
         history = DurationHistory()
         # Composite actions have their own cost model and stay out of the one-slot duration strata.
@@ -200,9 +282,12 @@ class Application:
         ):
             history = history.add(action.duration)
         streaks = unit_streaks(e.event for e in store.envelopes(db))
-        return StackingScheduler(store.reducer, candidates, history, streaks=streaks)
+        gates = lexical_gates(self.predictor.encodings) if self.stacked else None
+        return StackingScheduler(store.reducer, candidates, history, streaks=streaks, gates=gates)
 
-    def candidates(self, entries):
+    def candidates(self, entries, composites=None):
+        """Candidate actions of the entries and, per candidate identity, what presents it:
+        (item, public exercise, material, task, composite). A stacked entry gives its anchor alone and its tasks."""
         candidates = []
         templates = {}
         for item, exercise, material in entries:
@@ -210,13 +295,29 @@ class Application:
             # contract. The immutable per-presentation public form is saved separately.
             kind = handlers(item.target_skill)
             kind.validate_key(item.answer_key, material)
+            composite = (composites or {}).get((item.item_id, item.revision))
+            if composite is not None:
+                for task in stacked.entry_tasks(item, exercise, composite):
+                    modes = [
+                        ["multiple_choice", "type_form"] if slot.mode == "multiple_choice" else ["type_form"]
+                        for slot in task.slots
+                    ]
+                    made = (
+                        [Candidate.from_task(task, mode) for mode in modes[0]]
+                        if len(task.slots) == 1
+                        else [Candidate.composite(task, a, b) for a in modes[0] for b in modes[1]]
+                    )
+                    for candidate in made:
+                        candidates.append(candidate)
+                        templates[candidate.identity] = (item, exercise, material, task, composite)
+                continue
             formats = [exercise]
             if exercise.format == "multiple_choice":
                 typed = Exercise.model_validate(
                     {**exercise.model_dump(), "format": "type_form", "choices": []}
                 )
                 try:
-                    certs = {c.choice_id: c for c in material.certificates}
+                    certs = material.option_certificates()
                     for tag in item.answer_key.distractors:
                         require(tag.choice_id in certs, "Missing current certificate")
                         kind.certify(item.answer_key, tag, certs[tag.choice_id], material)
@@ -227,7 +328,7 @@ class Application:
             for public in formats:
                 candidate = Candidate.from_task(task_from_bank(item, public))
                 candidates.append(candidate)
-                templates[candidate.identity] = (item, public, material)
+                templates[candidate.identity] = (item, public, material, None, None)
         return candidates, templates
 
     def ranked_candidates(self, entries, db, session_id):
@@ -245,11 +346,14 @@ class Application:
                 entry[0].item_id,
             ),
         )
-        candidates, templates = self.candidates(ordered)
+        candidates, templates = self.candidates(ordered, self.composites(db))
         seen, result = set(), []
         for candidate in candidates:
             group = candidate.unit_id, candidate.target_skill, candidate.format
-            if group not in seen:
+            # A two-slot action is a variant of its anchor's key, not another candidate for the unit.
+            if candidate.attached is not None:
+                result.append(candidate)
+            elif group not in seen:
                 seen.add(group)
                 result.append(candidate)
         return result, templates
@@ -260,7 +364,7 @@ class Application:
             checkpoint = store.learning_checkpoint(db)
             now = max(self.clock(), checkpoint.effective_at_ms)
             entries = self.scoped_entries(self.inventory(db), request)
-            candidates, _ = self.candidates(entries)
+            candidates, _ = self.candidates(entries, self.composites(db))
             units = set(request.unit_ids or self.predictor.encodings)
             require(units <= set(self.predictor.encodings), "Unknown scoped unit")
             # Only matching material contributes to this session's review backlog.
@@ -337,11 +441,29 @@ class Application:
                 "pending_feedback": pending,
             }
 
+    def _stacked_public(self, exercise, snapshot_data, selection, task, modes, issued, composite):
+        """One exercise with a control per typed slot and per sub-choice; nothing of any key leaves the server."""
+        skill = selection.action.candidate.target_skill
+        public = exercise.model_dump(mode="json")
+        for private in ("sentence_with_marker", "choices", "target_lemma"):
+            del public[private]
+        return {
+            **public,
+            "id": exercise.exercise_id,
+            "type": "stacked",
+            "kind": "Нове" if selection.action.action_kind == "introduction" else "Повторення",
+            "situation": exercise.topics[0] if exercise.topics else None,
+            **stacked.payload(task, modes, issued, composite),
+            "skill": {"id": skill, "label": ALL_LABELS[skill], "before": snapshot_data["skill_propensity"], "ci": None},
+            "recall": snapshot_data["recall_probability"],
+        }
+
     def _public(self, exercise, snapshot_data, selection, key):
         before, after = exercise.sentence_with_marker.split("{gap}")
         skill = selection.action.candidate.target_skill
         wording = wording_for(key)
         prompt_language, answer_language = wording.languages(key)
+        labels = ALL_LABELS if self.stacked else KIND_LABELS
         return {
             **exercise.model_dump(mode="json"),
             "id": exercise.exercise_id,
@@ -353,13 +475,13 @@ class Application:
             "before": before,
             "after": after,
             "hint": exercise.target_lemma,
-            "instruction": wording.instruction(key),
+            "instruction": shown_instruction(key, self.stacked),
             "prompt_lang": prompt_language,
             "answer_lang": answer_language,
             "options": [{"id": c.choice_id, "text": c.text} for c in exercise.choices],
             "skill": {
                 "id": skill,
-                "label": KIND_LABELS[skill],
+                "label": labels[skill],
                 "before": snapshot_data["skill_propensity"],
                 "ci": None,
             },
@@ -390,6 +512,20 @@ class Application:
                 ).fetchone()
                 if p["status"] == "open":
                     public = Exercise.model_validate_json(p["exercise"])
+                    shown = db.execute(
+                        "SELECT task_id,modes,controls FROM app_task_presentations WHERE presentation_id=?",
+                        (row["open_presentation_id"],),
+                    ).fetchone()
+                    if shown is not None:
+                        return 200, self._stacked_public(
+                            public,
+                            json.loads(p["snapshot"]),
+                            Selection.model_validate_json(p["selection"]),
+                            store.reducer.tasks[(shown[0], public.revision)],
+                            json.loads(shown[1]),
+                            json.loads(shown[2]),
+                            self.composites(db)[(public.exercise_id, public.revision)],
+                        )
                     return 200, self._public(
                         public,
                         json.loads(p["snapshot"]),
@@ -472,7 +608,7 @@ class Application:
                 )
                 save_skill_boundary(db, session_id, "end", cp, now)
                 return 204, None
-            item, exercise, material = templates[selection.action.candidate.identity]
+            item, exercise, material, task, composite = templates[selection.action.candidate.identity]
             presentation = Presentation(
                 id=str(uuid4()),
                 item_id=item.item_id,
@@ -494,6 +630,13 @@ class Application:
                 for alias, internal in choice_map.items()
             ]
             SystemRandom().shuffle(choices)
+            if composite is not None:
+                # The public record of a stacked presentation is the entry's typed exercise; its controls are saved apart.
+                action = selection.action
+                modes = {task.slots[0].slot_id: action.candidate.format}
+                if action.candidate.attached is not None:
+                    modes[task.slots[1].slot_id] = action.candidate.attached.format
+                issued = stacked.issue_controls(task, modes, lambda: str(uuid4()), SystemRandom().shuffle)
             public = Exercise.model_validate(
                 {
                     **exercise.model_dump(),
@@ -509,7 +652,7 @@ class Application:
             # Only tracked skills have a propensity; a translation task has none.
             prediction["skill_propensity"] = (
                 propensity(next(s for s in cp.model.skills if s.skill == item.target_skill), now)
-                if KINDS.slot(item.target_skill).skill_state
+                if (LATEST if self.stacked else KINDS).slot(item.target_skill).skill_state
                 else None
             )
             db.execute(
@@ -538,10 +681,17 @@ class Application:
                     dump(choice_map),
                 ),
             )
+            if composite is not None:
+                db.execute(
+                    "INSERT INTO app_task_presentations VALUES (?,?,?,?)",
+                    (presentation.id, task.task_id, dump(modes), dump(issued)),
+                )
             db.execute(
                 "UPDATE app_sessions SET open_presentation_id=?,reason=NULL WHERE session_id=?",
                 (presentation.id, session_id),
             )
+            if composite is not None:
+                return 200, self._stacked_public(public, prediction, selection, task, modes, issued, composite)
             return 200, self._public(public, prediction, selection, item.answer_key)
 
     def submit(self, request: AnswerInput, request_key: str):
@@ -569,6 +719,16 @@ class Application:
             )
             selection = Selection.model_validate_json(row[1])
             choice_map = json.loads(row[2])
+            shown = db.execute(
+                "SELECT task_id,modes,controls FROM app_task_presentations WHERE presentation_id=?",
+                (request.presentation_id,),
+            ).fetchone()
+            # A stacked presentation takes one value per control, or a don't know; any other takes a text or a choice.
+            require(
+                (shown is not None and request.kind in {"slots", "dont_know"})
+                or (shown is None and request.kind != "slots"),
+                "The answer does not fit the presentation",
+            )
             private_choice = None
             if request.kind == "choice":
                 require(request.choice_id in choice_map, "Unknown presentation choice")
@@ -588,6 +748,14 @@ class Application:
             ).fetchone()
             require(material_row is not None, "Unknown item revision")
             material = Material.model_validate_json(material_row[0])
+            composite = None
+            if shown is not None:
+                composite = Composite.model_validate_json(
+                    db.execute(
+                        "SELECT body FROM app_tasks WHERE item_id=? AND revision=?",
+                        (request.exercise_id, request.exercise_revision),
+                    ).fetchone()[0]
+                )
         now = self.clock()
         require(
             selection.started_at_ms <= request.submitted_at_ms <= now,
@@ -598,6 +766,23 @@ class Application:
             <= now - selection.started_at_ms,
             "Reported activity exceeds wall duration",
         )
+        item = store.get_item(request.exercise_id, request.exercise_revision)
+        if shown is not None:
+            # Each slot is judged by its kind's dictionary handlers; the whole answer is credited together.
+            graded = stacked.grade(
+                request, request_key, str(uuid4()), store.reducer.tasks[(shown[0], item.revision)],
+                json.loads(shown[1]), json.loads(shown[2]), item, exercise, material, composite,
+            )
+            store.stacked = graded
+            saved, _, _ = store.submit(
+                graded.answer,
+                graded.diagnosis,
+                expected_contract_hash=item.answer_key.contract_sha256,
+                model_policy_version=store.reducer.policy_version,
+                recorded_at_ms=now,
+                scored=graded.scored,
+            )
+            return self._settled(store, saved, request_key, request_hash)
         answer = LearnerAnswer(
             answer_id=str(uuid4()),
             presentation_id=request.presentation_id,
@@ -614,7 +799,6 @@ class Application:
         answer = LearnerAnswer.model_validate(
             {**answer.model_dump(), "payload_sha256": payload_hash(answer)}
         )
-        item = store.get_item(answer.exercise_id, answer.exercise_revision)
         # Pure dictionary diagnosis is outside BEGIN IMMEDIATE.
         kind = handlers(item.target_skill)
         diagnosis = kind.diagnose(item.answer_key, answer, material, exercise)
@@ -622,13 +806,30 @@ class Application:
             **answer.model_dump(),
             'acceptance': kind.accept(item.answer_key, answer, diagnosis, material),
         })
+        scored = None
+        if self.stacked:
+            # Credit policy v2 for a one-slot task: the slot's own atoms, folded by the task credit rule.
+            task = store.reducer.tasks[(item.item_id, item.revision)]
+            dont_know = answer.kind == "dont_know"
+            modes = {task.slots[0].slot_id: exercise.format}
+            atoms = credit_task(
+                answer.answer_id, task,
+                [None if dont_know else [] if diagnosis.outcome == "invalid_item" else kind.credit(answer, diagnosis, item.answer_key, exercise)],
+                dont_know=dont_know, modes=modes,
+            )
+            scored = ScoredTask(atoms, sorted({a.unit_id for a in atoms if a.skill is None and a.outcome == "success"}), modes)
         saved, _, _ = store.submit(
             answer,
             diagnosis,
             expected_contract_hash=item.answer_key.contract_sha256,
             model_policy_version=store.reducer.policy_version,
             recorded_at_ms=now,
+            scored=scored,
         )
+        return self._settled(store, saved, request_key, request_hash)
+
+    @staticmethod
+    def _settled(store, saved, request_key, request_hash):
         # A parallel duplicate must also match the supplementary timing payload.
         with store.connection() as db:
             persisted = db.execute(
@@ -712,7 +913,8 @@ class Application:
                         atoms=[],
                         exposure_unit_ids=[],
                         supersedes_event_id=scored.event_id,
-                        model_policy_version=store.reducer.policy_version,
+                        model_policy_version=scored.model_policy_version,
+                        credit_policy=scored.credit_policy,
                     )
             cancelled = db.execute(
                 "SELECT s.session_id,ap.selection,r.body FROM app_sessions s JOIN app_presentations ap ON ap.presentation_id=s.open_presentation_id JOIN presentations p ON p.presentation_id=ap.presentation_id LEFT JOIN answers a ON a.presentation_id=p.presentation_id LEFT JOIN app_results r USING(answer_id) WHERE p.item_id=? AND p.revision=?",
@@ -755,7 +957,11 @@ class Application:
             now = max(self.clock(), cp.effective_at_ms)
             pending = store.pending_feedback_answer_ids(db, now)
         unit_skills = {}
-        for key in store.reducer.keys.values():
+        labels = ALL_LABELS if self.stacked else KIND_LABELS
+        keys = list(store.reducer.keys.values()) + [
+            slot.key for task in store.reducer.tasks.values() for slot in task.slots
+        ]
+        for key in keys:
             for constraint in key.tested_constraints:
                 for unit in key.target_units:
                     if unit.lemma_id == constraint.target_lemma_id:
@@ -768,7 +974,7 @@ class Application:
                 "lexeme": self.predictor.encodings[u.unit_id].unit.lemma,
                 # Units that share a lemma differ by the skill they train.
                 "skill_label": ", ".join(
-                    KIND_LABELS[skill] for skill in sorted(unit_skills.get(u.unit_id, ()))
+                    labels[skill] for skill in sorted(unit_skills.get(u.unit_id, ()))
                 ),
                 "recall": self.predictor.probability(cp.model, u.unit_id, now),
             }

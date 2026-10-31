@@ -106,6 +106,11 @@ uv run python -m delearn.app_setup.bank_bundle --general src/delearn/data/dtz-ba
 The catalog of the model setup covers the units of every slot, attached ones included. Without
 `--lexical` the export is unchanged.
 
+Two-slot tasks are served only by a stacked setup: build the model with `--stacked`
+(see [model setup](model-setup.md#stacked-lexical-tasks)) and import the bank into a fresh database.
+A bank with two-slot tasks is refused by any other setup, and a database of the other policy is refused
+at start.
+
 ## Regenerate work-topic content
 
 Use the ordinary build route below with a private copy of

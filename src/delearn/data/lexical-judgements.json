@@ -1,0 +1,1270 @@
+{
+  "schema_version": "1.0",
+  "judge": {
+    "family": "openai",
+    "model": "gpt-6.1-sol",
+    "judged_on": "2026-10-31"
+  },
+  "excluded_units": {
+    "de:NOUN:Bank|plural.v1": {
+      "reason": "The plural depends on the sense: Bänke for the seat, Banken for the financial institution.",
+      "sources": [
+        "https://www.duden.de/rechtschreibung/Bank_Sitzgelegenheit",
+        "https://www.duden.de/rechtschreibung/Bank_Geldinstitut"
+      ]
+    },
+    "de:VERB:einziehen|aux.v1": {
+      "reason": "The auxiliary depends on the sense: sein for moving into a home, haben for collecting or drawing in something.",
+      "sources": [
+        "https://www.duden.de/rechtschreibung/einziehen"
+      ]
+    }
+  },
+  "senses": {
+    "Angebot#offer": {
+      "prompt_text": "пропозиція (товару, послуги)",
+      "prompt": {
+        "verdict": "accept",
+        "reason": ""
+      },
+      "construction": null,
+      "frame": null,
+      "not_accepted": {},
+      "sources": []
+    },
+    "Anmeldung#registration": {
+      "prompt_text": "реєстрація (в установі, на курс)",
+      "prompt": {
+        "verdict": "accept",
+        "reason": ""
+      },
+      "construction": null,
+      "frame": null,
+      "not_accepted": {},
+      "sources": []
+    },
+    "Arbeitsamt#employment-office": {
+      "prompt_text": "центр зайнятості",
+      "prompt": {
+        "verdict": "reject",
+        "reason": "ambiguous: центр зайнятості also elicits Agentur für Arbeit / Jobcenter; no cue identifies the colloquial designation Arbeitsamt."
+      },
+      "construction": null,
+      "frame": null,
+      "not_accepted": {},
+      "sources": [
+        "https://de.wiktionary.org/wiki/Arbeitsamt"
+      ]
+    },
+    "Arbeitsplatz#workplace": {
+      "prompt_text": "робоче місце",
+      "prompt": {
+        "verdict": "accept",
+        "reason": ""
+      },
+      "construction": null,
+      "frame": null,
+      "not_accepted": {},
+      "sources": []
+    },
+    "Arbeitssuche#job-search": {
+      "prompt_text": "пошук роботи",
+      "prompt": {
+        "verdict": "accept",
+        "reason": ""
+      },
+      "construction": null,
+      "frame": null,
+      "not_accepted": {},
+      "sources": []
+    },
+    "Arbeitsvertrag#employment-contract": {
+      "prompt_text": "трудовий договір",
+      "prompt": {
+        "verdict": "accept",
+        "reason": ""
+      },
+      "construction": null,
+      "frame": null,
+      "not_accepted": {},
+      "sources": []
+    },
+    "Arbeitszeit#working-hours": {
+      "prompt_text": "робочий час",
+      "prompt": {
+        "verdict": "accept",
+        "reason": ""
+      },
+      "construction": null,
+      "frame": null,
+      "not_accepted": {},
+      "sources": []
+    },
+    "Arztpraxis#doctors-office": {
+      "prompt_text": "лікарський кабінет (практика)",
+      "prompt": {
+        "verdict": "accept",
+        "reason": ""
+      },
+      "construction": null,
+      "frame": null,
+      "not_accepted": {},
+      "sources": []
+    },
+    "Aufgabe#task": {
+      "prompt_text": "завдання",
+      "prompt": {
+        "verdict": "accept",
+        "reason": ""
+      },
+      "construction": null,
+      "frame": null,
+      "not_accepted": {},
+      "sources": []
+    },
+    "Ausbildung#vocational-training": {
+      "prompt_text": "професійне навчання (на виробництві)",
+      "prompt": {
+        "verdict": "accept",
+        "reason": ""
+      },
+      "construction": null,
+      "frame": null,
+      "not_accepted": {},
+      "sources": []
+    },
+    "Auto#car": {
+      "prompt_text": "автомобіль",
+      "prompt": {
+        "verdict": "accept",
+        "reason": ""
+      },
+      "construction": null,
+      "frame": null,
+      "not_accepted": {},
+      "sources": []
+    },
+    "Bahn#railway": {
+      "prompt_text": "залізниця (потяг як транспорт)",
+      "prompt": {
+        "verdict": "accept",
+        "reason": ""
+      },
+      "construction": null,
+      "frame": null,
+      "not_accepted": {},
+      "sources": []
+    },
+    "Berufsschule#vocational-school": {
+      "prompt_text": "професійна школа (училище)",
+      "prompt": {
+        "verdict": "accept",
+        "reason": ""
+      },
+      "construction": null,
+      "frame": null,
+      "not_accepted": {},
+      "sources": []
+    },
+    "Bescheid#official-notice": {
+      "prompt_text": "офіційне повідомлення про рішення",
+      "prompt": {
+        "verdict": "accept",
+        "reason": ""
+      },
+      "construction": null,
+      "frame": null,
+      "not_accepted": {},
+      "sources": []
+    },
+    "Betrag#sum-of-money": {
+      "prompt_text": "грошова сума",
+      "prompt": {
+        "verdict": "accept",
+        "reason": ""
+      },
+      "construction": null,
+      "frame": null,
+      "not_accepted": {},
+      "sources": []
+    },
+    "Betreuung#childcare": {
+      "prompt_text": "догляд за дітьми",
+      "prompt": {
+        "verdict": "reject",
+        "reason": "ambiguous: догляд за дітьми directly elicits Kinderbetreuung; there is no cue that the more general word Betreuung is required."
+      },
+      "construction": null,
+      "frame": null,
+      "not_accepted": {},
+      "sources": [
+        "https://de.wiktionary.org/wiki/Betreuung"
+      ]
+    },
+    "Bewerbung#job-application": {
+      "prompt_text": "заява про прийом на роботу",
+      "prompt": {
+        "verdict": "accept",
+        "reason": ""
+      },
+      "construction": null,
+      "frame": null,
+      "not_accepted": {},
+      "sources": []
+    },
+    "Bewerbungsgespräch#job-interview": {
+      "prompt_text": "співбесіда",
+      "prompt": {
+        "verdict": "reject",
+        "reason": "ambiguous: співбесіда lacks an employment cue and also elicits Vorstellungsgespräch or Interview."
+      },
+      "construction": null,
+      "frame": null,
+      "not_accepted": {},
+      "sources": [
+        "https://de.wiktionary.org/wiki/Bewerbungsgespr%C3%A4ch",
+        "https://slovnyk.ua/index.php?swrd=%D1%81%D0%BF%D1%96%D0%B2%D0%B1%D0%B5%D1%81%D1%96%D0%B4%D0%B0"
+      ]
+    },
+    "Bürger#citizen": {
+      "prompt_text": "громадянин",
+      "prompt": {
+        "verdict": "accept",
+        "reason": ""
+      },
+      "construction": null,
+      "frame": null,
+      "not_accepted": {},
+      "sources": []
+    },
+    "Chef#boss": {
+      "prompt_text": "начальник (керівник)",
+      "prompt": {
+        "verdict": "accept",
+        "reason": ""
+      },
+      "construction": null,
+      "frame": null,
+      "not_accepted": {},
+      "sources": []
+    },
+    "Dauerauftrag#standing-order": {
+      "prompt_text": "постійне платіжне доручення",
+      "prompt": {
+        "verdict": "accept",
+        "reason": ""
+      },
+      "construction": null,
+      "frame": null,
+      "not_accepted": {},
+      "sources": []
+    },
+    "Deutschkurs#german-course": {
+      "prompt_text": "курс німецької мови",
+      "prompt": {
+        "verdict": "accept",
+        "reason": ""
+      },
+      "construction": null,
+      "frame": null,
+      "not_accepted": {},
+      "sources": []
+    },
+    "Einkauf#purchase": {
+      "prompt_text": "покупка (куплений товар)",
+      "prompt": {
+        "verdict": "accept",
+        "reason": ""
+      },
+      "construction": null,
+      "frame": null,
+      "not_accepted": {},
+      "sources": [
+        "https://de.wiktionary.org/wiki/Einkauf"
+      ]
+    },
+    "Elternabend#parents-meeting": {
+      "prompt_text": "батьківські збори",
+      "prompt": {
+        "verdict": "accept",
+        "reason": ""
+      },
+      "construction": null,
+      "frame": null,
+      "not_accepted": {},
+      "sources": []
+    },
+    "Fahrt#trip": {
+      "prompt_text": "поїздка",
+      "prompt": {
+        "verdict": "reject",
+        "reason": "ambiguous: поїздка also elicits Reise or Ausflug; no wording identifies a journey by vehicle as the intended sense of Fahrt."
+      },
+      "construction": null,
+      "frame": null,
+      "not_accepted": {},
+      "sources": [
+        "https://de.wiktionary.org/wiki/Fahrt",
+        "https://slovnyk.ua/index.php?swrd=%D0%BF%D0%BE%D1%97%D0%B7%D0%B4%D0%BA%D0%B0"
+      ]
+    },
+    "Firma#company": {
+      "prompt_text": "фірма (компанія)",
+      "prompt": {
+        "verdict": "accept",
+        "reason": ""
+      },
+      "construction": null,
+      "frame": null,
+      "not_accepted": {},
+      "sources": []
+    },
+    "Formular#form": {
+      "prompt_text": "бланк (формуляр)",
+      "prompt": {
+        "verdict": "accept",
+        "reason": ""
+      },
+      "construction": null,
+      "frame": null,
+      "not_accepted": {},
+      "sources": []
+    },
+    "Fortbildung#further-training": {
+      "prompt_text": "підвищення кваліфікації",
+      "prompt": {
+        "verdict": "reject",
+        "reason": "ambiguous: підвищення кваліфікації also elicits the common Weiterbildung; there is no further cue distinguishing Fortbildung."
+      },
+      "construction": null,
+      "frame": null,
+      "not_accepted": {},
+      "sources": [
+        "https://de.wiktionary.org/wiki/Fortbildung",
+        "https://www.duden.de/rechtschreibung/Fortbildung",
+        "https://www.duden.de/rechtschreibung/Weiterbildung"
+      ]
+    },
+    "Gebühr#fee": {
+      "prompt_text": "збір (плата за послугу)",
+      "prompt": {
+        "verdict": "accept",
+        "reason": ""
+      },
+      "construction": null,
+      "frame": null,
+      "not_accepted": {},
+      "sources": []
+    },
+    "Gemüse#vegetables": {
+      "prompt_text": "овочі",
+      "prompt": {
+        "verdict": "accept",
+        "reason": ""
+      },
+      "construction": null,
+      "frame": null,
+      "not_accepted": {},
+      "sources": []
+    },
+    "Hausmeister#caretaker": {
+      "prompt_text": "комендант будинку (завгосп)",
+      "prompt": {
+        "verdict": "accept",
+        "reason": ""
+      },
+      "construction": null,
+      "frame": null,
+      "not_accepted": {},
+      "sources": [
+        "https://de.wiktionary.org/wiki/Hausmeister"
+      ]
+    },
+    "Karte#bank-card": {
+      "prompt_text": "картка (банківська)",
+      "prompt": {
+        "verdict": "accept",
+        "reason": ""
+      },
+      "construction": null,
+      "frame": null,
+      "not_accepted": {},
+      "sources": []
+    },
+    "Kasse#checkout": {
+      "prompt_text": "каса",
+      "prompt": {
+        "verdict": "accept",
+        "reason": ""
+      },
+      "construction": null,
+      "frame": null,
+      "not_accepted": {},
+      "sources": []
+    },
+    "Klassenfahrt#school-trip": {
+      "prompt_text": "шкільна поїздка (екскурсія класу)",
+      "prompt": {
+        "verdict": "accept",
+        "reason": ""
+      },
+      "construction": null,
+      "frame": null,
+      "not_accepted": {},
+      "sources": []
+    },
+    "Konto#bank-account": {
+      "prompt_text": "рахунок у банку",
+      "prompt": {
+        "verdict": "accept",
+        "reason": ""
+      },
+      "construction": null,
+      "frame": null,
+      "not_accepted": {},
+      "sources": []
+    },
+    "Meldeamt#registration-office": {
+      "prompt_text": "відділ реєстрації місця проживання",
+      "prompt": {
+        "verdict": "accept",
+        "reason": ""
+      },
+      "construction": null,
+      "frame": null,
+      "not_accepted": {},
+      "sources": []
+    },
+    "Rechnung#invoice": {
+      "prompt_text": "рахунок (за товар, послугу)",
+      "prompt": {
+        "verdict": "accept",
+        "reason": ""
+      },
+      "construction": null,
+      "frame": null,
+      "not_accepted": {},
+      "sources": []
+    },
+    "Sprachkurs#language-course": {
+      "prompt_text": "мовний курс",
+      "prompt": {
+        "verdict": "accept",
+        "reason": ""
+      },
+      "construction": null,
+      "frame": null,
+      "not_accepted": {},
+      "sources": []
+    },
+    "Studium#studies": {
+      "prompt_text": "навчання в університеті",
+      "prompt": {
+        "verdict": "accept",
+        "reason": ""
+      },
+      "construction": null,
+      "frame": null,
+      "not_accepted": {},
+      "sources": []
+    },
+    "Termin#appointment": {
+      "prompt_text": "домовлена зустріч (запис на певний час)",
+      "prompt": {
+        "verdict": "accept",
+        "reason": ""
+      },
+      "construction": null,
+      "frame": null,
+      "not_accepted": {},
+      "sources": []
+    },
+    "Unterricht#lessons": {
+      "prompt_text": "заняття (уроки)",
+      "prompt": {
+        "verdict": "accept",
+        "reason": ""
+      },
+      "construction": null,
+      "frame": null,
+      "not_accepted": {},
+      "sources": [
+        "https://de.wiktionary.org/wiki/Unterricht"
+      ]
+    },
+    "Untersuchung#medical-examination": {
+      "prompt_text": "медичне обстеження (огляд)",
+      "prompt": {
+        "verdict": "accept",
+        "reason": ""
+      },
+      "construction": null,
+      "frame": null,
+      "not_accepted": {},
+      "sources": []
+    },
+    "anmelden#register-oneself": {
+      "prompt_text": "зареєструватися (в установі)",
+      "prompt": {
+        "verdict": "accept",
+        "reason": ""
+      },
+      "construction": "sich anmelden bei + Dat",
+      "frame": {
+        "verdict": "accept",
+        "reason": ""
+      },
+      "not_accepted": {
+        "aus": {
+          "verdict": "accept",
+          "reason": "Not a standard governed alternative in this sense; independent free adjuncts do not fill the governed-complement slot."
+        },
+        "mit": {
+          "verdict": "accept",
+          "reason": "Not a standard governed alternative in this sense; independent free adjuncts do not fill the governed-complement slot."
+        },
+        "nach": {
+          "verdict": "accept",
+          "reason": "Not a standard governed alternative in this sense; independent free adjuncts do not fill the governed-complement slot."
+        },
+        "von": {
+          "verdict": "accept",
+          "reason": "Not a standard governed alternative in this sense; independent free adjuncts do not fill the governed-complement slot."
+        }
+      },
+      "sources": [
+        "https://de.wiktionary.org/wiki/anmelden"
+      ]
+    },
+    "anmelden#register-someone": {
+      "prompt_text": "записати або зареєструвати когось",
+      "prompt": {
+        "verdict": "accept",
+        "reason": ""
+      },
+      "construction": "jemanden anmelden für + Akk",
+      "frame": {
+        "verdict": "accept",
+        "reason": ""
+      },
+      "not_accepted": {
+        "durch": {
+          "verdict": "accept",
+          "reason": "Not a standard governed alternative in this sense; independent free adjuncts do not fill the governed-complement slot."
+        },
+        "gegen": {
+          "verdict": "accept",
+          "reason": "Not a standard governed alternative in this sense; independent free adjuncts do not fill the governed-complement slot."
+        },
+        "ohne": {
+          "verdict": "accept",
+          "reason": "Not a standard governed alternative in this sense; independent free adjuncts do not fill the governed-complement slot."
+        },
+        "um": {
+          "verdict": "accept",
+          "reason": "Not a standard governed alternative in this sense; independent free adjuncts do not fill the governed-complement slot."
+        }
+      },
+      "sources": [
+        "https://de.wiktionary.org/wiki/anmelden"
+      ]
+    },
+    "anschließen#connect-device": {
+      "prompt_text": "підключити (прилад до чогось)",
+      "prompt": {
+        "verdict": "accept",
+        "reason": ""
+      },
+      "construction": "anschließen an + Akk",
+      "frame": {
+        "verdict": "accept",
+        "reason": ""
+      },
+      "not_accepted": {
+        "hinter": {
+          "verdict": "accept",
+          "reason": "Not a standard governed alternative in this sense; independent free adjuncts do not fill the governed-complement slot."
+        },
+        "über": {
+          "verdict": "reject",
+          "reason": "Valid connection channel: ein Gerät über USB / über einen Adapter anschließen. The channel differs from the endpoint introduced by an."
+        },
+        "unter": {
+          "verdict": "accept",
+          "reason": "Not a standard governed alternative in this sense; independent free adjuncts do not fill the governed-complement slot."
+        },
+        "vor": {
+          "verdict": "accept",
+          "reason": "Not a standard governed alternative in this sense; independent free adjuncts do not fill the governed-complement slot."
+        }
+      },
+      "sources": [
+        "https://de.wiktionary.org/wiki/anschlie%C3%9Fen",
+        "https://support.microsoft.com/de-de/windows/experience/compatibility/about-windows-mixed-reality-link"
+      ]
+    },
+    "antworten#answer": {
+      "prompt_text": "відповісти (на запитання)",
+      "prompt": {
+        "verdict": "accept",
+        "reason": ""
+      },
+      "construction": "antworten auf + Akk",
+      "frame": {
+        "verdict": "accept",
+        "reason": ""
+      },
+      "not_accepted": {
+        "in": {
+          "verdict": "accept",
+          "reason": "Not a standard governed alternative in this sense; independent free adjuncts do not fill the governed-complement slot."
+        },
+        "über": {
+          "verdict": "accept",
+          "reason": "Not a standard governed alternative in this sense; independent free adjuncts do not fill the governed-complement slot."
+        },
+        "unter": {
+          "verdict": "accept",
+          "reason": "Not a standard governed alternative in this sense; independent free adjuncts do not fill the governed-complement slot."
+        },
+        "vor": {
+          "verdict": "accept",
+          "reason": "Not a standard governed alternative in this sense; independent free adjuncts do not fill the governed-complement slot."
+        }
+      },
+      "sources": [
+        "https://www.duden.de/rechtschreibung/antworten"
+      ]
+    },
+    "bewerben#apply-for-job": {
+      "prompt_text": "подати заяву на посаду",
+      "prompt": {
+        "verdict": "accept",
+        "reason": ""
+      },
+      "construction": "sich bewerben um + Akk",
+      "frame": {
+        "verdict": "accept",
+        "reason": ""
+      },
+      "not_accepted": {
+        "bis": {
+          "verdict": "accept",
+          "reason": "Not a standard governed alternative in this sense; independent free adjuncts do not fill the governed-complement slot."
+        },
+        "durch": {
+          "verdict": "accept",
+          "reason": "Not a standard governed alternative in this sense; independent free adjuncts do not fill the governed-complement slot."
+        },
+        "gegen": {
+          "verdict": "accept",
+          "reason": "Not a standard governed alternative in this sense; independent free adjuncts do not fill the governed-complement slot."
+        },
+        "ohne": {
+          "verdict": "accept",
+          "reason": "Not a standard governed alternative in this sense; independent free adjuncts do not fill the governed-complement slot."
+        }
+      },
+      "sources": [
+        "https://de.wiktionary.org/wiki/bewerben"
+      ]
+    },
+    "einladen#invite": {
+      "prompt_text": "запросити (на співбесіду, на захід)",
+      "prompt": {
+        "verdict": "accept",
+        "reason": ""
+      },
+      "construction": "einladen zu + Dat",
+      "frame": {
+        "verdict": "accept",
+        "reason": ""
+      },
+      "not_accepted": {
+        "aus": {
+          "verdict": "accept",
+          "reason": "Not a standard governed alternative in this sense; independent free adjuncts do not fill the governed-complement slot."
+        },
+        "mit": {
+          "verdict": "accept",
+          "reason": "Not a standard governed alternative in this sense; independent free adjuncts do not fill the governed-complement slot."
+        },
+        "seit": {
+          "verdict": "accept",
+          "reason": "Not a standard governed alternative in this sense; independent free adjuncts do not fill the governed-complement slot."
+        },
+        "von": {
+          "verdict": "accept",
+          "reason": "Not a standard governed alternative in this sense; independent free adjuncts do not fill the governed-complement slot."
+        }
+      },
+      "sources": [
+        "https://de.wiktionary.org/wiki/einladen"
+      ]
+    },
+    "einsteigen#board": {
+      "prompt_text": "сісти (у транспорт)",
+      "prompt": {
+        "verdict": "accept",
+        "reason": ""
+      },
+      "construction": "einsteigen in + Akk",
+      "frame": {
+        "verdict": "accept",
+        "reason": ""
+      },
+      "not_accepted": {
+        "an": {
+          "verdict": "accept",
+          "reason": "Not a standard governed alternative in this sense; independent free adjuncts do not fill the governed-complement slot."
+        },
+        "hinter": {
+          "verdict": "accept",
+          "reason": "Not a standard governed alternative in this sense; independent free adjuncts do not fill the governed-complement slot."
+        },
+        "über": {
+          "verdict": "reject",
+          "reason": "Valid boarding route: über eine Leiter in ein Boot einsteigen. It cannot be declared certainly wrong when the complement role is unspecified."
+        },
+        "unter": {
+          "verdict": "accept",
+          "reason": "Not a standard governed alternative in this sense; independent free adjuncts do not fill the governed-complement slot."
+        }
+      },
+      "sources": [
+        "https://www.duden.de/rechtschreibung/einsteigen"
+      ]
+    },
+    "erzählen#tell": {
+      "prompt_text": "розповісти (про щось)",
+      "prompt": {
+        "verdict": "accept",
+        "reason": ""
+      },
+      "construction": "erzählen von + Dat",
+      "frame": {
+        "verdict": "accept",
+        "reason": ""
+      },
+      "not_accepted": {
+        "ab": {
+          "verdict": "accept",
+          "reason": "Not a standard governed alternative in this sense; independent free adjuncts do not fill the governed-complement slot."
+        },
+        "aus": {
+          "verdict": "reject",
+          "reason": "Standard topic/source construction: aus seinem Leben erzählen; documented by Duden."
+        },
+        "nach": {
+          "verdict": "accept",
+          "reason": "Not a standard governed alternative in this sense; independent free adjuncts do not fill the governed-complement slot."
+        },
+        "seit": {
+          "verdict": "accept",
+          "reason": "Not a standard governed alternative in this sense; independent free adjuncts do not fill the governed-complement slot."
+        }
+      },
+      "sources": [
+        "https://de.wiktionary.org/wiki/erz%C3%A4hlen",
+        "https://www.duden.de/rechtschreibung/erzaehlen",
+        "https://grammis.ids-mannheim.de/verbs/view/400570"
+      ]
+    },
+    "fahren#go-by-vehicle": {
+      "prompt_text": "їхати (транспортом)",
+      "prompt": {
+        "verdict": "accept",
+        "reason": ""
+      },
+      "construction": null,
+      "frame": null,
+      "not_accepted": {},
+      "sources": [
+        "https://www.duden.de/rechtschreibung/fahren"
+      ]
+    },
+    "heizen#heat": {
+      "prompt_text": "опалювати (приміщення)",
+      "prompt": {
+        "verdict": "accept",
+        "reason": ""
+      },
+      "construction": null,
+      "frame": null,
+      "not_accepted": {},
+      "sources": [
+        "https://www.duden.de/rechtschreibung/heizen"
+      ]
+    },
+    "helfen#help": {
+      "prompt_text": "допомогти (комусь у чомусь)",
+      "prompt": {
+        "verdict": "accept",
+        "reason": ""
+      },
+      "construction": "helfen bei + Dat",
+      "frame": {
+        "verdict": "accept",
+        "reason": ""
+      },
+      "not_accepted": {
+        "ab": {
+          "verdict": "accept",
+          "reason": "Not a standard governed alternative in this sense; independent free adjuncts do not fill the governed-complement slot."
+        },
+        "aus": {
+          "verdict": "reject",
+          "reason": "Standard construction: jemandem aus einer Notlage helfen; also assisted movement out of a vehicle."
+        },
+        "seit": {
+          "verdict": "accept",
+          "reason": "Not a standard governed alternative in this sense; independent free adjuncts do not fill the governed-complement slot."
+        },
+        "von": {
+          "verdict": "reject",
+          "reason": "Standard assisted-movement construction: jemandem vom Pferd helfen. This is still helping someone, with the starting point specified."
+        }
+      },
+      "sources": [
+        "https://de.wiktionary.org/wiki/helfen",
+        "https://www.duden.de/rechtschreibung/helfen",
+        "https://grammis.ids-mannheim.de/verbs/view/400561/5",
+        "https://grammis.ids-mannheim.de/verbs/view/400561/4"
+      ]
+    },
+    "hören#obey": {
+      "prompt_text": "слухатися",
+      "prompt": {
+        "verdict": "reject",
+        "reason": "ambiguous: слухатися equally elicits gehorchen; there is no cue to the construction auf jemanden hören."
+      },
+      "construction": "auf + Akk hören",
+      "frame": {
+        "verdict": "accept",
+        "reason": ""
+      },
+      "not_accepted": {
+        "an": {
+          "verdict": "accept",
+          "reason": "Not a standard governed alternative in this sense; independent free adjuncts do not fill the governed-complement slot."
+        },
+        "in": {
+          "verdict": "accept",
+          "reason": "Not a standard governed alternative in this sense; independent free adjuncts do not fill the governed-complement slot."
+        },
+        "unter": {
+          "verdict": "accept",
+          "reason": "Not a standard governed alternative in this sense; independent free adjuncts do not fill the governed-complement slot."
+        },
+        "vor": {
+          "verdict": "accept",
+          "reason": "Not a standard governed alternative in this sense; independent free adjuncts do not fill the governed-complement slot."
+        }
+      },
+      "sources": [
+        "https://de.wiktionary.org/wiki/h%C3%B6ren",
+        "https://slovnyk.ua/index.php?swrd=%D1%81%D0%BB%D1%83%D1%85%D0%B0%D1%82%D0%B8%D1%81%D1%8F"
+      ]
+    },
+    "informieren#inform": {
+      "prompt_text": "поінформувати (про щось)",
+      "prompt": {
+        "verdict": "accept",
+        "reason": ""
+      },
+      "construction": "informieren über + Akk",
+      "frame": {
+        "verdict": "accept",
+        "reason": ""
+      },
+      "not_accepted": {
+        "an": {
+          "verdict": "accept",
+          "reason": "Not a standard governed alternative in this sense; independent free adjuncts do not fill the governed-complement slot."
+        },
+        "in": {
+          "verdict": "accept",
+          "reason": "Not a standard governed alternative in this sense; independent free adjuncts do not fill the governed-complement slot."
+        },
+        "unter": {
+          "verdict": "accept",
+          "reason": "Not a standard governed alternative in this sense; independent free adjuncts do not fill the governed-complement slot."
+        },
+        "vor": {
+          "verdict": "accept",
+          "reason": "Not a standard governed alternative in this sense; independent free adjuncts do not fill the governed-complement slot."
+        }
+      },
+      "sources": [
+        "https://de.wiktionary.org/wiki/informieren"
+      ]
+    },
+    "laufen#function": {
+      "prompt_text": "працювати (про механізм)",
+      "prompt": {
+        "verdict": "accept",
+        "reason": ""
+      },
+      "construction": null,
+      "frame": null,
+      "not_accepted": {},
+      "sources": [
+        "https://www.duden.de/rechtschreibung/laufen"
+      ]
+    },
+    "rechnen#expect": {
+      "prompt_text": "розраховувати (на щось)",
+      "prompt": {
+        "verdict": "reject",
+        "reason": "ambiguous: розраховувати на can mean relying on something (sich verlassen auf / zählen auf), not specifically expecting an event with rechnen mit."
+      },
+      "construction": "rechnen mit + Dat",
+      "frame": {
+        "verdict": "accept",
+        "reason": ""
+      },
+      "not_accepted": {
+        "ab": {
+          "verdict": "accept",
+          "reason": "Not a standard governed alternative in this sense; independent free adjuncts do not fill the governed-complement slot."
+        },
+        "aus": {
+          "verdict": "accept",
+          "reason": "Not a standard governed alternative in this sense; independent free adjuncts do not fill the governed-complement slot."
+        },
+        "seit": {
+          "verdict": "accept",
+          "reason": "Not a standard governed alternative in this sense; independent free adjuncts do not fill the governed-complement slot."
+        },
+        "von": {
+          "verdict": "accept",
+          "reason": "Not a standard governed alternative in this sense; independent free adjuncts do not fill the governed-complement slot."
+        }
+      },
+      "sources": [
+        "https://de.wiktionary.org/wiki/rechnen",
+        "https://slovnyk.ua/index.php?swrd=%D1%80%D0%BE%D0%B7%D1%80%D0%B0%D1%85%D0%BE%D0%B2%D1%83%D0%B2%D0%B0%D1%82%D0%B8"
+      ]
+    },
+    "steigen#alight": {
+      "prompt_text": "вийти (з транспорту)",
+      "prompt": {
+        "verdict": "reject",
+        "reason": "ambiguous: вийти з транспорту normally elicits aussteigen; nothing distinguishes the unprefixed steigen aus."
+      },
+      "construction": "steigen aus + Dat",
+      "frame": {
+        "verdict": "accept",
+        "reason": ""
+      },
+      "not_accepted": {
+        "ab": {
+          "verdict": "accept",
+          "reason": "Not a standard governed alternative in this sense; independent free adjuncts do not fill the governed-complement slot."
+        },
+        "bei": {
+          "verdict": "accept",
+          "reason": "Not a standard governed alternative in this sense; independent free adjuncts do not fill the governed-complement slot."
+        },
+        "mit": {
+          "verdict": "accept",
+          "reason": "Not a standard governed alternative in this sense; independent free adjuncts do not fill the governed-complement slot."
+        },
+        "seit": {
+          "verdict": "accept",
+          "reason": "Not a standard governed alternative in this sense; independent free adjuncts do not fill the governed-complement slot."
+        }
+      },
+      "sources": [
+        "https://de.wiktionary.org/wiki/steigen",
+        "https://www.duden.de/rechtschreibung/steigen",
+        "https://www.duden.de/rechtschreibung/einsteigen"
+      ]
+    },
+    "steigen#board": {
+      "prompt_text": "сісти (в транспорт)",
+      "prompt": {
+        "verdict": "reject",
+        "reason": "ambiguous: сісти в транспорт normally elicits einsteigen; nothing distinguishes the unprefixed steigen in."
+      },
+      "construction": "steigen in + Akk",
+      "frame": {
+        "verdict": "accept",
+        "reason": ""
+      },
+      "not_accepted": {
+        "an": {
+          "verdict": "reject",
+          "reason": "Standard boarding expression: an Bord steigen. Thus an is possible in the boarding sense."
+        },
+        "hinter": {
+          "verdict": "reject",
+          "reason": "Standard expression: hinter das Steuer steigen, entering a vehicle and taking the driver position."
+        },
+        "unter": {
+          "verdict": "accept",
+          "reason": "Not a standard governed alternative in this sense; independent free adjuncts do not fill the governed-complement slot."
+        },
+        "zwischen": {
+          "verdict": "accept",
+          "reason": "Not a standard governed alternative in this sense; independent free adjuncts do not fill the governed-complement slot."
+        }
+      },
+      "sources": [
+        "https://de.wiktionary.org/wiki/steigen",
+        "https://www.duden.de/rechtschreibung/steigen",
+        "https://www.duden.de/rechtschreibung/einsteigen",
+        "https://de.wiktionary.org/wiki/Bord",
+        "https://de.wiktionary.org/wiki/Steuer"
+      ]
+    },
+    "suchen#search": {
+      "prompt_text": "шукати (щось, когось)",
+      "prompt": {
+        "verdict": "accept",
+        "reason": ""
+      },
+      "construction": "suchen nach + Dat",
+      "frame": {
+        "verdict": "accept",
+        "reason": ""
+      },
+      "not_accepted": {
+        "ab": {
+          "verdict": "accept",
+          "reason": "Not a standard governed alternative in this sense; independent free adjuncts do not fill the governed-complement slot."
+        },
+        "aus": {
+          "verdict": "accept",
+          "reason": "Not a standard governed alternative in this sense; independent free adjuncts do not fill the governed-complement slot."
+        },
+        "mit": {
+          "verdict": "accept",
+          "reason": "Not a standard governed alternative in this sense; independent free adjuncts do not fill the governed-complement slot."
+        },
+        "seit": {
+          "verdict": "accept",
+          "reason": "Not a standard governed alternative in this sense; independent free adjuncts do not fill the governed-complement slot."
+        }
+      },
+      "sources": [
+        "https://de.wiktionary.org/wiki/suchen"
+      ]
+    },
+    "teilnehmen#take-part": {
+      "prompt_text": "брати участь (у чомусь)",
+      "prompt": {
+        "verdict": "accept",
+        "reason": ""
+      },
+      "construction": "teilnehmen an + Dat",
+      "frame": {
+        "verdict": "accept",
+        "reason": ""
+      },
+      "not_accepted": {
+        "hinter": {
+          "verdict": "accept",
+          "reason": "Not a standard governed alternative in this sense; independent free adjuncts do not fill the governed-complement slot."
+        },
+        "über": {
+          "verdict": "accept",
+          "reason": "Not a standard governed alternative in this sense; independent free adjuncts do not fill the governed-complement slot."
+        },
+        "unter": {
+          "verdict": "accept",
+          "reason": "Not a standard governed alternative in this sense; independent free adjuncts do not fill the governed-complement slot."
+        },
+        "vor": {
+          "verdict": "accept",
+          "reason": "Not a standard governed alternative in this sense; independent free adjuncts do not fill the governed-complement slot."
+        }
+      },
+      "sources": [
+        "https://de.wiktionary.org/wiki/teilnehmen"
+      ]
+    },
+    "umziehen#move-house": {
+      "prompt_text": "переїхати (на нове житло)",
+      "prompt": {
+        "verdict": "accept",
+        "reason": ""
+      },
+      "construction": null,
+      "frame": null,
+      "not_accepted": {},
+      "sources": [
+        "https://www.duden.de/rechtschreibung/umziehen_umgezogen"
+      ]
+    },
+    "vergleichen#compare": {
+      "prompt_text": "порівняти (з чимось)",
+      "prompt": {
+        "verdict": "accept",
+        "reason": ""
+      },
+      "construction": "vergleichen mit + Dat",
+      "frame": {
+        "verdict": "accept",
+        "reason": ""
+      },
+      "not_accepted": {
+        "ab": {
+          "verdict": "accept",
+          "reason": "Not a standard governed alternative in this sense; independent free adjuncts do not fill the governed-complement slot."
+        },
+        "aus": {
+          "verdict": "accept",
+          "reason": "Not a standard governed alternative in this sense; independent free adjuncts do not fill the governed-complement slot."
+        },
+        "bei": {
+          "verdict": "accept",
+          "reason": "Not a standard governed alternative in this sense; independent free adjuncts do not fill the governed-complement slot."
+        },
+        "seit": {
+          "verdict": "accept",
+          "reason": "Not a standard governed alternative in this sense; independent free adjuncts do not fill the governed-complement slot."
+        }
+      },
+      "sources": [
+        "https://de.wiktionary.org/wiki/vergleichen"
+      ]
+    },
+    "vorbereiten#prepare-oneself": {
+      "prompt_text": "підготуватися (до чогось)",
+      "prompt": {
+        "verdict": "accept",
+        "reason": ""
+      },
+      "construction": "sich vorbereiten auf + Akk",
+      "frame": {
+        "verdict": "accept",
+        "reason": ""
+      },
+      "not_accepted": {
+        "an": {
+          "verdict": "accept",
+          "reason": "Not a standard governed alternative in this sense; independent free adjuncts do not fill the governed-complement slot."
+        },
+        "in": {
+          "verdict": "accept",
+          "reason": "Not a standard governed alternative in this sense; independent free adjuncts do not fill the governed-complement slot."
+        },
+        "über": {
+          "verdict": "accept",
+          "reason": "Not a standard governed alternative in this sense; independent free adjuncts do not fill the governed-complement slot."
+        },
+        "unter": {
+          "verdict": "accept",
+          "reason": "Not a standard governed alternative in this sense; independent free adjuncts do not fill the governed-complement slot."
+        }
+      },
+      "sources": [
+        "https://de.wiktionary.org/wiki/vorbereiten"
+      ]
+    },
+    "warten#wait": {
+      "prompt_text": "чекати (на когось, щось)",
+      "prompt": {
+        "verdict": "accept",
+        "reason": ""
+      },
+      "construction": "warten auf + Akk",
+      "frame": {
+        "verdict": "accept",
+        "reason": ""
+      },
+      "not_accepted": {
+        "hinter": {
+          "verdict": "accept",
+          "reason": "Not a standard governed alternative in this sense; independent free adjuncts do not fill the governed-complement slot."
+        },
+        "über": {
+          "verdict": "accept",
+          "reason": "Not a standard governed alternative in this sense; independent free adjuncts do not fill the governed-complement slot."
+        },
+        "unter": {
+          "verdict": "accept",
+          "reason": "Not a standard governed alternative in this sense; independent free adjuncts do not fill the governed-complement slot."
+        },
+        "zwischen": {
+          "verdict": "accept",
+          "reason": "Not a standard governed alternative in this sense; independent free adjuncts do not fill the governed-complement slot."
+        }
+      },
+      "sources": [
+        "https://de.wiktionary.org/wiki/warten"
+      ]
+    },
+    "ziehen#move-to": {
+      "prompt_text": "переїхати (до іншого міста)",
+      "prompt": {
+        "verdict": "reject",
+        "reason": "ambiguous: переїхати до іншого міста also directly elicits umziehen; the wording does not distinguish ziehen."
+      },
+      "construction": "ziehen in + Akk",
+      "frame": {
+        "verdict": "accept",
+        "reason": ""
+      },
+      "not_accepted": {
+        "an": {
+          "verdict": "reject",
+          "reason": "Valid residential destination: an die Küste ziehen. The destination preposition is not fixed to in."
+        },
+        "hinter": {
+          "verdict": "reject",
+          "reason": "A residential destination can be specified with hinter + Akk, for example hinter die Stadtgrenze ziehen; this is a productive directional complement, not an impossible preposition."
+        },
+        "über": {
+          "verdict": "reject",
+          "reason": "Valid relocation path: über die Grenze ziehen, moving to live on the other side. The role differs from the destination introduced by in."
+        },
+        "unter": {
+          "verdict": "reject",
+          "reason": "A residential destination can be specified with unter + Akk, for example unter das Dach ziehen. The directional complement does not require in."
+        }
+      },
+      "sources": [
+        "https://de.wiktionary.org/wiki/ziehen",
+        "https://www.duden.de/rechtschreibung/ziehen"
+      ]
+    },
+    "überweisen#transfer-money": {
+      "prompt_text": "переказати (гроші)",
+      "prompt": {
+        "verdict": "accept",
+        "reason": ""
+      },
+      "construction": "überweisen an + Akk",
+      "frame": {
+        "verdict": "accept",
+        "reason": ""
+      },
+      "not_accepted": {
+        "in": {
+          "verdict": "reject",
+          "reason": "Standard money-transfer destination: Geld in die Schweiz überweisen; directly attested in Sparkasse customer information."
+        },
+        "über": {
+          "verdict": "reject",
+          "reason": "Valid transfer channel/intermediary: Geld über eine Bank / über das Onlinebanking überweisen. It is not the recipient role expressed by an."
+        },
+        "unter": {
+          "verdict": "accept",
+          "reason": "Not a standard governed alternative in this sense; independent free adjuncts do not fill the governed-complement slot."
+        },
+        "vor": {
+          "verdict": "accept",
+          "reason": "Not a standard governed alternative in this sense; independent free adjuncts do not fill the governed-complement slot."
+        }
+      },
+      "sources": [
+        "https://de.wiktionary.org/wiki/%C3%BCberweisen",
+        "https://grammis.ids-mannheim.de/verbs/view/400983/2",
+        "https://www.sparkasse-loerrach.de/content/dam/myif/spk-loerrach-rheinfelden/work/dokumente/pdf/spk/grenzgaenger/zis.pdf?n=true",
+        "https://www.sparkasse.de/pk/produkte/konten-und-karten/banking/ueberweisung.html"
+      ]
+    }
+  }
+}

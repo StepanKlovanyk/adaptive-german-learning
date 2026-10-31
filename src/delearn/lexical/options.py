@@ -154,7 +154,7 @@ def verify_option(cert: OptionCertificate) -> None:
             raise ValueError(f"{cert.surface!r}: not the form {cert.rule_id} builds, or a form the dictionary lists")
     elif cert.rule_id == "preposition_foil":
         reading = _one(cert.evidence, "class")
-        if (cert.surface not in cert.evidence.get("not_accepted", ()) or cert.evidence.get("provenance") != ["ai"]
+        if (cert.surface not in cert.evidence.get("not_accepted", ()) or cert.evidence.get("provenance") != ["ai"] or len(cert.evidence.get("judge", ())) != 1
                 or preposition_class(cert.surface) != reading or preposition_class(expected) != reading):
             raise ValueError(f"{cert.surface!r}: not a listed wrong preposition of the key's class")
     elif cert.rule_id == "meaning_foil":

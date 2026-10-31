@@ -13,7 +13,7 @@ from delearn.domain.contracts import require
 from delearn.domain.handlers import handlers
 from delearn.domain.task import Slot, Task
 from delearn.lexical.models import (
-    ARTICLES, COMPOSITE_METHOD, LEAK_POLICY, REFLEXIVE, Composite, CompositeCertificate, OptionCertificate, preposition_class,
+    ARTICLES, COMPOSITE_METHOD, LEAK_POLICY, REFLEXIVE, VERB_MEANING_INSTRUCTION, Composite, CompositeCertificate, OptionCertificate, preposition_class, stacked_instruction,
 )
 from delearn.lexical.options import composition_problems, public
 from delearn.repro import digest
@@ -73,10 +73,20 @@ def option_groups(composite: Composite) -> dict[tuple[str, str | None], list[Opt
     return dict(groups)
 
 
+def final_instructions(task: Task) -> dict[str, str]:
+    """The fixed instruction a stacked setup shows for each slot that has one (api.wording.shown_instruction uses the same rule)."""
+    return {slot.slot_id: text for slot in task.slots if (text := stacked_instruction(slot.key))}
+
+
 def leak_findings(task: Task, groups: dict[tuple[str, str | None], list[OptionCertificate]], typing_shown: str,
-                  cases: dict[str, str]) -> list[tuple[str, str]]:
-    """(code, detail) of everything wrong with the stacked task; ``cases`` maps a frame slot id to its key's case."""
+                  cases: dict[str, str], instructions: dict[str, str] | None = None) -> list[tuple[str, str]]:
+    """(code, detail) of everything wrong with the stacked task; ``cases`` maps a frame slot id to its key's case and
+    ``instructions`` a slot id to the instruction the learner reads."""
     found: list[tuple[str, str]] = []
+    for slot in task.slots:
+        # The instruction of a verb meaning slot is the same for every verb, so it does not tell whether sich stands.
+        if slot.kind.startswith("translate_") and any(s.feature == "reflexive" for s in slot.sub_choices) and (instructions or {}).get(slot.slot_id) != VERB_MEANING_INSTRUCTION:
+            found.append(("key_visible", f"{slot.slot_id}: the instruction differs by the verb"))
     slots = list(task.slots)
     # Structure: one anchor, at most one dependent slot on it, no unit twice.
     if len(slots) > 2:
@@ -88,6 +98,8 @@ def leak_findings(task: Task, groups: dict[tuple[str, str | None], list[OptionCe
             found.append(("structure", f"{slot.slot_id} does not depend on the anchor"))
     if len({s.unit.unit_id for s in slots}) != len(slots):
         found.append(("structure", "the same unit twice"))
+    if len(slots) == 2 and not _belongs(*slots):
+        found.append(("structure", f"{slots[1].unit.unit_id} is not a fact of the anchor {slots[0].unit.unit_id}"))
     sentence = MARKER.sub(" ", task.sentence_with_marker)
     for slot in slots:
         # The key of an asked slot must not show in the sentence, the shown typing text or the options of another slot.
@@ -112,6 +124,27 @@ def leak_findings(task: Task, groups: dict[tuple[str, str | None], list[OptionCe
         found += [("option_composition", f"{key}: {problem}") for problem in composition_problems(options)]
     found += [("option_composition", f"{key}: no certified options") for key in shown if key not in groups]
     return found
+
+
+def _belongs(anchor: Slot, attached: Slot) -> bool:
+    """The attached fact is the anchor's own: the noun's gender, or the frame of the very sense the anchor asks."""
+    if anchor.unit.lemma_id != attached.unit.lemma_id:
+        return False
+    if attached.kind == "lex_frame":
+        return anchor.unit.form_id == "meaning.ukde." + attached.unit.form_id.removeprefix("frame.")
+    return True
+
+
+def shown_findings(task: Task, typing_shown: str, cases: dict[str, str]) -> list[tuple[str, str]]:
+    """What stands next to the typing input is signed with the task: the frame's case there, and nothing else."""
+    last = task.slots[-1]
+    wanted = f" + {cases.get(last.slot_id)}" if last.kind == "lex_frame" else ""
+    return [] if typing_shown == wanted else [("structure", f"the text next to the typing input is {typing_shown!r}, not {wanted!r}")]
+
+
+def task_digest(task: Task, typing_shown: str) -> str:
+    """The hash a certificate holds: the task and the text shown next to its typing input."""
+    return digest({"task": task.model_dump(mode="json"), "typing_shown": typing_shown})
 
 
 def _giveaways(slot: Slot, groups) -> list[tuple[str, str]]:
@@ -156,10 +189,10 @@ def _expected(slot: Slot, groups, case: str | None) -> list[tuple[str, str]]:
 
 def certify_composite(task: Task, groups: dict[tuple[str, str | None], list[OptionCertificate]], typing_shown: str,
                       cases: dict[str, str]) -> CompositeCertificate:
-    findings = leak_findings(task, groups, typing_shown, cases)
+    findings = leak_findings(task, groups, typing_shown, cases, final_instructions(task)) + shown_findings(task, typing_shown, cases)
     if findings:
         raise LeakRefused(findings)
-    return CompositeCertificate(task_sha256=digest(task.model_dump(mode="json")), checks=list(CHECKS),
+    return CompositeCertificate(task_sha256=task_digest(task, typing_shown), checks=list(CHECKS),
                                 options=[o for options in groups.values() for o in options if o.sub_id is not None])
 
 
@@ -188,9 +221,9 @@ def verify_composite(item, exercise, material, composite: Composite) -> None:
         if composite.attached_material.case is not None:
             cases[attached.slot_id] = composite.attached_material.case
     groups = option_groups(composite)
-    findings = leak_findings(task, groups, composite.typing_shown, cases)
+    findings = leak_findings(task, groups, composite.typing_shown, cases, final_instructions(task)) + shown_findings(task, composite.typing_shown, cases)
     require(not findings, "Composite refused: " + "; ".join(f"{code}: {detail}" for code, detail in findings))
     require(certificate.method_version == COMPOSITE_METHOD and certificate.leak_policy == LEAK_POLICY and certificate.checks == sorted(CHECKS),
             "The certificate names other checks")
-    require(certificate.task_sha256 == digest(task.model_dump(mode="json")), "The task changed after it was certified")
+    require(certificate.task_sha256 == task_digest(task, composite.typing_shown), "The task or its shown text changed after it was certified")
     require(all(o.sub_id is not None for o in certificate.options), "Option certificates of the record belong to sub-choices")

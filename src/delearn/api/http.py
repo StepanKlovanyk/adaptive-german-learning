@@ -15,6 +15,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from delearn.api.models import (
+    ALL_LABELS,
     KIND_LABELS,
     AckInput,
     AnswerInput,
@@ -181,6 +182,9 @@ def create_app(application: Application, secret: str, *, allowed_origins=()):
 
     @app.post("/sessions", status_code=201)
     def create_session(body: SessionInput):
+        # The old setup serves the original kinds only; the model accepts every registered kind.
+        if not application.stacked and not set(body.skills) <= set(KIND_LABELS):
+            raise RequestValidationError([{"type": "value_error", "loc": ("body", "skills"), "msg": "Unknown skill", "input": None}])
         return application.create_session(body)
 
     @app.get("/sessions/{session_id}")
@@ -268,11 +272,12 @@ def create_app(application: Application, secret: str, *, allowed_origins=()):
 
     @app.post("/scope/parse")
     def scope(body: ScopeInput):
+        labels = ALL_LABELS if application.stacked else KIND_LABELS
         return {
             **parse_focus(body.text),
             "allowed_topics": list(get_args(Topic)),
-            "allowed_skills": list(KIND_LABELS),
-            "skill_labels": KIND_LABELS,
+            "allowed_skills": list(labels),
+            "skill_labels": labels,
         }
 
     @app.get("/progress")
@@ -309,7 +314,7 @@ def from_environment():
         calibration=config.calibration,
     )
     application = Application(
-        Path(os.environ.get("APP_DB") or "runs/app.sqlite"), predictor
+        Path(os.environ.get("APP_DB") or "runs/app.sqlite"), predictor, policy=config.learning_policy
     )
     if os.environ.get("APP_LLM_CONFIG"):
         import json

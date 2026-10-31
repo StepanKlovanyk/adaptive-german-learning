@@ -5,15 +5,15 @@ from __future__ import annotations
 import json
 
 from delearn.acceptance import answer_verdict
-from delearn.api.models import KIND_LABELS, Material
+from delearn.api.models import ALL_LABELS, KIND_LABELS, Material
 from delearn.api.summaries import checkpoint_at, save_skill_boundary
 from delearn.api.wording import wording_for
 from delearn.domain.contracts import Exercise, require
-from delearn.domain.kinds import CURRENT
+from delearn.domain.kinds import CURRENT, LATEST
 from delearn.domain.replay import replay as evidence_replay
 from delearn.knowledge.pfa import propensity
 from delearn.learning.policy import Scheduler, Selection, Session
-from delearn.learning.state import Checkpoint, EffectiveEvent, initial, projections
+from delearn.learning.state import Checkpoint, EffectiveEvent, initial, projections, task_projections
 from delearn.repro import canonical, digest
 from delearn.storage.repository import Conflict, StalePresentation, Store, encoded
 
@@ -28,6 +28,8 @@ class AppStore(Store):
         self.reducer = reducer
         self.submission = submission
         self.acknowledgement = acknowledgement
+        # The graded answer to a stacked task being submitted (api.stacked.Graded); it shapes the stored result.
+        self.stacked = None
 
     def learning_checkpoint(self, db):
         row = db.execute(
@@ -130,6 +132,12 @@ class AppStore(Store):
             }
         )
 
+    def feedback_exposure(self, db, scored, item, diagnosis):
+        """Under credit policy v2 feedback acknowledges every slot unit of the scored task, or none if nothing was credited."""
+        if scored.credit_policy != "credit_policy_v2":
+            return super().feedback_exposure(db, scored, item, diagnosis)
+        return sorted(s.unit.unit_id for s in self.reducer.task_for(scored).slots) if scored.atoms else []
+
     def submission_committed(self, db, answer, diagnosis, event):
         require(self.submission is not None, "Missing application submission context")
         request_hash, supplied = self.submission
@@ -147,6 +155,8 @@ class AppStore(Store):
         selection = Selection.model_validate_json(row[0])
         key = self.reducer.keys[(answer.exercise_id, answer.exercise_revision)]
         skill = key.tested_constraints[0].skill
+        v2 = event.credit_policy == "credit_policy_v2"
+        kinds, labels = (LATEST, ALL_LABELS) if v2 else (CURRENT, KIND_LABELS)
         snapshot = json.loads(
             db.execute(
                 "SELECT snapshot FROM app_presentations WHERE presentation_id=?",
@@ -155,7 +165,7 @@ class AppStore(Store):
         )
         # Before is the propensity at the immutable presentation prefix, not at submission.
         # A kind without a tracked skill (translation) has no skill ledger.
-        if CURRENT.slot(skill).skill_state:
+        if kinds.slot(skill).skill_state:
             before = snapshot["skill_propensity"]
             after = propensity(next(s for s in checkpoint.model.skills if s.skill == skill), checkpoint.effective_at_ms)
         else:
@@ -197,7 +207,7 @@ class AppStore(Store):
             "facts": facts,
             "skill": {
                 "id": skill,
-                "label": KIND_LABELS[skill],
+                "label": labels[skill],
                 "before": before,
                 "after": after,
                 "ci": None,
@@ -208,8 +218,12 @@ class AppStore(Store):
             "elapsed_ms": supplied.elapsed_ms,
             "interruption_ms": supplied.interruption_ms,
             "reserved_seconds": selection.action.cost_seconds,
-            "projections": [p.model_dump(mode="json") for p in projections(event, key)],
+            "projections": [p.model_dump(mode="json") for p in (task_projections(event, self.reducer.task_for(event)) if v2 else projections(event, key))],
         }
+        if self.stacked is not None:
+            # Each slot has its own verdict, answer and facts; the answer record keeps the anchor's.
+            result.update(self.stacked.result)
+            db.execute("INSERT INTO app_task_answers VALUES (?,?)", (answer.answer_id, dump(self.stacked.detail)))
         db.execute(
             "INSERT INTO app_results VALUES (?,?)", (answer.answer_id, dump(result))
         )

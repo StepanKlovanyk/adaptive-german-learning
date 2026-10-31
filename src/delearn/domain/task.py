@@ -5,6 +5,7 @@ ids, answer keys and stored records stay those of the bank. This step schedules 
 """
 from __future__ import annotations
 
+import math
 from typing import Annotated, Literal
 
 from pydantic import Field, model_validator
@@ -68,6 +69,13 @@ class Slot(Strict):
         if self.mode == 'multiple_choice':
             validate_choices(self.choices, self.key)
         return self
+
+    def choice_count(self, mode: str) -> int:
+        """The options a learner picks among when the slot is presented in ``mode``: the flat choices, or the joint
+        combinations of its sub-choices; none for typing."""
+        if mode != 'multiple_choice':
+            return 0
+        return math.prod(s.options for s in self.sub_choices) if self.sub_choices else len(self.choices)
 
 
 class BankRecord(Strict):

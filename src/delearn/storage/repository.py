@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from contextlib import contextmanager
 from collections.abc import Iterator
+from typing import NamedTuple
 from pathlib import Path
 import sqlite3
 import math
@@ -39,6 +40,15 @@ def payload_hash(answer: LearnerAnswer) -> str:
 
 def encoded(record) -> str:
     return canonical(record.model_dump(mode='json')).decode('utf-8')
+
+
+class ScoredTask(NamedTuple):
+    """The credit-policy-v2 outcome of a submission, computed by the caller: the atoms of the whole answer, the units
+    it exposes, and the mode each slot was presented in."""
+
+    atoms: list
+    exposure: list[str]
+    presented_modes: dict[str, str]
 
 
 class Store:
@@ -207,9 +217,15 @@ class Store:
         """Application may atomically cancel an unavailable action before feedback."""
         return True
 
+    def feedback_exposure(self, db: sqlite3.Connection, scored: LearningEvent, item: TaskBankItem, diagnosis: Diagnosis) -> list[str]:
+        """The units feedback acknowledges: the target units of the item, none for an invalid item."""
+        return [] if diagnosis.outcome == 'invalid_item' else [u.unit_id for u in item.answer_key.target_units]
+
     def submit(self, answer: LearnerAnswer, diagnosis: Diagnosis, *, expected_contract_hash: str,
-               model_policy_version: str, recorded_at_ms: int) -> tuple[LearnerAnswer, Diagnosis, LearningEvent]:
+               model_policy_version: str, recorded_at_ms: int,
+               scored: ScoredTask | None = None) -> tuple[LearnerAnswer, Diagnosis, LearningEvent]:
         """Diagnosis is computed before entry. No network/analyzer work inside the lock.
+        A ``scored`` outcome (credit policy v2) replaces the one-slot credit rule of the item's kind.
 
         The pinned contract hash and diagnosis resource hash are compared under the
         write lock. An identical retry returns the *original* immutable outcome.
@@ -247,14 +263,19 @@ class Store:
                 decision = SchedulerDecision.model_validate_json(db.execute('SELECT body FROM scheduler_decisions WHERE decision_id=?', (presentation.scheduler_decision_id,)).fetchone()[0])
                 if decision.predictor_artifact_sha256 != self.projector.model_artifact_sha256:
                     raise StalePresentation('Predictor artifact changed since presentation')
-            atoms = [] if diagnosis.outcome == 'invalid_item' else handlers_for(key).credit(answer, diagnosis, key, exercise)
+            if scored is None:
+                atoms = [] if diagnosis.outcome == 'invalid_item' else handlers_for(key).credit(answer, diagnosis, key, exercise)
             db.execute('INSERT INTO answers(answer_id,presentation_id,idempotency_key,payload_hash,body) VALUES (?,?,?,?,?)', (answer.answer_id, answer.presentation_id, answer.idempotency_key, answer.payload_sha256, encoded(answer)))
             db.execute('INSERT INTO diagnoses VALUES (?,?,?)', (diagnosis.diagnosis_id, answer.answer_id, encoded(diagnosis)))
             accepted = answer.acceptance is not None and answer.acceptance.outcome != 'not_accepted'
             exposure = [u.unit_id for u in key.target_units] if accepted or (diagnosis.scoreable and diagnosis.outcome == 'correct') else []
+            policy = {}
+            if scored is not None:
+                atoms, exposure = scored.atoms, scored.exposure
+                policy = dict(credit_policy='credit_policy_v2', presented_modes=scored.presented_modes)
             event = self._append(db, occurred_at_ms=answer.submitted_at_ms, recorded_at_ms=recorded_at_ms, kind='answer_scored', answer_id=answer.answer_id, diagnosis_id=diagnosis.diagnosis_id,
                                  item_id=item.item_id, item_revision=item.revision, format=exercise.format, atoms=atoms,
-                                 exposure_unit_ids=exposure, supersedes_event_id=None, model_policy_version=model_policy_version)
+                                 exposure_unit_ids=exposure, supersedes_event_id=None, model_policy_version=model_policy_version, **policy)
             db.execute("UPDATE presentation_status SET status='answered', accepted_answer_id=?, closed_at_ms=? WHERE presentation_id=?", (answer.answer_id, recorded_at_ms, answer.presentation_id))
             if diagnosis.outcome == 'invalid_item':
                 db.execute("UPDATE active_items SET status='quarantined' WHERE item_id=?", (item.item_id,))
@@ -277,10 +298,11 @@ class Store:
                 # Unknown/ambiguous answers can receive verified-key feedback too.
                 item = TaskBankItem.model_validate_json(db.execute('SELECT body FROM items WHERE item_id=? AND revision=?', (scored.item_id, scored.item_revision)).fetchone()[0])
                 diagnosis = Diagnosis.model_validate_json(db.execute('SELECT body FROM diagnoses WHERE answer_id=?', (answer_id,)).fetchone()[0])
-                exposure = [] if diagnosis.outcome == 'invalid_item' else [u.unit_id for u in item.answer_key.target_units]
+                exposure = self.feedback_exposure(db, scored, item, diagnosis)
                 event = self._append(db, occurred_at_ms=received_at_ms, recorded_at_ms=recorded_at_ms, kind='feedback_received', answer_id=answer_id, diagnosis_id=scored.diagnosis_id,
                                      item_id=scored.item_id, item_revision=scored.item_revision, format=scored.format, atoms=[],
-                                     exposure_unit_ids=exposure, supersedes_event_id=None, model_policy_version=scored.model_policy_version)
+                                     exposure_unit_ids=exposure, supersedes_event_id=None, model_policy_version=scored.model_policy_version,
+                                     credit_policy=scored.credit_policy)
                 self.feedback_committed(db, event)
         # A cancellation must commit before returning its conflict response.
         if event is None:
@@ -298,7 +320,7 @@ class Store:
             require(scored.kind == 'answer_scored' and occurred_at_ms >= scored.occurred_at_ms, 'Only preceding scored evidence can be voided')
             return self._append(db, occurred_at_ms=occurred_at_ms, recorded_at_ms=recorded_at_ms, kind='evidence_voided', answer_id=scored.answer_id, diagnosis_id=scored.diagnosis_id,
                                 item_id=scored.item_id, item_revision=scored.item_revision, format=scored.format, atoms=[], exposure_unit_ids=[], supersedes_event_id=event_id,
-                                model_policy_version=scored.model_policy_version)
+                                model_policy_version=scored.model_policy_version, credit_policy=scored.credit_policy)
 
     def put_call(self, call: LLMCallRecord) -> None:
         call = LLMCallRecord.model_validate_json(encoded(call))

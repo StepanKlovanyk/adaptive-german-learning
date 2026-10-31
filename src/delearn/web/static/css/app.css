@@ -566,6 +566,25 @@ h1.verdict {
 .skeleton__bar--short { width: 40%; }
 .skeleton__bar--long { width: 90%; }
 
+/* Stacked task: a numbered gap per slot in the sentence; under it one block per slot with a control for each part */
+.gap--n { position: relative; }
+.gap--n::after { content: attr(data-n); position: absolute; top: -0.9em; left: 0; color: var(--color-muted); font-family: var(--font-sans); font-size: var(--text-sm); font-weight: 600; }
+.slot .instruction { margin-top: 0; }
+.control { display: grid; gap: var(--space-2); min-width: 0; }
+.control + .control { margin-top: var(--space-4); }
+.control-label { font-size: var(--text-sm); font-weight: 600; }
+.control .options { margin-top: 0; }
+.slot-results { display: grid; gap: var(--space-5); margin: var(--space-6) 0 0; padding: 0; list-style: none; }
+.slot-result { min-width: 0; padding-top: var(--space-4); border-top: 1px solid var(--color-border); }
+.slot-result__name { display: flex; align-items: flex-start; gap: 6px; font-size: var(--text-md); font-weight: 600; }
+.slot-result__name .icon,
+.slot-result__name .feature__mark { flex: none; width: 16px; height: 16px; margin-top: 0.25em; }
+.slot-result--ok .slot-result__name { color: var(--color-correct); }
+.slot-result--error .slot-result__name { color: var(--color-incorrect); }
+.slot-result--neutral .slot-result__name { color: var(--color-muted); }
+.slot-result .diagnosis { margin-top: var(--space-4); }
+.unrated { color: var(--color-muted); border-bottom: 2px dashed var(--color-muted); }
+
 /* Keyboard hints: only where a hardware keyboard is likely (hover and fine pointer) */
 @media (hover: hover) and (pointer: fine) { .keys { display: block; } }
 

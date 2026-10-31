@@ -31,9 +31,10 @@
   }
   function validAnswer(body) {
     // Keep structurally valid older drafts, including oversized text, for explicit server rejection and editable recovery.
-    return isObject(body) && hasKeys(body, answerKeys) && isText(body.presentation_id) && isText(body.exercise_id) &&
+    return isObject(body) && (body.kind === 'slots' ? hasKeys(body, answerKeys.concat('values')) : hasKeys(body, answerKeys)) && isText(body.presentation_id) && isText(body.exercise_id) &&
       Number.isInteger(body.exercise_revision) && body.exercise_revision >= 1 &&
-      ['text', 'choice', 'dont_know'].includes(body.kind) &&
+      ['text', 'choice', 'dont_know', 'slots'].includes(body.kind) &&
+      (body.kind !== 'slots' || (isObject(body.values) && Object.keys(body.values).length > 0)) &&
       (body.raw_text === null || typeof body.raw_text === 'string') &&
       (body.choice_id === null || isText(body.choice_id)) &&
       isCount(body.submitted_at_ms) && isCount(body.elapsed_ms) && isCount(body.interruption_ms);
@@ -46,7 +47,8 @@
   function validItem(item) {
     return isObject(item) && isText(item.presentation_id) && isText(item.exercise_id) &&
       Number.isInteger(item.revision) && item.revision >= 1 && typeof item.type === 'string' &&
-      (item.type !== 'multiple_choice' || Array.isArray(item.options));
+      (item.type !== 'multiple_choice' || Array.isArray(item.options)) &&
+      (item.type !== 'stacked' || (Array.isArray(item.segments) && Array.isArray(item.slots)));
   }
   function validTimer(value) {
     return isObject(value) && Number.isFinite(value.active) && value.active >= 0 &&
@@ -184,7 +186,8 @@
     finally { busy = false; }
   }
   function newView(item) {
-    return { itemId: item.presentation_id, kind: item.type === 'multiple_choice' ? 'mc' : 'typed', selected: null, value: '', busy: false, fieldError: false };
+    // A stacked task keeps one value per control, by control id: the alias of a chosen option or a typed text.
+    return { itemId: item.presentation_id, kind: item.type === 'stacked' ? 'stacked' : item.type === 'multiple_choice' ? 'mc' : 'typed', selected: null, value: '', values: {}, errorControl: null, busy: false, fieldError: false };
   }
   // Session strip numbers; the feedback screen shows the same strip as the exercise it follows.
   function position() {
@@ -194,8 +197,13 @@
     var item = state.item;
     if (!view || view.itemId !== item.presentation_id) view = newView(item);
     var pos = position();
-    show(view.kind === 'mc' ? V.exerciseMc(item, view, pos) : V.exerciseTyped(item, view, pos), 'exercise');
+    show(view.kind === 'mc' ? V.exerciseMc(item, view, pos) : view.kind === 'stacked' ? V.exerciseStacked(item, view, pos) : V.exerciseTyped(item, view, pos), 'exercise');
     if (view.busy) focus('pending');
+    else if (view.kind === 'stacked') {
+      var wanted = view.focusOption ? Array.from(main.querySelectorAll('.option')).find(function (o) { return o.dataset.control === view.focusOption.control && o.dataset.option === view.focusOption.option; }) : null;
+      view.focusOption = null;
+      (wanted || main.querySelector('input[aria-invalid="true"]') || main.querySelector('.option[aria-checked="true"], input, .option')).focus();
+    }
     else if (view.kind === 'mc') (main.querySelector('.option[aria-checked="true"]') || main.querySelector('.option')).focus();
     else focus('answer');
   }
@@ -268,9 +276,21 @@
     note.textContent = message;
     document.getElementById("chars-hint").after(note);
   }
-  function insertChar(char) {
-    var input = document.getElementById('answer'), at = input.selectionStart, end = input.selectionEnd;
+  // A stacked task keeps one error line for all of its controls; typing or a character button takes it back.
+  function clearStackedError(input) {
+    if (!view.fieldError) return;
+    view.fieldError = false; input.removeAttribute('aria-invalid'); input.removeAttribute('aria-describedby');
+    var note = document.getElementById('answer-error'); if (note) note.remove();
+  }
+  function insertChar(char, inputId) {
+    var input = document.getElementById(inputId || 'answer'), at = input.selectionStart, end = input.selectionEnd;
     var next = input.value.slice(0, at) + char + input.value.slice(end);
+    if (inputId) {
+      // A stacked task shows one error line under all of its controls.
+      view.values[input.dataset.control] = overLimit(next) ? input.value : next;
+      if (overLimit(next)) { view.fieldError = 'tooLong'; view.errorControl = input.dataset.control; drawExercise(); return; }
+      input.value = next; input.setSelectionRange(at + 1, at + 1); clearStackedError(input); input.focus(); return;
+    }
     if (overLimit(next)) {
       view.fieldError = 'tooLong'; renderFieldError(input); input.focus(); return;
     }
@@ -281,6 +301,18 @@
   // Only a server-rejected overlength text needs reconciliation when its presentation has moved.
   // Other 422 responses keep the prior same-presentation draft recovery and retry behavior.
   async function restoreRejected(pending, ticket) {
+    if (pending.body.kind === 'slots') {
+      if (ticket !== epoch) return false;
+      var now = await sessionGet('/sessions/' + encodeURIComponent(state.sessionId));
+      if (ticket !== epoch || state.pending !== pending || now.pending_feedback ||
+          now.presentation_id !== pending.body.presentation_id) return false;
+      state.pending = null; retryAction = null;
+      if (!view || view.itemId !== pending.body.presentation_id) view = newView(state.item);
+      view.busy = false; view.values = Object.assign({}, pending.body.values); view.fieldError = 'rejected'; view.errorControl = null;
+      await persist();
+      if (ticket === epoch) drawExercise();
+      return true;
+    }
     if (pending.body.kind !== 'text') return false;
     var rawText = pending.body.raw_text;
     if (typeof rawText !== 'string' || Array.from(rawText).length <= V.answerMax) {
@@ -340,9 +372,17 @@
     // A late commit stays in the saved record; opening the exercise again recovers it.
     if (ticket === epoch) drawFeedback(result);
   }
+  function stackedControls() {
+    return state.item.slots.reduce(function (all, slot) { return all.concat(slot.controls); }, []);
+  }
   async function submit(kind) {
     if (busy || screen !== 'exercise' || !view || view.busy) return;
     if (kind !== 'dont_know' && view.kind === 'mc' && view.selected === null) return;
+    if (kind !== 'dont_know' && view.kind === 'stacked') {
+      if (!V.stackedReady(state.item, view)) return;
+      var bad = stackedControls().find(function (c) { return !c.options && fieldCode(view.values[c.control_id] || ''); });
+      if (bad) { view.fieldError = fieldCode(view.values[bad.control_id] || ''); view.errorControl = bad.control_id; drawExercise(); return; }
+    }
     if (kind !== 'dont_know' && view.kind === 'typed' && fieldCode(view.value)) {
       view.fieldError = fieldCode(view.value); drawExercise(); return;
     }
@@ -353,11 +393,15 @@
       var item = state.item;
       state.pending = { key: crypto.randomUUID(), body: {
         presentation_id: item.presentation_id, exercise_id: item.exercise_id, exercise_revision: item.revision,
-        kind: kind === 'dont_know' ? kind : view.kind === 'mc' ? 'choice' : 'text',
+        kind: kind === 'dont_know' ? kind : view.kind === 'stacked' ? 'slots' : view.kind === 'mc' ? 'choice' : 'text',
         raw_text: kind !== 'dont_know' && view.kind === 'typed' ? view.value : null,
         choice_id: kind !== 'dont_know' && view.kind === 'mc' ? view.selected : null,
         submitted_at_ms: Date.now(), elapsed_ms: Math.floor(timer.active), interruption_ms: Math.floor(timer.interrupted)
       } };
+      if (kind !== 'dont_know' && view.kind === 'stacked') {
+        state.pending.body.values = {};
+        stackedControls().forEach(function (c) { state.pending.body.values[c.control_id] = view.values[c.control_id]; });
+      }
       await sendAnswer();
     });
   }
@@ -463,9 +507,11 @@
       } else fail(error, route);
     }
   }
-  function select(id) {
+  function select(id, control) {
     if (busy || !view || view.busy || screen !== 'exercise') return;
-    view.selected = id; drawExercise();
+    if (control) { view.values[control] = id; view.focusOption = { control: control, option: id }; if (view.fieldError) view.fieldError = false; }
+    else view.selected = id;
+    drawExercise();
   }
   // Optional explanation: no global lock. It writes only to its own status region, and only while the same
   // answer is still on screen. The Explain button stays disabled while the request is in flight.
@@ -533,15 +579,20 @@
   main.addEventListener('input', function (e) {
     if (e.target.id === 'flag-reason') { report.text = e.target.value; return; }
     if (e.target.id === 'focus-input') { if (document.getElementById('focus-error')) validateFocus(); return; }
+    if (e.target.dataset.control && view && view.kind === 'stacked') {
+      view.values[e.target.dataset.control] = e.target.value;
+      clearStackedError(e.target);
+      return;
+    }
     if (e.target.id !== 'answer' || !view) return;
     view.value = e.target.value;
     if (view.fieldError) { view.fieldError = fieldCode(view.value); renderFieldError(e.target); }
   });
   main.addEventListener('click', function (e) {
     var t = e.target, option = t.closest('.option');
-    if (option) { select(option.dataset.option); return; }
+    if (option) { select(option.dataset.option, option.dataset.control); return; }
     var ch = t.closest('.char');
-    if (ch && view && !busy) { insertChar(ch.dataset.char); return; }
+    if (ch && view && !busy) { insertChar(ch.dataset.char, ch.dataset.for); return; }
     var chip = t.closest('.chip');
     if (chip) {
       prefs.situation = chip.getAttribute('aria-pressed') === 'true' ? null : chip.dataset.situation;
@@ -571,6 +622,16 @@
         select(options[(at === -1 ? (step > 0 ? 0 : options.length - 1) : (at + step + options.length) % options.length)].id); return;
       }
       if (e.key === 'Enter' && (e.target.closest('.option') || e.target === document.body || e.target.id === 'submit-btn')) { e.preventDefault(); submit(); }
+    }
+    if (screen === 'exercise' && view && view.kind === 'stacked' && !busy && !view.busy && e.target.closest && e.target.closest('.option')) {
+      // Digits and arrows work inside the focused list only; Tab moves to the next control.
+      var current = e.target.closest('.option'), group = Array.from(current.parentNode.querySelectorAll('.option'));
+      if (/^[1-4]$/.test(e.key)) { e.preventDefault(); var picked = group[Number(e.key) - 1]; if (picked) select(picked.dataset.option, picked.dataset.control); return; }
+      if (['ArrowDown', 'ArrowRight', 'ArrowUp', 'ArrowLeft'].includes(e.key)) {
+        e.preventDefault(); var step2 = ['ArrowDown', 'ArrowRight'].includes(e.key) ? 1 : -1, next = group[(group.indexOf(current) + step2 + group.length) % group.length];
+        select(next.dataset.option, next.dataset.control); return;
+      }
+      if (e.key === 'Enter') { e.preventDefault(); submit(); }
     }
     if (screen === 'feedback' && e.key === 'Enter' && (e.target === document.body || e.target.id === 'continue-btn')) { e.preventDefault(); action(acknowledge); }
   });

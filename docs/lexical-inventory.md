@@ -159,8 +159,27 @@ or in the options of the other slot; a noun whose ending settles its gender is n
 the meaning slot of a verb always carries the `sich` control and of a noun never; the case control
 exists exactly for a two-way preposition and all prepositions of a slot are two-way or all fixed-case;
 at most two slots, the second depending on the first. A noun, verb or sense that cannot be served
-is excluded with a named reason and listed by the report. The packaged bank has no `verb_frame`
-task: no verb sense with a governed preposition has a dictionary-sourced Ukrainian prompt.
+is excluded with a named reason and listed by the report.
+
+A Ukrainian prompt that a model wrote (provenance `ai`) is used for a task only if a judge of
+another model family accepted it. `src/delearn/data/lexical-judgements.json` holds the verdicts per sense: the judged
+prompt text (repeated, so an edited prompt is no longer covered by an old verdict), the verb construction a frame
+is read from, the verdict on the frame and one verdict per not-accepted preposition. A rejected prompt excludes
+the sense from the two-slot tasks (`prompt_rejected_by_judge`), a rejected preposition is never offered as a wrong
+option, a rejected frame is not served. The meaning options of a task still need dictionary translations of the
+other lemmas, so a verb whose lemma has none is excluded (`no_dictionary_translation`). The packaged bank has 43
+`article_noun` tasks (33 with a dictionary prompt, 10 with a judged prompt) and 7 `verb_frame` tasks, all with
+judged prompts; the report lists the other senses with their reason. The build only reads the judgements and checks that each covers the prompt and construction the inventory now
+has, that every frame has a verdict, that a frame's construction was not written by the judge's family and
+agrees in provenance with the construction judged, and that the judge's family did not write the text it judged.
+
+The task for the auxiliary of one sense (`aux.<sense>.v1`) shows the Ukrainian prompt of that sense. When that prompt was written by a model, the task is built only with an accepted verdict of the sense
+(`prompt_not_judged` without one, `prompt_rejected_by_judge` with a rejection); a dictionary prompt needs none.
+`excluded_units` in the judgements file names units whose fact depends on the sense, not on the lemma (the plural of
+`Bank`, the auxiliary of `einziehen`), with a reason and sources. Such a unit gets no plain task and is not attached to
+a meaning task (`sense_dependent_fact`). The instruction of a verb meaning slot is one text for every verb on a
+stacked setup, so it never tells whether the verb is reflexive; a task whose attached fact belongs to another lemma or
+sense is refused by the leak check.
 
 ```powershell
 uv run python -m delearn.lexical report     # tasks per shape and mode, exclusions per reason, units per kind, auxiliary checks

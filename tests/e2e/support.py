@@ -183,3 +183,35 @@ def ack(client, clock, result):
         "/feedback/" + result["answer_id"] + "/ack",
         json={"received_at_ms": clock.advance(), "elapsed_ms": 2000},
     )
+
+
+STACKED_LEMMAS = ("Bildschirm", "suchen", "vorbereiten", "warten")
+
+
+def bundle_stacked():
+    """The packaged lexical tasks of three lemmas, two-slot ones included, for a stacked setup (credit policy v2)."""
+    from importlib.resources import files
+
+    packaged = BankBundle.model_validate_json(files("delearn").joinpath("data/lexical-bank.json").read_text(encoding="utf-8"))
+    bank = BankBundle(entries=[e for e in packaged.entries if e.item.answer_key.target_units[0].lemma in STACKED_LEMMAS])
+    units = {}
+    for entry in bank.entries:
+        for unit in [entry.item.answer_key.target_units[0], *(s.unit for s in (entry.composite.task.slots if entry.composite else ()))]:
+            units[unit.unit_id] = UnitEncoding(unit=unit)
+    predictor = FrozenHLR(
+        ("bias", "unit_success", "unit_failure", "lemma_success", "lemma_failure"),
+        (-1.0, 1.3, -0.25, 0.15, -0.1),
+        list(units.values()),
+        model_sha256=digest("authored-control-coefficients"),
+    )
+    return bank, predictor
+
+
+def stacked_setup(path: Path, clock=None):
+    bank, predictor = bundle_stacked()
+    clock = clock or Clock()
+    application = Application(path, predictor, clock=clock, policy="learning_state_v2")
+    application.import_bank(bank)
+    client = TestClient(create_app(application, SECRET))
+    client.headers["Authorization"] = "Bearer " + SECRET
+    return application, client, clock, bank

@@ -71,8 +71,13 @@ def setup_model(
     output: Path,
     *,
     encodings_file: Path | None = None,
+    stacked: bool = False,
 ) -> dict:
-    """Copy (never refit) a selected model and validation-only map, fail closed."""
+    """Copy (never refit) a selected model and validation-only map, fail closed.
+
+    A stacked setup writes credit policy v2 and the second learning-state policy for every event of its database;
+    the original setup keeps writing what it always wrote.
+    """
     require(
         not output.exists(), "Refusing to overwrite model setup; choose a new directory"
     )
@@ -186,6 +191,7 @@ def setup_model(
             model_sha256=source_hashes["model.json"],
             encodings=encodings,
             calibration=calibration,
+            learning_policy="learning_state_v2" if stacked else "learning_state_v1",
         )
         save_json(temporary / "predictor.json", config.model_dump(mode="json"))
         result = {
@@ -209,6 +215,8 @@ def setup_model(
             if monotone
             else "Engineering default; not independently evaluated app calibration or learning efficacy.",
         }
+        if stacked:
+            result["learning_policy"] = config.learning_policy
         save_json(temporary / "setup.json", result)
         temporary.rename(output)
     except BaseException:

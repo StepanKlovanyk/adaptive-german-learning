@@ -12,8 +12,9 @@ from delearn.domain.handlers import check_support, handlers
 from delearn.domain.kinds import CURRENT, KINDS_V2, KINDS_V3, LATEST, home, registry
 from delearn.domain.slot_credit import credit_task
 from delearn.learning.state import initial, task_projections
-from delearn.lexical.build import SHAPES, build_bundle, build_entries, report, validate_bundle
-from delearn.lexical.leak import SUFFIX_GENDER, gender_by_suffix
+from delearn.lexical.build import SHAPES, build_bundle, build_entries, report, units_of, validate_bundle
+from delearn.lexical.judgements import load_judgements
+from delearn.lexical.leak import SUFFIX_GENDER, gender_by_suffix, option_groups
 from delearn.lexical.models import OptionCertificate, preposition_class
 from delearn.lexical.options import built_form, composition_problems, form_foils, verify_option
 from delearn.lexicon.facts import (
@@ -23,7 +24,7 @@ from delearn.lexicon.models import Fact, Inventory, Provenance
 from delearn.translation.build import digest_of_inventory, inventory_bytes, load_inventory
 from tests.slot_support import answer_atoms, make_event, reducer_for
 
-INVENTORY, FACTS = load_inventory(), load_facts()
+INVENTORY, FACTS, JUDGEMENTS = load_inventory(), load_facts(), load_judgements()
 BUNDLE, BUILD = build_bundle(INVENTORY, FACTS)
 LEXICAL_KINDS = ("lex_gender", "lex_plural", "lex_aux", "lex_part2", "lex_praet", "lex_frame")
 DICTIONARY = Provenance(kind="wiktionary-de", source="test")
@@ -73,8 +74,10 @@ def test_the_report_counts_tasks_per_shape_and_mode_and_every_exclusion_with_its
     assert sum(len(of_shape(s)) for s in SHAPES) == len(BUNDLE.entries)
     assert "units per kind:" in text and f"entries in the bank: {len(BUNDLE.entries)}" in text
     assert set(BUILD.excluded["gender"]) == {"gender_not_settled_by_suffix"}
-    assert set(BUILD.excluded["plural"]) == {"key_visible", "no_dictionary_plural", "too_few_distractors"}
-    assert BUILD.excluded["aux"] == {"sources_disagree": ["abfahren#drive-along-route"]}
+    assert set(BUILD.excluded["plural"]) == {"key_visible", "no_dictionary_plural", "sense_dependent_fact", "too_few_distractors"}
+    assert BUILD.excluded["aux"] == {
+        "prompt_rejected_by_judge": ["aux.move.to.v1:ziehen"], "sense_dependent_fact": ["aux.v1:einziehen"],
+        "sources_disagree": ["abfahren#drive-along-route"]}
     assert BUILD.excluded["plural"]["no_dictionary_plural"] == ["Arbeitssuche", "Gepäck", "Kleidung", "Unterricht"]
 
 
@@ -125,9 +128,52 @@ def test_every_verb_auxiliary_is_checked_against_the_dictionary_entry():
 
 
 def test_a_sense_level_auxiliary_names_the_sense_and_the_lemma_level_one_does_not():
-    forms = {e.item.answer_key.target_units[0].form_id for e in of_shape("aux")}
-    assert "aux.v1" in forms and "aux.go.by.vehicle.v1" in forms and "aux.heat.v1" in forms
-    assert sum(1 for f in forms if f != "aux.v1") == 5
+    senses = {s.sense_id: s for s in INVENTORY.senses}
+    by_form = {"aux.go.by.vehicle.v1": "fahren#go-by-vehicle", "aux.heat.v1": "heizen#heat", "aux.function.v1": "laufen#function",
+               "aux.move.house.v1": "umziehen#move-house"}
+    entries = {e.item.answer_key.target_units[0].form_id: e for e in of_shape("aux")}
+    assert set(by_form) | {"aux.v1"} == set(entries)
+    assert "(" not in entries["aux.v1"].exercise.sentence_with_marker and entries["aux.v1"].item.judge_model_identity is None
+    for form_id, sense_id in by_form.items():
+        prompt = senses[sense_id].uk_to_de_prompts[0]
+        assert prompt.provenance.kind == "ai" and f"({prompt.value})" in entries[form_id].exercise.sentence_with_marker
+        assert entries[form_id].item.judge_model_identity == "openai/gpt-6.1-sol"
+
+
+def with_verdict(sense_id, **verdict):
+    """The packaged judgements with the prompt verdict of a sense replaced, or removed when none is given."""
+    data = JUDGEMENTS.model_dump()
+    prompt = next(s for s in INVENTORY.senses if s.sense_id == sense_id).uk_to_de_prompts[0].value
+    del data["senses"][sense_id]
+    if verdict:
+        data["senses"][sense_id] = {"prompt_text": prompt, "prompt": verdict, "construction": None, "frame": None, "not_accepted": {}, "sources": []}
+    return type(JUDGEMENTS).model_validate(data)
+
+
+def test_a_sense_owned_auxiliary_shows_a_model_written_prompt_only_with_the_accepting_verdict_of_the_judge():
+    unjudged = build_entries(INVENTORY, FACTS, with_verdict("fahren#go-by-vehicle"))
+    assert unjudged.excluded["aux"]["prompt_not_judged"] == ["aux.go.by.vehicle.v1:fahren"]
+    refused = build_entries(INVENTORY, FACTS, with_verdict("fahren#go-by-vehicle", verdict="reject", reason="ambiguous"))
+    assert refused.excluded["aux"]["prompt_rejected_by_judge"] == ["aux.go.by.vehicle.v1:fahren", "aux.move.to.v1:ziehen"]
+    for build in (unjudged, refused):
+        assert not [e for e in build.entries["aux"] if e.item.answer_key.target_units[0].form_id == "aux.go.by.vehicle.v1"]
+
+
+def test_a_unit_whose_fact_depends_on_the_sense_is_excluded_from_every_task_by_name():
+    data = JUDGEMENTS.model_dump()
+    assert set(data["excluded_units"]) == {"de:NOUN:Bank|plural.v1", "de:VERB:einziehen|aux.v1"}
+    assert all(row["reason"] and all(url.startswith("https://www.duden.de/") for url in row["sources"]) for row in data["excluded_units"].values())
+    assert BUILD.excluded["plural"]["sense_dependent_fact"] == ["Bank"] and BUILD.excluded["aux"]["sense_dependent_fact"] == ["aux.v1:einziehen"]
+    served = {u.unit_id for e in BUNDLE.entries for u in units_of(e)}
+    assert served.isdisjoint(data["excluded_units"])
+    # A task that holds such a unit as a slot is excluded under the same name, whatever the slot.
+    data["excluded_units"]["de:NOUN:Bildschirm|gender.v1"] = {"reason": "test", "sources": ["https://www.duden.de/rechtschreibung/Bildschirm"]}
+    build = build_entries(INVENTORY, FACTS, type(JUDGEMENTS).model_validate(data))
+    assert build.excluded["article_noun"]["sense_dependent_fact"] == ["Bildschirm#screen"]
+    assert build.excluded["gender"]["sense_dependent_fact"] == ["Bildschirm"]
+    data["excluded_units"]["de:NOUN:Nowhere|plural.v1"] = {"reason": "test", "sources": ["https://www.duden.de/"]}
+    with pytest.raises(ValueError, match="not in the inventory"):
+        build_entries(INVENTORY, FACTS, type(JUDGEMENTS).model_validate(data))
 
 
 def test_the_facts_belong_to_the_inventory_and_reject_a_mismatch():
@@ -282,7 +328,119 @@ def test_a_verb_with_a_dictionary_prompt_becomes_a_verb_and_frame_task_with_the_
         assert attached.depends_on == anchor.slot_id and entry.composite.attached_material.options == []
         assert entry.composite.task.sentence_with_marker.endswith("{meaning} {frame}")
     BankBundle(entries=entries)
-    assert not [e for e in BUNDLE.entries if e.item.item_id in {x.item.item_id for x in entries}]
+    assert not [e for e in entries if e.item.judge_model_identity is not None]
+
+
+def judged(sense_id, **changes):
+    """The packaged judgements with one row changed."""
+    data = JUDGEMENTS.model_dump()
+    data["senses"][sense_id].update(changes)
+    return type(JUDGEMENTS).model_validate(data)
+
+
+def rejection(reason="no cue"):
+    return {"verdict": "reject", "reason": reason}
+
+
+def test_a_model_written_prompt_anchors_a_task_only_with_a_judge_of_another_family_and_stays_marked_ai():
+    assert JUDGEMENTS.judge.family == "openai"
+    anchored = [e for shape in ("article_noun", "verb_frame") for e in of_shape(shape)]
+    judged_items = [e for e in anchored if e.item.judge_model_identity is not None]
+    assert judged_items and all(e.item.judge_model_identity == "openai/gpt-6.1-sol" for e in judged_items)
+    senses = {s.sense_id: s for s in INVENTORY.senses}
+    for entry in judged_items:
+        sense = senses[entry.material.translation.sense_id]
+        assert sense.uk_to_de_prompts[0].provenance.kind == "ai"
+        assert sense.uk_to_de_prompts[0].value == entry.material.translation.prompt
+    assert {e.item.judge_model_identity for e in anchored if e.item not in [j.item for j in judged_items]} == {None}
+    text = report(BUNDLE, BUILD)
+    assert f"prompts: dictionary {len(of_shape('article_noun')) - sum(e in judged_items for e in of_shape('article_noun'))}, " in text
+    assert BUILD.excluded["article_noun"]["prompt_rejected_by_judge"] == ["Arbeitsamt#employment-office", "Bewerbungsgespräch#job-interview", "Fahrt#trip"]
+    assert BUILD.excluded["verb_frame"]["prompt_rejected_by_judge"] == ["hören#obey", "rechnen#expect", "steigen#alight"]
+    assert not [e for e in BUNDLE.entries if e.composite and e.material.translation and e.material.translation.sense_id in BUILD.anchor_exclusions]
+
+
+def test_a_verdict_covers_only_the_fact_it_judged_and_the_judge_may_not_be_an_author():
+    with pytest.raises(ValueError, match="another prompt"):
+        build_entries(INVENTORY, FACTS, judged("Angebot#offer", prompt_text="інша пропозиція"))
+    with pytest.raises(ValueError, match="another construction or other prepositions"):
+        build_entries(INVENTORY, FACTS, judged("helfen#help", construction="helfen bei + Akk"))
+    own = JUDGEMENTS.model_dump()
+    own["judge"]["family"] = "anthropic"
+    with pytest.raises(ValueError, match="own family"):
+        build_entries(INVENTORY, FACTS, type(JUDGEMENTS).model_validate(own))
+    with pytest.raises(ValueError, match="names its reason"):
+        judged("Angebot#offer", prompt={"verdict": "reject", "reason": ""})
+
+
+def test_the_construction_and_the_frame_read_from_it_are_checked_for_their_author_like_the_prompt():
+    sense_id = "suchen#search"
+    ai = {"kind": "ai", "ai_family": "openai", "ai_model": "other-model"}
+
+    def changed(construction=None, frame=None):
+        inventory, facts = INVENTORY.model_dump(), FACTS.model_dump()
+        for sense in inventory["senses"]:
+            if sense["sense_id"] == sense_id and construction:
+                sense["construction"]["provenance"] = construction
+        for sense in facts["senses"]:
+            if sense["sense_id"] == sense_id and frame:
+                sense["frame"]["provenance"] = frame
+        return Inventory.model_validate(inventory), type(FACTS).model_validate(facts)
+
+    JUDGEMENTS.check(INVENTORY, FACTS)
+    with pytest.raises(ValueError, match="construction was written by the judge's own family"):
+        JUDGEMENTS.check(*changed(ai, ai))
+    with pytest.raises(ValueError, match="differ in provenance"):
+        JUDGEMENTS.check(*changed(frame=ai))
+    other = {**ai, "ai_family": "anthropic"}
+    JUDGEMENTS.check(*changed(other, other))
+
+
+def frame_unit(sense_id):
+    lemma, gloss = sense_id.split("#")
+    return f"de:VERB:{lemma}|frame.{gloss.replace('-', '.')}.v1"
+
+
+def frame_task(build, sense_id):
+    """The one-slot frame task of a sense, or None."""
+    return next((e for e in build.entries["frame"] if e.item.answer_key.target_units[0].unit_id == frame_unit(sense_id)), None)
+
+
+def offered(entry):
+    return {o.surface for o in entry.composite.certificate.options if o.sub_id == "preposition"}
+
+
+def test_a_rejected_preposition_is_never_offered_and_a_frame_left_with_too_few_is_excluded():
+    sense_id = next(i for i in sorted(FRAME_SENSES) if frame_task(BUILD, i) is not None)
+    rows = JUDGEMENTS.model_dump()["senses"][sense_id]["not_accepted"]
+    wrong = sorted(rows)
+    before = frame_task(BUILD, sense_id)
+    assert offered(before) - {before.item.answer_key.canonical_answer} <= set(wrong)
+    one = build_entries(INVENTORY, FACTS, judged(sense_id, not_accepted={**rows, wrong[0]: rejection()}))
+    after = frame_task(one, sense_id)
+    assert wrong[0] not in offered(after) and len(offered(after)) == 4
+    assert {o.surface for o in option_groups(after.composite)[("gap", "preposition")]} == offered(after)
+    two = build_entries(INVENTORY, FACTS, judged(sense_id, not_accepted={**rows, wrong[0]: rejection(), wrong[1]: rejection()}))
+    assert frame_task(two, sense_id) is None and sense_id in two.excluded["frame"]["too_few_distractors"]
+    attached = [e.composite.task.slots[1].unit.unit_id for e in two.entries["verb_frame"]]
+    assert not [u for u in attached if u == frame_unit(sense_id)]
+
+
+def test_a_rejected_frame_is_not_served():
+    sense_id = next(i for i in sorted(FRAME_SENSES) if frame_task(BUILD, i) is not None)
+    build = build_entries(INVENTORY, FACTS, judged(sense_id, frame=rejection()))
+    assert frame_task(build, sense_id) is None and sense_id in build.excluded["frame"]["frame_rejected_by_judge"]
+
+
+def test_a_prompt_that_two_anchors_would_share_anchors_neither():
+    first, second = [i for i in sorted(JUDGEMENTS.senses) if i in {s.sense_id for s in INVENTORY.senses if s.pos == "NOUN"}][:2]
+    text = JUDGEMENTS.senses[first].prompt_text
+    inventory = Inventory.model_validate({**INVENTORY.model_dump(), "senses": [
+        {**s.model_dump(), "uk_to_de_prompts": [{**p.model_dump(), "value": text} for p in s.uk_to_de_prompts]} if s.sense_id == second else s.model_dump()
+        for s in INVENTORY.senses]})
+    build = build_entries(inventory, FACTS, judged(second, prompt_text=text))
+    assert build.anchor_exclusions[first] == build.anchor_exclusions[second] == "duplicate_prompt"
+    assert {first, second} <= set(build.excluded["article_noun"]["duplicate_prompt"]) | set(build.excluded["article_noun"]["no_gender_task"])
 
 
 def test_a_changed_composite_cannot_be_imported():

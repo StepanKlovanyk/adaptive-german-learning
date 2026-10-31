@@ -27,6 +27,7 @@ from delearn.domain.contracts import (
 )
 from delearn.domain.kinds import LATEST
 from delearn.domain.task import ONE_SLOT_ID, Slot, SubChoice, Task, task_from_bank
+from delearn.lexical.judgements import Judgements, load_judgements
 from delearn.lexical.leak import LeakRefused, certify_composite, gender_by_suffix, leak_findings, option_groups
 from delearn.lexical.models import (
     ARTICLES, CASES, CELL_PREFIX, DOMAINS, REFLEXIVE, Composite, LexicalMaterial, OptionCertificate, preposition_class,
@@ -57,8 +58,10 @@ def facts_digest() -> str:
 class Build:
     """The inputs of one build and the entries and exclusions it has produced so far."""
 
-    def __init__(self, inventory: Inventory, facts: LexicalFacts, served: dict, bank_topics: dict):
+    def __init__(self, inventory: Inventory, facts: LexicalFacts, served: dict, bank_topics: dict, judgements: Judgements):
         self.inventory, self.facts, self.served, self.bank_topics = inventory, facts, served, bank_topics
+        judgements.check(inventory, facts)
+        self.judgements, self.judge, self.excluded_units = judgements.senses, judgements.judge.identity, judgements.excluded_units
         self.inventory_sha, self.facts_sha = digest_of_inventory(), facts_digest()
         require(facts.inventory_sha256 == self.inventory_sha, "The lexical facts were built from another inventory")
         self.lemmas = {(row.pos, row.lemma): row for row in inventory.lemmas}
@@ -70,9 +73,36 @@ class Build:
         self.entries: dict[str, list[BankEntry]] = {shape: [] for shape in SHAPES}
         self.excluded: dict[str, dict[str, list[str]]] = {shape: defaultdict(list) for shape in SHAPES}
         self.aux_checks: list[tuple[str, str, str, str]] = []
+        self.anchors, self.anchor_exclusions = self.anchor_prompts()
+
+    def anchor_prompts(self) -> tuple[dict[str, tuple[Sense, str, str | None]], dict[str, str]]:
+        """The Ukrainian prompt that anchors each sense, with the judge when a model wrote it; the reason for each sense left out.
+
+        A dictionary prompt anchors as it is. A model-written one anchors only when the judge accepted it, and a prompt that two
+        anchors would share anchors neither."""
+        anchors = {i: (sense, prompt, None) for i, (sense, prompt) in self.served["uk_de"].items()}
+        excluded = {}
+        for sense in self.inventory.senses:
+            row = self.judgements.get(sense.sense_id)
+            if sense.sense_id in anchors or row is None:
+                continue
+            if row.prompt.accepted:
+                anchors[sense.sense_id] = (sense, sense.uk_to_de_prompts[0].value, self.judge)
+            else:
+                excluded[sense.sense_id] = "prompt_rejected_by_judge"
+        shared = Counter(normalize_uk(prompt) for _, prompt, _ in anchors.values())
+        for sense_id, (_, prompt, judge) in list(anchors.items()):
+            if judge is not None and shared[normalize_uk(prompt)] > 1:
+                del anchors[sense_id]
+                excluded[sense_id] = "duplicate_prompt"
+        return anchors, excluded
 
     def exclude(self, shape: str, reason: str, name: str) -> None:
         self.excluded[shape][reason].append(name)
+
+    def sense_dependent(self, units) -> bool:
+        """Whether any of the units has a fact that depends on the sense, so no task may ask it."""
+        return any(u.unit_id in self.excluded_units for u in units)
 
     def topics(self, pos: str, lemma: str) -> list[str]:
         found = sorted({t for sense in self.senses[(pos, lemma)] for t in sense_topics(sense, self.bank_topics)})
@@ -99,8 +129,9 @@ def form_options(slot_id: str, fact: str, key: str, base: list[str], known: set[
             *(option(slot_id, None, fact, form, correct=False, rule_id=rule, evidence=evidence, facts_sha256=facts_sha) for rule, form in wrong)]
 
 
-def preposition_options(slot_id: str, sense_id: str, facts_sha: str, preposition: str, wrong: list[str]) -> list[OptionCertificate]:
-    evidence = {"expected": [preposition], "class": [preposition_class(preposition)], "not_accepted": sorted(wrong), "provenance": ["ai"]}
+def preposition_options(slot_id: str, sense_id: str, facts_sha: str, preposition: str, wrong: list[str], judge: str) -> list[OptionCertificate]:
+    evidence = {"expected": [preposition], "class": [preposition_class(preposition)], "not_accepted": sorted(wrong), "provenance": ["ai"],
+                "judge": [judge]}
     chosen = sorted(wrong, key=lambda p: digest([sense_id, p]))[:3]
     return [option(slot_id, "preposition", "preposition", preposition, correct=True, rule_id="dictionary_key", evidence=evidence, facts_sha256=facts_sha),
             *(option(slot_id, "preposition", "preposition", p, correct=False, rule_id="preposition_foil", evidence=evidence, facts_sha256=facts_sha)
@@ -109,7 +140,7 @@ def preposition_options(slot_id: str, sense_id: str, facts_sha: str, preposition
 
 def lexical_entry(build: Build, *, kind: str, pos: str, lemma: str, form_id: str, prompt: str, suffix: str, answer: str, variants: list[str],
                   display: str, options: list[OptionCertificate], case: str | None = None, features: tuple[str, ...] = ("licensed_form",),
-                  seconds: float = 12.0) -> BankEntry:
+                  seconds: float = 12.0, judge: str | None = None) -> BankEntry:
     """One bank item of a lexical kind. Options, when given, are the item's choices; without them the item is typing only."""
     slot_kind = LATEST.slot(kind)
     lemma_id = f"de:{pos}:{lemma}"
@@ -144,7 +175,7 @@ def lexical_entry(build: Build, *, kind: str, pos: str, lemma: str, form_id: str
     item = TaskBankItem(
         item_id=item_id, revision=1, exercise_template_sha256=template, answer_key=key, source_kind="lexical_inventory", sources=[source],
         status="ready", validation=[stage], target_skill=kind, topics=topics, source_sentence_cluster_id=item_id, generator_call_id=None,
-        judge_model_identity=None, created_at_ms=0, updated_at_ms=0, quarantine_reason=None)
+        judge_model_identity=judge, created_at_ms=0, updated_at_ms=0, quarantine_reason=None)
     material = Material(cells=[], manifest_sha256=build.facts_sha, licenses=[], lexical=LexicalMaterial(
         kind=kind, prompt=prompt, suffix=suffix, display=display, case=case, facts_sha256=build.facts_sha,
         options=sorted(options, key=lambda o: o.choice_id)))
@@ -164,6 +195,9 @@ def keep(build: Build, shape: str, name: str, entry: BankEntry | None, reason: s
     """Collect an entry unless the leak check refuses it; the exclusion carries the refusing codes."""
     if entry is None:
         build.exclude(shape, reason, name)
+        return None
+    if build.sense_dependent(entry.item.answer_key.target_units):
+        build.exclude(shape, "sense_dependent_fact", name)
         return None
     codes = refused(entry)
     if codes:
@@ -253,11 +287,20 @@ def add_verb_forms(build: Build) -> None:
                     build.exclude("aux", resolved.exclusion, sense.sense_id)
                 else:
                     units.append((f"aux.{sense_form(sense)}.v1", f"{row.lemma} ({sense.uk_to_de_prompts[0].value})", resolved.value, sense))
-        for form_id, shown, value, _ in units:
+        for form_id, shown, value, sense in units:
+            name = form_id + ":" + row.lemma
+            # A sense-owned item shows the sense's Ukrainian prompt: model-written text is shown only with the judge's accepting verdict.
+            judge = None
+            if sense is not None and not sourced(sense.uk_to_de_prompts[0]):
+                verdict = build.judgements.get(sense.sense_id)
+                if verdict is None or not verdict.prompt.accepted:
+                    build.exclude("aux", "prompt_not_judged" if verdict is None else "prompt_rejected_by_judge", name)
+                    continue
+                judge = build.judge
             answer = HAT[value]
-            keep(build, "aux", form_id + ":" + row.lemma, lexical_entry(
+            keep(build, "aux", name, lexical_entry(
                 build, kind="lex_aux", pos="VERB", lemma=row.lemma, form_id=form_id, prompt=f"{shown}{SEPARATOR}er ", suffix=f" {verb.partizip_ii.value}",
-                answer=answer, variants=[], display=answer, options=closed_options(ONE_SLOT_ID, None, "aux", answer, build.facts_sha)))
+                answer=answer, variants=[], display=answer, options=closed_options(ONE_SLOT_ID, None, "aux", answer, build.facts_sha), judge=judge))
         participle = verb.partizip_ii.value
         options = form_options(ONE_SLOT_ID, "part2", participle, [row.lemma, participle], {*known, *forms.participle_variants}, build.facts_sha)
         keep(build, "part2", row.lemma, None if options is None else lexical_entry(
@@ -279,10 +322,12 @@ def attached_slot(slot_id: str, kind: str, entry: BankEntry, *, choices=None, su
 
 
 def frame_groups(build: Build, slot_id: str, sense: Sense, frame) -> dict[tuple[str, str | None], list[OptionCertificate]] | None:
-    wrong = [f.value for f in frame.not_accepted]
+    # A preposition the judge rejected is dropped before the options are built.
+    verdicts = build.judgements[sense.sense_id].not_accepted
+    wrong = [f.value for f in frame.not_accepted if verdicts[f.value].accepted]
     if len(wrong) < 3:
         return None
-    groups = {(slot_id, "preposition"): preposition_options(slot_id, sense.sense_id, build.facts_sha, frame.preposition, wrong)}
+    groups = {(slot_id, "preposition"): preposition_options(slot_id, sense.sense_id, build.facts_sha, frame.preposition, wrong, build.judge)}
     if preposition_class(frame.preposition) == "two_way":
         groups[(slot_id, "frame_case")] = closed_options(slot_id, "frame_case", "frame_case", frame.case, build.facts_sha)
     return groups
@@ -295,6 +340,9 @@ def frame_subs(groups, slot_id: str, kind: str) -> list[SubChoice]:
 
 def stacked(build: Build, shape: str, name: str, entry: BankEntry, task: Task, groups, typing_shown: str, attached: LexicalMaterial | None,
             cases: dict[str, str]) -> BankEntry | None:
+    if build.sense_dependent(slot.unit for slot in task.slots):
+        build.exclude(shape, "sense_dependent_fact", name)
+        return None
     try:
         certificate = certify_composite(task, groups, typing_shown, cases)
     except LeakRefused as refusal:
@@ -313,12 +361,16 @@ def add_frames(build: Build) -> dict[str, BankEntry]:
         frame = build.sense_facts[sense.sense_id].frame
         if frame is None:
             continue
+        if not build.judgements[sense.sense_id].frame.accepted:
+            build.exclude("frame", "frame_rejected_by_judge", sense.sense_id)
+            continue
         verb = german_key(sense)
         two_way = preposition_class(frame.preposition) == "two_way"
         features = ("licensed_form", "preposition", *(("frame_case",) if two_way else ()))
         entry = lexical_entry(
             build, kind="lex_frame", pos="VERB", lemma=sense.lemma, form_id=f"frame.{sense_form(sense)}.v1", prompt=f"{verb}{SEPARATOR}", suffix=f" + {frame.case}",
-            answer=frame.preposition, variants=[], display=f"{verb} {frame.preposition} + {frame.case}", options=[], case=frame.case, features=features)
+            answer=frame.preposition, variants=[], display=f"{verb} {frame.preposition} + {frame.case}", options=[], case=frame.case, features=features,
+            judge=build.judge)
         groups = frame_groups(build, ONE_SLOT_ID, sense, frame)
         if groups is None:
             build.exclude("frame", "too_few_distractors", sense.sense_id)
@@ -376,20 +428,24 @@ def add_anchored(build: Build, genders: dict[str, BankEntry], frames: dict[str, 
         noun = sense.pos == "NOUN"
         shape = "article_noun" if noun else "verb_frame"
         attached = genders.get(sense.lemma) if noun else frames.get(sense.sense_id)
+        attached_unit = f"de:NOUN:{sense.lemma}|gender.v1" if noun else f"de:VERB:{sense.lemma}|frame.{sense_form(sense)}.v1"
+        if attached_unit in build.excluded_units:
+            build.exclude(shape, "sense_dependent_fact", sense.sense_id)
+            continue
         if attached is None:
             build.exclude(shape, "no_gender_task" if noun else "no_frame", sense.sense_id)
             continue
-        if sense.sense_id not in build.served["uk_de"]:
-            build.exclude(shape, "no_anchor", sense.sense_id)
+        if sense.sense_id not in build.anchors:
+            build.exclude(shape, build.anchor_exclusions.get(sense.sense_id, "no_anchor"), sense.sense_id)
             continue
-        _, prompt = build.served["uk_de"][sense.sense_id]
+        _, prompt, judge = build.anchors[sense.sense_id]
         groups: dict = {}
         if (reason := meaning_options(build, sense, groups, "meaning")) is not None:
             build.exclude(shape, reason, sense.sense_id)
             continue
         item_id = "lx-ukde-" + digest(sense.sense_id)[:20]
         features = ("licensed_form", "lexeme", *(("reflexive",) if not noun else ()))
-        base = anchor_entry("uk_de", sense, prompt, sense_topics(sense, build.bank_topics), build.inventory, build.inventory_sha, item_id=item_id, features=features)
+        base = anchor_entry("uk_de", sense, prompt, sense_topics(sense, build.bank_topics), build.inventory, build.inventory_sha, item_id=item_id, features=features, judge=judge)
         lexical = attached.material.lexical
         if noun:
             second = attached_slot("article", "lex_gender", attached, choices=attached.exercise.choices, depends_on="meaning")
@@ -406,10 +462,10 @@ def add_anchored(build: Build, genders: dict[str, BankEntry], frames: dict[str, 
         stacked(build, shape, sense.sense_id, base, task, groups, shown, attached.material.lexical.model_copy(update={"options": [] if not noun else lexical.options}), cases)
 
 
-def build_entries(inventory: Inventory, facts: LexicalFacts) -> Build:
+def build_entries(inventory: Inventory, facts: LexicalFacts, judgements: Judgements | None = None) -> Build:
     served, _ = translation_plan(inventory, load_curation())
     bank_topics = {e.item.item_id: e.item.topics for bundle in packaged_bundles() for e in bundle.entries}
-    build = Build(inventory, facts, served, bank_topics)
+    build = Build(inventory, facts, served, bank_topics, judgements or load_judgements())
     genders = add_gender(build)
     add_plural(build)
     add_verb_forms(build)
@@ -418,8 +474,9 @@ def build_entries(inventory: Inventory, facts: LexicalFacts) -> Build:
     return build
 
 
-def build_bundle(inventory: Inventory | None = None, facts: LexicalFacts | None = None) -> tuple[BankBundle, Build]:
-    build = build_entries(inventory or load_inventory(), facts or load_facts())
+def build_bundle(inventory: Inventory | None = None, facts: LexicalFacts | None = None,
+                 judgements: Judgements | None = None) -> tuple[BankBundle, Build]:
+    build = build_entries(inventory or load_inventory(), facts or load_facts(), judgements)
     entries = sorted((e for shape in SHAPES for e in build.entries[shape]), key=lambda e: (e.composite is not None, e.item.item_id))
     ids = [e.item.item_id for e in entries]
     require(len(set(ids)) == len(ids), "Lexical items must be unique")
@@ -440,6 +497,9 @@ def report(bundle: BankBundle, build: Build) -> str:
         lines.append(f"{shape}: {len(entries)} tasks (choice {len(entries)}, typing {len(entries)}); excluded {sum(len(v) for v in excluded.values())}")
         for reason, names in sorted(excluded.items()):
             lines.append(f"  {reason}: {len(names)} ({', '.join(sorted(names)[:12])}{', ...' if len(names) > 12 else ''})")
+        if shape in ("article_noun", "verb_frame"):
+            judged = sum(1 for e in entries if e.item.judge_model_identity is not None)
+            lines.append(f"  prompts: dictionary {len(entries) - judged}, model-written and accepted by {build.judge} {judged}")
     units = {u.unit_id: u for e in bundle.entries for u in units_of(e)}
     kinds = Counter(u.form_id.split(".")[0] if u.form_id.split(".")[0] in {"gender", "plural", "aux", "part2", "praet", "frame"} else "meaning" for u in units.values())
     lines.append("units per kind: " + ", ".join(f"{k} {v}" for k, v in sorted(kinds.items())))

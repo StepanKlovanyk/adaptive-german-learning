@@ -24,9 +24,10 @@ pytestmark = pytest.mark.e2e
 
 
 class BrowserApp:
-    def __init__(self, tmp_path, page, source=bundle):
+    def __init__(self, tmp_path, page, source=bundle, policy="learning_state_v1"):
         bank, self.predictor, self.surfaces = source()
-        self.app = Application(tmp_path / "browser.sqlite", self.predictor)
+        self.policy = policy
+        self.app = Application(tmp_path / "browser.sqlite", self.predictor, policy=policy)
         self.app.import_bank(bank)
         self.client = TestClient(
             create_app(self.app, SECRET), base_url="http://localhost"
@@ -47,7 +48,7 @@ class BrowserApp:
 
     def restart(self):
         self.client.close()
-        self.app = Application(self.app.path, self.predictor)
+        self.app = Application(self.app.path, self.predictor, policy=self.policy)
         self.client = TestClient(
             create_app(self.app, SECRET), base_url="http://localhost"
         )

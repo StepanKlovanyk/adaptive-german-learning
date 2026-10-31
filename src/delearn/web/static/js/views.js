@@ -80,9 +80,11 @@ window.Views = (function () {
     return esc(item.before) + ' ' + gap + sep + esc(item.after);
   }
 
-  function footer(view, kind, count) {
-    var canSubmit = kind === 'typed' ? !view.busy : (view.selected !== null && !view.busy);
-    var keys = kind === 'mc' ? kbd('1') + '–' + kbd(count) + ' вибрати, ' + kbd('Enter') + ' перевірити' : kbd('Enter') + ' перевірити';
+  // ready and choices belong to a stacked task: its choice controls are all answered, and some control is a choice.
+  function footer(view, kind, count, ready, choices) {
+    var canSubmit = ready !== undefined ? ready && !view.busy : kind === 'typed' ? !view.busy : (view.selected !== null && !view.busy);
+    var keys = choices ? kbd('1') + '–' + kbd(count) + ' вибрати, ' + kbd('Tab') + ' наступне поле, ' + kbd('Enter') + ' перевірити' :
+      kind === 'mc' ? kbd('1') + '–' + kbd(count) + ' вибрати, ' + kbd('Enter') + ' перевірити' : kbd('Enter') + ' перевірити';
     return '<div class="footer-row">' +
       '<p class="keys" aria-hidden="true">' + keys + '</p>' +
       '<div class="footer-buttons">' +
@@ -133,6 +135,70 @@ window.Views = (function () {
     return shell(item, view, pos, body, footer(view, 'mc', item.options.length), false);
   }
 
+  // A stacked task: one sentence with a gap per slot, and under it a control for each typed slot and each part of a chosen slot.
+  function slotGap(index) {
+    return '<span class="gap gap--n" data-n="' + (index + 1) + '" lang="uk"><span class="visually-hidden">пропуск ' + (index + 1) + '</span></span>';
+  }
+  function stackedSentence(item, fill) {
+    var order = item.slots.map(function (s) { return s.slot_id; });
+    return item.segments.map(function (part) {
+      return part.slot === undefined ? esc(part.text) : fill(part.slot, order.indexOf(part.slot));
+    }).join('');
+  }
+  function stackedControls(item) {
+    var all = [];
+    item.slots.forEach(function (slot) { slot.controls.forEach(function (c) { all.push({ slot: slot, control: c }); }); });
+    return all;
+  }
+  // A choice control must be answered before sending; a typed one is checked on sending and reports its own error.
+  function stackedReady(item, view) {
+    return stackedControls(item).every(function (c) { return !c.control.options || view.values[c.control.control_id] !== undefined; });
+  }
+  function stackedOptions(view, slot, control, labelId, base) {
+    return '<div class="options" role="radiogroup" aria-labelledby="' + labelId + '">' + control.options.map(function (o, i) {
+      var checked = view.values[control.control_id] === o.id;
+      var focusable = view.values[control.control_id] === undefined ? i === 0 : checked;
+      return '<button type="button" class="option" role="radio" aria-checked="' + checked + '" tabindex="' + (focusable ? 0 : -1) + '"' +
+        ' data-control="' + esc(control.control_id) + '" data-option="' + esc(o.id) + '"' + (view.busy ? ' disabled' : '') + '>' +
+        '<span class="kbd" aria-hidden="true">' + (i + 1) + '</span>' +
+        '<span class="option-text" lang="' + slot.answer_lang + '">' + esc(o.text) + '</span></button>';
+    }).join('') + '</div>';
+  }
+  function stackedTyped(view, slot, control, inputId, wrong) {
+    var german = slot.answer_lang === 'de';
+    return '<label class="label" for="' + inputId + '">' + (slot.answer_lang === 'de' ? 'Форма слова' : 'Переклад') + '</label>' +
+      '<input class="input input--german" id="' + inputId + '" data-control="' + esc(control.control_id) + '" type="text" lang="' + slot.answer_lang + '"' +
+        ' autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="' + ANSWER_MAX + '" value="' + esc(view.values[control.control_id] || '') + '"' +
+        (wrong ? ' aria-invalid="true" aria-describedby="answer-error"' : '') + (view.busy ? ' readonly' : '') + '>' +
+      (german ? '<div class="chars" role="group" aria-label="Символи німецької мови">' +
+        ['ä', 'ö', 'ü', 'ß'].map(function (c) {
+          return '<button type="button" class="char" data-char="' + c + '" data-for="' + inputId + '"' + (view.busy ? ' disabled' : '') + '>' + c + '</button>';
+        }).join('') + '</div>' : '');
+  }
+
+  function exerciseStacked(item, view, pos) {
+    var n = 0;
+    var slots = item.slots.map(function (slot, i) {
+      var controls = slot.controls.map(function (control) {
+        n += 1;
+        var labelId = 'ctl-label-' + n, inputId = 'ctl-' + n;
+        if (control.options) {
+          return '<div class="control">' + (control.label ? '<p class="control-label" id="' + labelId + '">' + esc(control.label) + '</p>' : '') +
+            stackedOptions(view, slot, control, control.label ? labelId : 'slot-' + i) + '</div>';
+        }
+        return '<div class="control">' + stackedTyped(view, slot, control, inputId, view.fieldError && view.errorControl === control.control_id) + '</div>';
+      }).join('');
+      return '<fieldset class="field slot"><legend id="slot-' + i + '">Пропуск ' + (i + 1) + '. ' + esc(slot.label) + '</legend>' +
+        '<p class="instruction slot-instruction">' + esc(slot.instruction) + '</p>' +
+        (slot.hint ? '<p class="hint">Підказка: <span lang="de">' + esc(slot.hint) + '</span></p>' : '') + controls + '</fieldset>';
+    }).join('');
+    var body =
+      '<p class="prompt">' + stackedSentence(item, function (id, index) { return slotGap(index); }) + '</p>' + slots +
+      (view.fieldError ? '<p class="field-error" id="answer-error" role="alert">' + FIELD_MESSAGE[view.fieldError] + '</p>' : '');
+    var most = Math.max.apply(null, [0].concat(stackedControls(item).map(function (c) { return c.control.options ? c.control.options.length : 0; })));
+    return shell(item, view, pos, body, footer(view, 'typed', most, stackedReady(item, view), most > 0), true);
+  }
+
   function exerciseTyped(item, view, pos) {
     var busy = view.busy;
     var german = answerLang(item) === 'de';
@@ -176,8 +242,74 @@ window.Views = (function () {
     }).map(function (f) { return f.statement; }).join(' ');
   }
 
+  // Feedback of a stacked task: the sentence with every gap marked, then one row for each slot.
+  function stackedMarked(fb, item) {
+    return stackedSentence(item, function (id, index) {
+      var row = fb.slots.find(function (r) { return r.slot_id === id; });
+      var lang = item.slots[index].answer_lang;
+      if (row.status === 'ok') return '<ins lang="' + lang + '">' + esc(row.filled) + '</ins>';
+      if (row.status === 'error' && row.your_answer) return '<del lang="' + lang + '">' + esc(row.your_answer) + '</del> <ins lang="' + lang + '">' + esc(row.filled) + '</ins>';
+      return '<span class="unrated" lang="' + lang + '">' + esc(row.filled) + '</span>';
+    });
+  }
+
+  function stackedRows(fb, item) {
+    var dontKnow = fb.answer_kind === 'dont_know';
+    return '<h2 class="visually-hidden">Розбір відповіді</h2><ol class="slot-results">' + fb.slots.map(function (r, i) {
+      var lang = item.slots[i].answer_lang;
+      var good = r.status === 'ok', unrated = r.status !== 'ok' && r.status !== 'error';
+      var state = unrated ? 'Без оцінки:' : good ? 'Правильно:' : 'Помилка:';
+      var glyph = unrated ? '<span class="feature__mark" aria-hidden="true">?</span>' : good ? ICON.ok : ICON.no;
+      // A single cell or an unrated slot would only repeat the answer rows and the note above.
+      var cells = unrated || r.diagnosis.length < 2 ? '' : r.diagnosis.map(function (d, k) {
+        var neutral = d.status === 'unknown', fine = d.status === 'ok';
+        return '<li class="feature ' + (neutral ? 'feature--neutral' : fine ? 'feature--ok' : 'feature--error') + '" style="--i:' + k + '">' +
+          '<p class="feature__name">' + (neutral ? '<span class="feature__mark" aria-hidden="true">?</span>' : fine ? ICON.ok : ICON.no) +
+          '<span class="visually-hidden">' + (neutral ? 'Без оцінки:' : fine ? 'Правильно:' : 'Помилка:') + '</span>' + esc(d.feature) + '</p>' +
+          '<p class="feature__note">' + esc(d.note) + '</p></li>';
+      }).join('');
+      return '<li class="slot-result slot-result--' + (unrated ? 'neutral' : good ? 'ok' : 'error') + '">' +
+        '<h3 class="slot-result__name">' + glyph + '<span class="visually-hidden">' + state + '</span>Пропуск ' + (i + 1) + '. ' + esc(r.label) + '</h3>' +
+        (r.note ? '<p class="note">' + esc(r.note) + '</p>' : '') +
+        '<dl class="compare">' +
+          (dontKnow ? '' : '<div><dt>Ваша відповідь</dt><dd lang="' + lang + '">' + esc(r.your_answer || '—') + '</dd></div>') +
+          (good ? '' : '<div><dt>Правильна відповідь</dt><dd lang="' + lang + '">' + r.accepted.map(esc).join(' / ') + '</dd></div>') +
+        '</dl>' +
+        (cells ? '<ul class="diagnosis" style="--cols:' + Math.max(2, Math.min(r.diagnosis.length, 4)) + '">' + cells + '</ul>' : '') +
+      '</li>';
+    }).join('') + '</ol>';
+  }
+
+  function feedbackStacked(fb, item, explaining, pos) {
+    var ok = fb.verdict === 'correct', dontKnow = fb.answer_kind === 'dont_know', uncertain = dontKnow || (fb.verdict !== 'correct' && fb.verdict !== 'incorrect');
+    var explained = Boolean(explaining);
+    return '<section class="screen" aria-labelledby="feedback-title">' +
+      (pos ? sessionStrip(pos) : '') +
+      '<div class="card">' +
+        tagsHtml(item) +
+        '<p class="prompt">' + stackedMarked(fb, item) + '</p>' +
+        '<h1 class="verdict ' + (uncertain ? 'verdict--uncertain' : ok ? 'verdict--correct' : 'verdict--incorrect') + '" id="feedback-title" tabindex="-1">' +
+          (uncertain ? '<span class="icon icon--mark" aria-hidden="true">?</span>' : ok ? ICON.ok : ICON.no) + ' ' +
+          (dontKnow ? 'Ви обрали «Не знаю»' : ok ? 'Правильно' : uncertain ? 'Не вдалося визначити' : 'Неправильно') + '</h1>' +
+        (uncertain && !dontKnow ? '<p class="note note--verdict">Це не означає, що відповідь неправильна.</p>' : '') +
+        stackedRows(fb, item) +
+        '<div class="disclosure">' +
+          '<button type="button" class="disclosure__btn" id="explain-btn" aria-expanded="' + explained + '" aria-controls="explanation-status"' + (explained ? ' disabled' : '') + '>Пояснити</button>' +
+          '<div id="explanation-status" role="status">' + (explaining ? 'Завантажуємо пояснення…' : '') + '</div>' +
+        '</div>' +
+        '<div class="card__foot"><button type="button" class="btn btn--quiet" id="flag-btn">Повідомити про помилку в завданні</button></div>' +
+        '<div id="report-container"></div>' +
+      '</div>' +
+      '<div class="footer-row">' +
+        '<p class="keys" aria-hidden="true">' + kbd('Enter') + ' далі</p>' +
+        '<div class="footer-buttons"><button type="button" class="btn btn--primary" id="continue-btn">Далі</button></div>' +
+      '</div>' +
+    '</section>';
+  }
+
   // pos is optional: it adds the session strip, as on the exercise screen.
   function feedback(fb, item, explaining, pos) {
+    if (fb.stacked) return feedbackStacked(fb, item, explaining, pos);
     var ok = fb.verdict === 'correct';
     var dontKnow = fb.answer_kind === 'dont_know';
     var spellingNote = fb.acceptance && fb.acceptance.outcome === 'accepted_with_note';
@@ -403,6 +535,8 @@ window.Views = (function () {
     start: start,
     exerciseMc: exerciseMc,
     exerciseTyped: exerciseTyped,
+    exerciseStacked: exerciseStacked,
+    stackedReady: stackedReady,
     feedback: feedback,
     summary: summary,
     progress: progress,

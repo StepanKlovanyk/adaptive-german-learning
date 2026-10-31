@@ -4,7 +4,12 @@ import pytest
 from delearn.domain.contracts import Choice
 from delearn.domain.task import SubChoice, task_from_bank
 from delearn.lexical.build import build_bundle, build_entries, refused
-from delearn.lexical.leak import CHECKS, LeakRefused, certify_composite, leak_findings, option_groups
+from delearn.api.models import BankEntry
+from delearn.api.wording import shown_instruction
+from delearn.lexical.leak import (
+    CHECKS, LeakRefused, certify_composite, final_instructions, leak_findings, option_groups, shown_findings, task_digest, verify_composite,
+)
+from delearn.lexical.models import VERB_MEANING_INSTRUCTION
 from delearn.lexicon.models import Inventory, Provenance
 from delearn.lexicon.facts import load_facts
 from delearn.translation.build import load_inventory
@@ -22,7 +27,7 @@ TWO_WAY = next(e for e in BUILD.entries["frame"] if len(e.composite.task.slots[0
 FIXED = next(e for e in BUILD.entries["frame"] if len(e.composite.task.slots[0].sub_choices) == 1)
 
 
-def run(entry, task=None, groups=None, shown=None):
+def run(entry, task=None, groups=None, shown=None, instructions=None):
     composite = entry.composite
     cases = {}
     if composite.task.slots[0].kind == "lex_frame":
@@ -30,7 +35,8 @@ def run(entry, task=None, groups=None, shown=None):
     if composite.attached_material is not None and composite.attached_material.case is not None:
         cases[composite.task.slots[1].slot_id] = composite.attached_material.case
     found = leak_findings(task or composite.task, option_groups(composite) if groups is None else groups,
-                          composite.typing_shown if shown is None else shown, cases)
+                          composite.typing_shown if shown is None else shown, cases,
+                          final_instructions(task or composite.task) if instructions is None else instructions)
     return sorted({code for code, _ in found}), found
 
 
@@ -191,3 +197,58 @@ def test_a_refused_task_raises_with_every_code_and_none_is_certified():
         certify_composite(change_slot(task, 0, depends_on="article"), groups_of(NOUN), "", {})
     assert refusal.value.codes == ["structure"]
     assert certify_composite(task, groups_of(NOUN), "", {}).checks == list(CHECKS)
+
+
+def test_the_attached_fact_is_the_anchors_own_fact():
+    task = NOUN.composite.task
+    other_noun = next(e for e in BUILD.entries["gender"] if e.item.answer_key.target_units[0].lemma != task.slots[0].unit.lemma)
+    assert_refused(NOUN, "structure", "not a fact of the anchor", task=change_slot(task, 1, unit=other_noun.item.answer_key.target_units[0]))
+    frame_task = VERB.composite.task
+    other_frame = next(e for e in BUILD.entries["frame"] if e.item.answer_key.target_units[0].unit_id != frame_task.slots[1].unit.unit_id)
+    assert_refused(VERB, "structure", "not a fact of the anchor", task=change_slot(frame_task, 1, unit=other_frame.item.answer_key.target_units[0]))
+    # Another sense of the same lemma is another sense's frame.
+    unit = frame_task.slots[1].unit
+    assert_refused(VERB, "structure", "not a fact of the anchor", task=change_slot(frame_task, 1, unit=unit.model_copy(update={"form_id": "frame.other.sense.v1"})))
+
+
+def test_the_text_next_to_the_typing_input_is_signed_and_names_the_case_of_the_frame():
+    for entry in (VERB, FIXED, TWO_WAY):
+        composite = entry.composite
+        case = composite.attached_material.case if composite.attached_material else entry.material.lexical.case
+        cases = {composite.task.slots[-1].slot_id: case}
+        assert shown_findings(composite.task, composite.typing_shown, cases) == []
+        other = "Dat" if case == "Akk" else "Akk"
+        assert shown_findings(composite.task, f" + {other}", cases)
+        assert shown_findings(composite.task, "", cases)
+        assert task_digest(composite.task, f" + {other}") != composite.certificate.task_sha256 == task_digest(composite.task, composite.typing_shown)
+        with pytest.raises(LeakRefused, match="next to the typing input"):
+            certify_composite(composite.task, option_groups(composite), f" + {other}", cases)
+    # A noun task shows nothing next to its inputs.
+    assert shown_findings(NOUN.composite.task, " + Akk", {})
+
+
+@pytest.mark.parametrize("shown", [s for s in (" + Dat", " + Akk", "", " Haus") if s != VERB.composite.typing_shown])
+def test_a_changed_shown_text_cannot_be_imported_for_a_two_slot_task(shown):
+    entry = VERB
+    data = entry.model_dump(mode="json")
+    data["composite"]["typing_shown"] = shown
+    with pytest.raises(Exception, match="next to the typing input|shown text changed"):
+        BankEntry.model_validate(data)
+    assert BankEntry.model_validate(entry.model_dump(mode="json")) == entry
+
+
+def test_the_instruction_of_a_verb_meaning_task_is_the_same_for_every_verb_and_the_leak_check_covers_it():
+    reflexive = next(e for e in VERB_ENTRIES if e.item.answer_key.canonical_answer.startswith("sich "))
+    plain = next(e for e in VERB_ENTRIES if not e.item.answer_key.canonical_answer.startswith("sich "))
+    for entry in (reflexive, plain):
+        assert final_instructions(entry.composite.task)["meaning"] == VERB_MEANING_INSTRUCTION
+        assert shown_instruction(entry.item.answer_key, True) == VERB_MEANING_INSTRUCTION
+        assert run(entry)[1] == []
+    assert "sich" not in final_instructions(plain.composite.task)["meaning"].replace("додайте sich", "")
+    # The old setup keeps its own text, which still names sich for a reflexive verb.
+    assert shown_instruction(reflexive.item.answer_key, False) == "Введіть німецьке дієслово в інфінітиві зі словом sich."
+    assert shown_instruction(plain.item.answer_key, False) == "Введіть німецьке дієслово в інфінітиві."
+    assert_refused(reflexive, "key_visible", "instruction differs by the verb",
+                   instructions={"meaning": "Введіть німецьке дієслово в інфінітиві зі словом sich.", "frame": "x"})
+    # A noun meaning task has no sich control, so its own instruction stands.
+    assert shown_instruction(NOUN.item.answer_key, True) == "Введіть німецький іменник без артикля."

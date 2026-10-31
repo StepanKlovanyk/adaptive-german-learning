@@ -126,8 +126,9 @@ def sense_topics(sense: Sense, bank_topics: dict[str, list[Topic]]) -> list[Topi
 
 
 def task_entry(direction: Direction, sense: Sense, prompt: str, topics: list[Topic], inventory: Inventory,
-               manifest: str, *, item_id: str | None = None, features: tuple[str, ...] = ("licensed_form",)) -> BankEntry:
-    """The typing task of a sense and direction. A stacked task passes its own item id and the sub-choice features its key assesses."""
+               manifest: str, *, item_id: str | None = None, features: tuple[str, ...] = ("licensed_form",), judge: str | None = None) -> BankEntry:
+    """The typing task of a sense and direction. A stacked task passes its own item id and the sub-choice features its key assesses,
+    and the judge that accepted a model-written prompt."""
     noun = sense.pos == "NOUN"
     lemma_id = f"de:{sense.pos}:{sense.lemma}"
     gloss = sense.sense_id.split("#", 1)[1].replace("-", ".")
@@ -172,7 +173,7 @@ def task_entry(direction: Direction, sense: Sense, prompt: str, topics: list[Top
     item = TaskBankItem(
         item_id=item_id, revision=1, exercise_template_sha256=template, answer_key=key, source_kind="lexical_inventory",
         sources=[source], status="ready", validation=[stage], target_skill=kind, topics=topics, source_sentence_cluster_id=item_id,
-        generator_call_id=None, judge_model_identity=None, created_at_ms=0, updated_at_ms=0, quarantine_reason=None)
+        generator_call_id=None, judge_model_identity=judge, created_at_ms=0, updated_at_ms=0, quarantine_reason=None)
     material = Material(cells=[], manifest_sha256=manifest, licenses=[], translation=TranslationFacts(
         direction=direction, sense_id=sense.sense_id, prompt=prompt, display=shown, ai_answers=ai_answers))
     material.validate_for(item, exercise)

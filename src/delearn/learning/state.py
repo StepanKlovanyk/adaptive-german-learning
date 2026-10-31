@@ -21,6 +21,9 @@ from delearn.learning.predictor import RecallPredictor
 from delearn.repro import digest
 
 
+MAX_CHOICES = 16  # joint combinations of the sub-choices of one slot: at most 4 x 4
+
+
 class EffectiveEvent(Strict):
     event: LearningEvent
     effective_at_ms: Millis
@@ -199,7 +202,7 @@ def projections(event: LearningEvent, key: AnswerKey) -> list[Projection]:
         if response.outcome == 'failure':
             require(response.weight == 1., 'Failure credit must be one')
         elif response.outcome == 'success':
-            expected = {1.} if event.format == 'type_form' else {.5, 1 - 1 / 3, .75}
+            expected = {1.} if event.format == 'type_form' else {1 - 1 / n for n in range(2, MAX_CHOICES + 1)}
             require(response.weight in expected, 'Response credit differs from format policy')
         if response.reason_code == 'explicit_dont_know':
             require(response.outcome == 'failure' and response.weight == 1.
@@ -282,7 +285,8 @@ def task_projections(event: LearningEvent, task: Task) -> list[Projection]:
     """Credit policy v2: a unit projection per slot, a lemma projection per task (the anchor's), skill and morph
     projections per slot with the dependency, weight and sub-choice rules of the policy."""
     require(event.kind == 'answer_scored', 'Only answers have outcome projections')
-    require(event.item_id == task.task_id and event.item_revision == task.revision, 'Wrong frozen task')
+    # A stored event names the bank item the task is served under, which owns the anchor key; a forecast names the task.
+    require(event.item_id in {task.task_id, task.slots[0].key.exercise_id} and event.item_revision == task.revision, 'Wrong frozen task')
     require(event.credit_policy == 'credit_policy_v2' and event.presented_modes is not None, 'Credit policy v2 required')
     require(set(event.presented_modes) == {s.slot_id for s in task.slots}, 'Presented modes differ from the task slots')
     for slot in task.slots:
@@ -324,12 +328,20 @@ class Reducer:
     # (reducer policy, credit policy) pairs it accepts, each with the rule that reduces its events.
     policy_pairs = {('learning_state_v1', 'credit_policy_v1'): 'v1', ('learning_state_v2', 'credit_policy_v2'): 'v2'}
 
-    def __init__(self, predictor: RecallPredictor, keys: list[AnswerKey], tasks: list[Task] = ()):
+    def __init__(self, predictor: RecallPredictor, keys: list[AnswerKey], tasks: list[Task] = (), *,
+                 policy_version: str | None = None):
         self.predictor = predictor
+        if policy_version is not None:
+            require(policy_version in {pair[0] for pair in self.policy_pairs}, 'Unknown reducer policy version')
+            self.policy_version = policy_version
         require(len(keys) == len({(k.exercise_id, k.revision) for k in keys}), 'Duplicate key revisions')
         require(len(tasks) == len({(t.task_id, t.revision) for t in tasks}), 'Duplicate task revisions')
         self.keys = {(k.exercise_id, k.revision): k.model_copy(deep=True) for k in keys}
         self.tasks = {(t.task_id, t.revision): t.model_copy(deep=True) for t in tasks}
+        # Tasks by the bank item that owns their anchor key: an item can be served as itself or inside a two-slot task.
+        self.owned: dict[tuple[str, int], list[Task]] = {}
+        for task in self.tasks.values():
+            self.owned.setdefault((task.slots[0].key.exercise_id, task.slots[0].key.revision), []).append(task)
         for task in tasks:
             for slot in task.slots:
                 require(slot.unit.unit_id in predictor.encodings and slot.unit == predictor.encodings[slot.unit.unit_id].unit,
@@ -414,6 +426,20 @@ class Reducer:
                 fresh.append(unit)
         return changed.model_copy(update={'units': fresh})
 
+    def task_for(self, event: LearningEvent) -> Task:
+        """The frozen task a v2 scored event was credited against: the task it names, else the task of the item
+        whose slots are the ones the event presented."""
+        modes = event.presented_modes
+        task = self.tasks.get((event.item_id, event.item_revision))
+        if task is not None and (modes is None or set(modes) == {s.slot_id for s in task.slots}):
+            return task
+        found = [t for t in self.owned.get((event.item_id, event.item_revision), ())
+                 if modes is not None and set(modes) == {s.slot_id for s in t.slots}]
+        if not found and task is not None:
+            return task  # its own modes check reports the difference
+        require(len(found) == 1, 'Unknown frozen task revision')
+        return found[0]
+
     def rule(self, event: LearningEvent) -> str:
         """The rule an event is reduced by, selected by its own policy pair."""
         rule = self.policy_pairs.get((event.model_policy_version, event.credit_policy))
@@ -438,10 +464,14 @@ class Reducer:
         if rule == 'v1':
             key = self.keys[(event.item_id, event.item_revision)]
             allowed = {u.unit_id for u in key.target_units}
-        else:
-            task = self.tasks.get((event.item_id, event.item_revision))
-            require(task is not None, 'Unknown frozen task revision')
+        elif event.kind == 'answer_scored':
+            task = self.task_for(event)
             allowed = {s.unit.unit_id for s in task.slots}
+        else:
+            # Feedback acknowledges the units its scored answer assessed.
+            answer = previous.answers.get(event.answer_id)
+            require(answer is not None, 'Feedback without an unacknowledged scored answer')
+            allowed = set(answer.unit_ids)
         require(set(event.exposure_unit_ids) <= allowed, 'Exposure outside the frozen assessment')
         # ScoredAnswer records are frozen and replaced, never mutated. Copy the
         # index, not every historical value on every incremental transition.

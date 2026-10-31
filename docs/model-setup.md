@@ -68,6 +68,30 @@ the coefficients must respect the sign bounds. The pair `hlr_history` with the f
 exactly as before. The registered E1 protocol, its numbers and the frozen default setup are unchanged; the monotone model
 is an exploratory alternative, and its temperature is a validation fit, not evaluated app calibration.
 
+## Stacked lexical tasks
+
+A learner can get one-slot and two-slot lexical tasks (a meaning with its article or with its preposition, in
+choice or typing) only on a setup of the second learning policy. `setup-model --stacked` writes it into the
+predictor configuration (`learning_policy`, absent for the default policy, so the default setup file is unchanged)
+and requires a bank whose catalog covers the units of every slot:
+
+```powershell
+uv run python -m delearn.app_setup.bank_bundle --general src/delearn/data/dtz-bank.json --translation --lexical --output data/processed/app-lexical-bank.json
+uv run dlab app setup-model --model-dir data/models/hlr_history_monotone --calibrators data/models/hlr_history_monotone/temperature.json --bank data/processed/app-lexical-bank.json --stacked --output data/models/app-stacked
+```
+
+Then point `APP_PREDICTOR_CONFIG` at the new model directory and `APP_DB` at a new database (and set `APP_SECRET`), and
+run `uv run dlab app init --db <database>`, `uv run dlab app import-bank --from-file data/processed/app-lexical-bank.json` and
+`uv run dlab app serve` as in [application](application.md). The database is marked with its policy at the first start: every event of a stacked database records the credit policy
+and, for a scored answer, the modes in which each slot was presented, and state replay reproduces it exactly, a
+void included. The old policy refuses a stacked database and the stacked policy refuses a database with events of the
+old one, so the two never mix; migration 023 only adds the tables of the two-slot task records, existing rows are not
+touched. Prerequisites between slots are data (`delearn.lexical.gates`): a verb frame needs the meaning of that
+sense introduced earlier, a Präteritum task needs the auxiliary and the Partizip II introduced earlier; a prerequisite
+needs to have been introduced, not proven. A frame is also not offered together with the meaning it waits for in the
+same task: the meaning is introduced first. A stacked setup accepts the lexical kinds in the `skills` of a session and
+lists them in `/scope/parse`; the original setup refuses them with `invalid_request` as before.
+
 ## Unit mapping and limits
 
 The bank is the canonical unit catalog. Every material/key/certificate is checked
