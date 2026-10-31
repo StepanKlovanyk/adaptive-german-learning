@@ -51,6 +51,15 @@ def test_unknown_family_never_counts_as_different(entry, author, judge):
     assert permission(judged(entry, judge).item, {author}) == "unjudged"
 
 
+def test_a_generated_item_keeps_its_build_time_judge_when_its_generator_is_not_recorded(entry):
+    # The generation service never pairs a generator with a judge of the same family.
+    built = judged(entry, "gpt-6.1-sol").item.model_copy(update={"generator_call_id": "call-1"})
+    assert permission(built, {UNKNOWN_AUTHOR}) == "ready"
+    assert permission(judged(entry, "jud-model").item.model_copy(update={"generator_call_id": "call-1"}), {UNKNOWN_AUTHOR}) == "unjudged"
+    assert permission(unjudged(entry).item.model_copy(update={"generator_call_id": "call-1"}), {UNKNOWN_AUTHOR}) == "unjudged"
+    assert permission(built, {UNKNOWN_AUTHOR, "deepseek-flash"}) == "unjudged"
+
+
 def test_every_author_must_differ_from_the_judge(entry):
     item = judged(entry, "gpt-6.1-sol").item
     assert permission(item, {"deepseek-flash", "gpt-6.1-nova"}) == "unjudged"

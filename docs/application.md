@@ -328,7 +328,11 @@ field:
   a passing judge of a known model family different from the family of every
   author exists.
 - `unjudged`: everything else, including a task whose author or judge family is
-  unknown. Unknown identities never count as different.
+  unknown. Unknown identities never count as different. One exception: a task
+  that the generation service built (it names its generator call) and whose
+  build-time judge stage passed with a known judge stays `ready` when the bank no
+  longer records the generator, since that service refuses a judge of its
+  generator's family.
 
 Model families come from the identity prefix (`gpt-` is `openai`, `deepseek-` is
 `deepseek`, `claude-` is `anthropic`; a leading `provider/` is ignored). The author of

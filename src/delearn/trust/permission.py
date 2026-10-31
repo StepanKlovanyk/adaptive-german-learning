@@ -54,7 +54,10 @@ def permission(item: TaskBankItem, authors: Iterable[str], verdicts: Iterable[Ve
         return "ready"
     author_families = {family_of(a) for a in authors}
     if None in author_families or UNKNOWN_AUTHOR in authors:
-        return "unjudged"
+        # The generation service refuses a judge of its generator's family, so the judge it recorded on a generated item
+        # is independent even when the bank no longer says which model generated it.
+        built = authors == {UNKNOWN_AUTHOR} and item.generator_call_id is not None
+        return "ready" if built and any(family_of(j) is not None for j in item_judges(item)) else "unjudged"
     judges = item_judges(item) + [v.judge_identity for v in verdicts if v.result == "pass"]
     for judge in judges:
         family = family_of(judge)
