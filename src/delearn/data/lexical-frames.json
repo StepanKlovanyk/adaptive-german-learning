@@ -1,0 +1,163 @@
+{
+  "schema_version": "1.0",
+  "not_accepted": {
+    "anmelden#register-oneself": [
+      "aus",
+      "mit",
+      "nach",
+      "von"
+    ],
+    "anmelden#register-someone": [
+      "durch",
+      "gegen",
+      "ohne",
+      "um"
+    ],
+    "anschließen#connect-device": [
+      "hinter",
+      "über",
+      "unter",
+      "vor"
+    ],
+    "antworten#answer": [
+      "in",
+      "über",
+      "unter",
+      "vor"
+    ],
+    "bewerben#apply-for-job": [
+      "bis",
+      "durch",
+      "gegen",
+      "ohne"
+    ],
+    "einladen#invite": [
+      "aus",
+      "mit",
+      "seit",
+      "von"
+    ],
+    "einsteigen#board": [
+      "an",
+      "hinter",
+      "über",
+      "unter"
+    ],
+    "erzählen#tell": [
+      "ab",
+      "aus",
+      "nach",
+      "seit"
+    ],
+    "helfen#help": [
+      "ab",
+      "aus",
+      "seit",
+      "von"
+    ],
+    "hören#obey": [
+      "an",
+      "in",
+      "unter",
+      "vor"
+    ],
+    "informieren#inform": [
+      "an",
+      "in",
+      "unter",
+      "vor"
+    ],
+    "rechnen#expect": [
+      "ab",
+      "aus",
+      "seit",
+      "von"
+    ],
+    "steigen#alight": [
+      "ab",
+      "bei",
+      "mit",
+      "seit"
+    ],
+    "steigen#board": [
+      "an",
+      "hinter",
+      "unter",
+      "zwischen"
+    ],
+    "suchen#search": [
+      "ab",
+      "aus",
+      "mit",
+      "seit"
+    ],
+    "teilnehmen#take-part": [
+      "hinter",
+      "über",
+      "unter",
+      "vor"
+    ],
+    "vergleichen#compare": [
+      "ab",
+      "aus",
+      "bei",
+      "seit"
+    ],
+    "vorbereiten#prepare-oneself": [
+      "an",
+      "in",
+      "über",
+      "unter"
+    ],
+    "warten#wait": [
+      "hinter",
+      "über",
+      "unter",
+      "zwischen"
+    ],
+    "ziehen#move-to": [
+      "an",
+      "hinter",
+      "über",
+      "unter"
+    ],
+    "überweisen#transfer-money": [
+      "in",
+      "über",
+      "unter",
+      "vor"
+    ]
+  },
+  "auxiliaries": {
+    "abfahren#drive-along-route": {
+      "exclude": "sources_disagree",
+      "source": "https://de.wiktionary.org/wiki/abfahren",
+      "note": "de.wiktionary meaning [4] 'eine bestimmte Strecke entlangfahren' is labelled 'transitiv, Hilfsverb sein'; Duden gives 'hat oder ist' for the nearest meaning (2.2, 'die Beamten haben/sind die nähere Umgebung abgefahren'). Two valid auxiliaries, so no single key."
+    },
+    "fahren#go-by-vehicle": {
+      "value": "sein",
+      "source": "https://de.wiktionary.org/wiki/fahren",
+      "note": "de.wiktionary meaning [1] 'sich mit einem Fahrzeug zu Lande fortbewegen' is labelled 'Hilfsverb sein'; meanings [4] and [5] (a vehicle is steered) take haben."
+    },
+    "heizen#heat": {
+      "value": "haben",
+      "source": "https://de.wiktionary.org/wiki/heizen",
+      "note": "de.wiktionary meaning [1] 'mit Wärme oder Hitze versorgen' is labelled 'Hilfsverb haben'; only the colloquial meaning [3] 'mit überhöhter Geschwindigkeit fahren' takes sein. Duden: Perfektbildung mit 'hat' for the heating meanings."
+    },
+    "laufen#function": {
+      "value": "sein",
+      "source": "https://de.wiktionary.org/wiki/laufen",
+      "note": "de.wiktionary lists meanings [1] to [11], including [3] 'funktionstüchtig oder angeschaltet sein', under 'Hilfsverb sein'; only the reflexive meaning [12] takes haben."
+    },
+    "umziehen#move-house": {
+      "value": "sein",
+      "source": "https://www.dwds.de/wb/umziehen",
+      "note": "DWDS: 'Perfektbildung mit Hilfsverb sein' for 'in eine andere Wohnung ziehen, die Wohnung, den Wohnsitz wechseln'; the reflexive 'sich umziehen' takes haben. de.wiktionary lists sein and haben for the separable verb without a label per meaning."
+    },
+    "ziehen#move-to": {
+      "value": "sein",
+      "source": "https://de.wiktionary.org/wiki/ziehen",
+      "note": "de.wiktionary meaning [7] 'den Ort wechseln' is labelled 'Hilfsverb sein'; [8] 'eine Spielfigur bewegen' allows both."
+    }
+  }
+}

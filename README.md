@@ -480,6 +480,9 @@ German to Ukrainian, typing only), built from the committed lexical inventory by
 export command, then run a **new** `setup-model` and import into a **fresh** database: meaning
 units change the predictor feature schema, and their forecasts apply the history model to
 units without validation ([meaning units](docs/learning.md#meaning-units)).
+`uv run python -m delearn.lexical build` writes the packaged lexical bank (gender, plural, auxiliary,
+Partizip II, Präteritum and verb-frame items and two-slot article and noun tasks; `--lexical` on the
+export command adds it, see [lexical bank](docs/lexical-inventory.md#lexical-facts-and-the-lexical-bank)).
 Prepared work-topic passive tasks include `wird`, `werden`, `wurde` and `wurden`,
 with explicit Ukrainian time/person/number/mood conditions; see
 [bank coverage and regeneration](docs/bank-setup.md).

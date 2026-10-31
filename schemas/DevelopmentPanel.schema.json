@@ -158,7 +158,11 @@
               "verb_form",
               "auxiliary",
               "separable",
-              "licensed_form"
+              "licensed_form",
+              "lexeme",
+              "reflexive",
+              "preposition",
+              "frame_case"
             ],
             "type": "string"
           },

@@ -21,9 +21,10 @@ from delearn.acceptance import accept_answer
 from delearn.diagnosis import diagnose as diagnose_paradigm
 from delearn.diagnosis import validate_key as validate_dictionary_key
 from delearn.diagnosis.distractors import verify_certificate
-from delearn.domain.contracts import AnswerKey, require
+from delearn.domain.contracts import LEXICAL_FEATURES, AnswerKey, require
 from delearn.domain.evidence import credit as credit_assessed_features
-from delearn.domain.kinds import CURRENT, REGISTRIES, Registry
+from delearn.domain.kinds import LATEST, REGISTRIES, Registry
+from delearn.lexical import check as lexical
 from delearn.translation import check as translation
 
 
@@ -37,10 +38,11 @@ def _verify_choice_certificate(key, tag, certificate, material):
 
 
 def _credit_unit_recall(answer, diagnosis, key, exercise):
-    """One unit atom: translation keys assess no grammatical feature."""
-    require(all(c.assessed_feature_names == ["licensed_form"] for c in key.tested_constraints),
+    """The unit atom alone. A meaning or lexical key may assess sub-choice features, which a plain answer does not separate."""
+    allowed = {"licensed_form", *LEXICAL_FEATURES}
+    require(all(set(c.assessed_feature_names) <= allowed for c in key.tested_constraints),
             "Unit-recall credit assesses no grammatical feature")
-    return credit_assessed_features(answer, diagnosis, key, exercise)
+    return [atom for atom in credit_assessed_features(answer, diagnosis, key, exercise) if atom.skill is None]
 
 
 @dataclass(frozen=True)
@@ -52,12 +54,14 @@ class Diagnoser:
 KEY_VALIDATORS = {
     "dictionary_cells": lambda key, material: validate_dictionary_key(key, material.lexicon()),
     "translation_pair": translation.validate_key,
+    "lexical_fact": lexical.validate_key,
 }
-CERTIFIERS = {"choice_certificate": _verify_choice_certificate}
+CERTIFIERS = {"choice_certificate": _verify_choice_certificate, "lexical_option": lexical.certify}
 DIAGNOSERS = {
     "paradigm_sets": Diagnoser(_diagnose_paradigm, lambda key, answer, diagnosis, material:
                                accept_answer(key, answer, diagnosis, material.lexicon())),
     "translation": Diagnoser(translation.diagnose, translation.accept),
+    "lexical": Diagnoser(lexical.diagnose, lexical.accept),
 }
 CREDITS = {"assessed_features": credit_assessed_features, "unit_recall": _credit_unit_recall}
 
@@ -86,8 +90,8 @@ for _registry in REGISTRIES.values():
 
 @cache
 def handlers(kind: str) -> Handlers:
-    """The handlers of a slot kind of the current registry."""
-    slot = CURRENT.slot(kind)
+    """The handlers of a slot kind of the latest registry, which holds every kind of the earlier ones unchanged."""
+    slot = LATEST.slot(kind)
     diagnoser = DIAGNOSERS[slot.diagnosis]
     return Handlers(KEY_VALIDATORS[slot.key_validator], CERTIFIERS.get(slot.certifier), diagnoser.diagnose,
                     diagnoser.accept, CREDITS[slot.credit])

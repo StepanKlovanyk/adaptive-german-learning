@@ -15,7 +15,7 @@ from delearn.domain.contracts import (
 )
 from delearn.domain.boundaries import validate_choices
 from delearn.domain.evidence import assessed_features
-from delearn.domain.kinds import CURRENT, registry
+from delearn.domain.kinds import LATEST, home, registry
 
 ONE_SLOT_ID = 'gap'  # the marker of today's single gap: {gap}
 
@@ -27,6 +27,16 @@ class SubChoice(Strict):
     options: Annotated[int, Field(ge=2, le=4)]
     skill: ID
     feature: Feature
+    # The public option texts, when the task is stored with them; absent from the serialization when unused.
+    choices: list[Choice] = Field(default_factory=list, exclude_if=lambda value: not value)
+
+    @model_validator(mode='after')
+    def public_options(self):
+        if self.choices:
+            require(len(self.choices) == self.options, 'A sub-choice lists exactly its options')
+            unique([c.choice_id for c in self.choices], 'sub-choice option IDs')
+            unique([c.text for c in self.choices], 'sub-choice option surfaces')
+        return self
 
 
 class Slot(Strict):
@@ -111,11 +121,11 @@ def task_from_bank(item: TaskBankItem, exercise: Exercise) -> Task:
     require(len(key.target_units) == 1, 'The one-slot adapter requires exactly one target unit')
     unit = key.target_units[0]
     require(exercise.exercise_id == item.item_id and exercise.revision == item.revision, 'Exercise/item revision mismatch')
-    kind = CURRENT.slot(item.target_skill)
+    kind = LATEST.slot(item.target_skill)
     require(exercise.instruction_code == kind.instruction_code and exercise.target_lemma == (unit.lemma if kind.lemma_hint else None),
             'Exercise differs from the slot it derives')
     return Task(
-        registry_id=CURRENT.registry_id, task_id=item.item_id, revision=item.revision, status=item.status,
+        registry_id=home(item.target_skill).registry_id, task_id=item.item_id, revision=item.revision, status=item.status,
         sentence_with_marker=exercise.sentence_with_marker,
         slots=[Slot(slot_id=ONE_SLOT_ID, kind=item.target_skill, mode=exercise.format, unit=unit, choices=exercise.choices, key=key)],
         bank=BankRecord(
@@ -151,7 +161,7 @@ def task_from_key(key: AnswerKey, kind: str) -> Task:
     """A ready one-slot typing task straight from a frozen key, as the simulator and math fixtures use."""
     require(len(key.target_units) == 1, 'A one-slot task requires exactly one target unit')
     return Task(
-        registry_id=CURRENT.registry_id, task_id=key.exercise_id, revision=key.revision, status='ready',
+        registry_id=home(kind).registry_id, task_id=key.exercise_id, revision=key.revision, status='ready',
         sentence_with_marker=key.masked_sentence(),
         slots=[Slot(slot_id=ONE_SLOT_ID, kind=kind, mode='type_form', unit=key.target_units[0], choices=[], key=key)],
         bank=None)

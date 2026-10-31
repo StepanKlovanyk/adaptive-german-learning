@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Annotated, Literal
 
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
 
 from delearn.diagnosis import FrozenLexicon
 from delearn.diagnosis.distractors import DistractorCertificate
@@ -25,6 +25,8 @@ from delearn.domain.contracts import (
     require,
 )
 from delearn.learning.predictor import Calibration, UnitEncoding
+from delearn.lexical.leak import verify_composite
+from delearn.lexical.models import Composite, LexicalMaterial
 from delearn.translation.models import TranslationFacts
 
 
@@ -37,6 +39,15 @@ class Material(Strict):
     certificates: list[DistractorCertificate] = Field(default_factory=list)
     # Translation tasks carry these facts instead of dictionary cells; absent (and not dumped) for grammar items.
     translation: TranslationFacts | None = Field(default=None, exclude_if=lambda value: value is None)
+    # Lexical tasks carry the dictionary fact of their key and the certificates of their options; likewise absent otherwise.
+    lexical: LexicalMaterial | None = Field(default=None, exclude_if=lambda value: value is None)
+
+    def option_certificates(self) -> dict:
+        """Certificate of every wrong option of the item, by choice id: the grammar ones and the lexical ones."""
+        found = {c.choice_id: c for c in self.certificates}
+        if self.lexical is not None:
+            found.update({o.choice_id: o for o in self.lexical.options})
+        return found
 
     def lexicon(self):
         return FrozenLexicon(
@@ -50,8 +61,8 @@ class Material(Strict):
         validate_pair(exercise, item)
         kind = handlers(item.target_skill)
         kind.validate_key(item.answer_key, self)
-        certs = {c.choice_id: c for c in self.certificates}
-        require(len(certs) == len(self.certificates), "Duplicate certificate identity")
+        certs = self.option_certificates()
+        require(len(certs) == len(self.certificates) + (len(self.lexical.options) if self.lexical else 0), "Duplicate certificate identity")
         if kind.certify is None:
             require(
                 exercise.format == "type_form" and not certs and not item.answer_key.distractors,
@@ -66,6 +77,14 @@ class BankEntry(Strict):
     item: TaskBankItem
     exercise: Exercise
     material: Material
+    # A stacked lexical task: the item stays valid for its anchor slot, and this record makes the entry a one- or two-slot task.
+    composite: Composite | None = Field(default=None, exclude_if=lambda value: value is None)
+
+    @model_validator(mode="after")
+    def _composite_checks(self):
+        if self.composite is not None:
+            verify_composite(self.item, self.exercise, self.material, self.composite)
+        return self
 
 
 class BankBundle(Strict):

@@ -28,7 +28,11 @@
               "mood",
               "verb_form",
               "auxiliary",
-              "separable"
+              "separable",
+              "lexeme",
+              "reflexive",
+              "preposition",
+              "frame_case"
             ],
             "type": "string"
           },
@@ -90,6 +94,19 @@
                 "praeteritum_strong",
                 "praesens_form",
                 "passive_aux"
+              ],
+              "type": "string"
+            },
+            {
+              "enum": [
+                "translate_uk_de",
+                "translate_de_uk",
+                "lex_gender",
+                "lex_plural",
+                "lex_aux",
+                "lex_part2",
+                "lex_praet",
+                "lex_frame"
               ],
               "type": "string"
             },

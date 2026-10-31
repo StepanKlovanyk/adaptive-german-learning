@@ -12,7 +12,7 @@ from delearn.api.facts import feedback_facts, feedback_features
 from delearn.api.instructions import instruction
 from delearn.api.models import DIAGNOSIS_NOTES, KIND_LABELS, OUTCOMES
 from delearn.domain.contracts import AnswerKey, require
-from delearn.domain.kinds import CURRENT, REGISTRIES
+from delearn.domain.kinds import LATEST, REGISTRIES
 
 
 @dataclass(frozen=True)
@@ -115,7 +115,48 @@ TRANSLATION = Wording(
     rows=_translation_rows,
     languages=lambda key: ("uk", "de") if _direction(key) == "translate_uk_de" else ("de", "uk"),
 )
-WORDINGS = {"grammar": GRAMMAR, "translation": TRANSLATION}
+LEXICAL_INSTRUCTIONS = {
+    "lex_gender": "Укажіть артикль іменника (der, die або das).",
+    "lex_plural": "Укажіть форму множини.",
+    "lex_aux": "Укажіть допоміжне дієслово Perfekt: hat або ist.",
+    "lex_part2": "Укажіть Partizip II.",
+    "lex_praet": "Укажіть форму Präteritum (3-тя особа однини).",
+    "lex_frame": "Укажіть прийменник, яким керує дієслово.",
+}
+
+
+def _lexical_kind(key: AnswerKey):
+    return LATEST.slot(key.tested_constraints[0].skill)
+
+
+def _lexical_facts(key, diagnosis, material, acceptance=None):
+    facts = [
+        {"fact_id": "outcome", "statement": _translation_outcome(diagnosis).replace("Відповідь не збігається зі словниковим перекладом.", "Відповідь не збігається зі словником.")},
+        {"fact_id": "key", "statement": "Очікувана відповідь: «" + material.lexical.display + "»."},
+        {"fact_id": "target", "statement": "Завдання: " + _lexical_kind(key).label + "."},
+    ]
+    return " ".join(f["statement"] for f in facts), facts
+
+
+def _lexical_rows(key, diagnosis):
+    status, note = _translation_rows(key, diagnosis)[0]["status"], None
+    notes = {"ok": "збігається зі словником", "error": "не збігається зі словником"}
+    if diagnosis.evidence_kind == "explicit_dont_know":
+        note = "відповідь не пригадано"
+    elif diagnosis.outcome == "invalid_item":
+        note = DIAGNOSIS_NOTES["invalid_item"]
+    return [{"feature": _lexical_kind(key).label, "status": status, "note": note or notes[status]}]
+
+
+LEXICAL = Wording(
+    instruction=lambda key: LEXICAL_INSTRUCTIONS[_lexical_kind(key).kind],
+    facts=_lexical_facts,
+    features=lambda key, diagnosis: [],
+    answers=lambda key, material: ([material.lexical.display], key.canonical_answer),
+    rows=_lexical_rows,
+    languages=lambda key: ("de", "de"),
+)
+WORDINGS = {"grammar": GRAMMAR, "translation": TRANSLATION, "lexical": LEXICAL}
 
 for _registry in REGISTRIES.values():
     for _kind in _registry.slot_kinds:
@@ -124,4 +165,4 @@ for _registry in REGISTRIES.values():
 
 def wording_for(key: AnswerKey) -> Wording:
     """The wording of the slot kind of a one-slot key (its first tested constraint)."""
-    return WORDINGS[CURRENT.slot(key.tested_constraints[0].skill).wording]
+    return WORDINGS[LATEST.slot(key.tested_constraints[0].skill).wording]

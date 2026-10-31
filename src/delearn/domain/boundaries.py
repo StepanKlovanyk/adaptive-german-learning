@@ -2,7 +2,7 @@
 from collections.abc import Callable, Mapping
 
 from delearn.domain.contracts import (AnswerKey, Choice, Diagnosis, Exercise, FormCell, LearnerAnswer, TaskBankItem, normalized, require)
-from delearn.domain.kinds import CURRENT as KINDS
+from delearn.domain.kinds import LATEST as KINDS
 from delearn.repro import digest
 from delearn.domain.normalization import normalize_answer, check_collisions
 

@@ -1,4 +1,4 @@
-"""Export the packaged work bank, optionally joined with a trusted general bank and the packaged translation bank."""
+"""Export the packaged work bank, optionally joined with a trusted general bank and the packaged translation and lexical banks."""
 
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ def combine_bundles(*bundles: BankBundle) -> BankBundle:
     return result
 
 
-def export_bundle(output: Path, *, general: Path | None = None, translation: bool = False) -> BankBundle:
+def export_bundle(output: Path, *, general: Path | None = None, translation: bool = False, lexical: bool = False) -> BankBundle:
     require(not output.exists(), "Refusing to overwrite bank output")
     work = BankBundle.model_validate_json(
         files("delearn").joinpath("data/work-bank.json").read_text(encoding="utf-8")
@@ -33,6 +33,10 @@ def export_bundle(output: Path, *, general: Path | None = None, translation: boo
     if translation:
         bundles.append(BankBundle.model_validate_json(
             files("delearn").joinpath("data/translation-bank.json").read_text(encoding="utf-8")
+        ))
+    if lexical:
+        bundles.append(BankBundle.model_validate_json(
+            files("delearn").joinpath("data/lexical-bank.json").read_text(encoding="utf-8")
         ))
     result = combine_bundles(*bundles)
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -47,8 +51,10 @@ def main():
     parser.add_argument("--general", type=Path, help="Optional trusted external general BankBundle")
     parser.add_argument("--translation", action="store_true",
                         help="Add the packaged translation tasks (meaning units need a new predictor setup and a new learner database)")
+    parser.add_argument("--lexical", action="store_true",
+                        help="Add the packaged lexical tasks, two-slot ones included (they share meaning units with --translation; a new predictor setup and a new learner database are needed)")
     args = parser.parse_args()
-    result = export_bundle(args.output, general=args.general, translation=args.translation)
+    result = export_bundle(args.output, general=args.general, translation=args.translation, lexical=args.lexical)
     print(f"Exported {len(result.entries)} validated entries")
 
 

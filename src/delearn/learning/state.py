@@ -12,7 +12,7 @@ from typing import Literal
 
 from pydantic import Field, model_validator
 
-from delearn.domain.contracts import (AnswerKey, Constraint, Digest, EvidenceAtom, HistoryEntry, ID, LearningEvent,
+from delearn.domain.contracts import (SKILLS, AnswerKey, Constraint, Digest, EvidenceAtom, HistoryEntry, ID, LearningEvent,
                                       Millis, ModelState, Prob, Strict, UnitState, require)
 from delearn.domain.replay import ZERO_HASH, event_hash, verify_chain
 from delearn.domain.task import Slot, Task
@@ -106,6 +106,11 @@ def initial(predictor: RecallPredictor, at_ms: int = 0) -> Checkpoint:
     return Checkpoint(model=ModelState(**{**state.model_dump(), 'units': units}), effective_at_ms=at_ms)
 
 
+def _tracked(skill: str) -> bool:
+    """Only the seven grammar skills have a learner skill state; lexical sub-choice atoms project to units alone."""
+    return skill in SKILLS
+
+
 def _atom_targets(atom: EvidenceAtom, unit_id: str, lemma_id: str,
                   constraints: dict[str, Constraint]) -> list[tuple[str, str, list[AssessmentSupport]]]:
     """Authenticate one atom against its frozen key and list the (namespace, target, support) it can project to."""
@@ -127,6 +132,8 @@ def _atom_targets(atom: EvidenceAtom, unit_id: str, lemma_id: str,
                                  assessed_atom_name=atom.assessed_atom_name or f)
                for c in authorized for f in (atom.assessed_feature_names or ['skill_incompatibility'])
                if f in c.assessed_feature_names or f == 'skill_incompatibility']
+    if not _tracked(atom.skill):
+        return []
     targets = [('skill', atom.skill, support)]
     for c in authorized:
         for feature in atom.assessed_feature_names:
@@ -225,7 +232,7 @@ def _sub_choice_conjunction(answer_id: str, slot: Slot, targets: list, response:
     unit = (('failure', 1.) if 'failure' in outcomes else ('neutral', 0.) if 'neutral' in outcomes
             else ('success', 1 - 1 / math.prod(s.options for s in slot.sub_choices)))
     require((response.outcome, response.weight) == unit, 'Unit atom differs from the sub-choice conjunction')
-    for skill in sorted({s.skill for s in slot.sub_choices}):
+    for skill in sorted({s.skill for s in slot.sub_choices if _tracked(s.skill)}):
         group = [found[(s.skill, s.feature)] for s in slot.sub_choices if s.skill == skill]
         if any(a.outcome == 'failure' for a, _ in group):
             outcome, weight = 'failure', 1.
@@ -247,6 +254,7 @@ def _slot_projections(answer_id: str, slot: Slot, atoms: list[EvidenceAtom], mod
     require(len(unit_atoms) == 1, 'One explicit response-unit atom per slot required')
     response = unit_atoms[0]
     merged: dict[tuple[str, str], dict] = {}
+    by_sub_choices = bool(slot.sub_choices) and mode == 'multiple_choice'  # presented as typing, a sub-choice slot is plain
     if blocked:
         require(all(a.outcome == 'neutral' for a in atoms), 'A dependent slot after an unsolved anchor carries no evidence')
         return response, merged
@@ -256,9 +264,9 @@ def _slot_projections(answer_id: str, slot: Slot, atoms: list[EvidenceAtom], mod
     for atom, found in targets:
         for namespace, name, support in found:
             # The task owns the lemma; a sub-choice slot folds its skills by conjunction.
-            if namespace != 'lemma' and not (slot.sub_choices and namespace == 'skill'):
+            if namespace != 'lemma' and not (by_sub_choices and namespace == 'skill'):
                 _merge(merged, answer_id, namespace, name, atom, support)
-    if slot.sub_choices:
+    if by_sub_choices:
         _sub_choice_conjunction(answer_id, slot, targets, response, merged)
         return response, merged
     for projection in merged.values():
@@ -280,7 +288,9 @@ def task_projections(event: LearningEvent, task: Task) -> list[Projection]:
     for slot in task.slots:
         mode = event.presented_modes[slot.slot_id]
         require(mode == 'type_form' or slot.mode == 'multiple_choice', 'A typing slot cannot be presented as a choice')
-        require(not slot.sub_choices or mode == 'multiple_choice', 'A sub-choice slot is presented as a choice')
+        # Sub-choices of lexical kinds credit the unit alone, so such a slot may be typed as a plain slot; a grammar one stays a choice.
+        require(not slot.sub_choices or mode == 'multiple_choice' or not any(_tracked(s.skill) for s in slot.sub_choices),
+                'A sub-choice slot is presented as a choice')
     if not event.atoms:
         return []
     dont_know = any(a.skill is None and a.reason_code == 'explicit_dont_know' for a in event.atoms)

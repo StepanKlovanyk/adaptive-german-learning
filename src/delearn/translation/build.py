@@ -126,13 +126,14 @@ def sense_topics(sense: Sense, bank_topics: dict[str, list[Topic]]) -> list[Topi
 
 
 def task_entry(direction: Direction, sense: Sense, prompt: str, topics: list[Topic], inventory: Inventory,
-               manifest: str) -> BankEntry:
+               manifest: str, *, item_id: str | None = None, features: tuple[str, ...] = ("licensed_form",)) -> BankEntry:
+    """The typing task of a sense and direction. A stacked task passes its own item id and the sub-choice features its key assesses."""
     noun = sense.pos == "NOUN"
     lemma_id = f"de:{sense.pos}:{sense.lemma}"
     gloss = sense.sense_id.split("#", 1)[1].replace("-", ".")
     unit = UnitRef(unit_id=f"{lemma_id}|meaning.{direction.replace('_', '')}.{gloss}.v1", lemma_id=lemma_id, lemma=sense.lemma,
                    form_id=f"meaning.{direction.replace('_', '')}.{gloss}.v1", form=Morph(pos=sense.pos))
-    item_id = f"tr-{direction.replace('_', '')}-{digest(sense.sense_id)[:20]}"
+    item_id = item_id or f"tr-{direction.replace('_', '')}-{digest(sense.sense_id)[:20]}"
     kind = KIND_OF[direction]
     if direction == "uk_de":
         answers = [german_key(sense)]
@@ -150,7 +151,7 @@ def task_entry(direction: Direction, sense: Sense, prompt: str, topics: list[Top
     cell = CELL_PREFIX + item_id
     constraint = Constraint(
         constraint_id=item_id + ":constraint", skill=kind, kind=KINDS.slot(kind).constraint_kind, target_lemma_id=lemma_id,
-        lookup_lemma_ids=[lemma_id], assessed_feature_names=["licensed_form"], expected_cells=[cell],
+        lookup_lemma_ids=[lemma_id], assessed_feature_names=list(features), expected_cells=[cell],
         expected_morph=Morph(pos=sense.pos), fixed_context_spans=[], construction="lexical", evidence_sources=[source])
     sentence = prompt + SEPARATOR + canonical
     key = AnswerKey(

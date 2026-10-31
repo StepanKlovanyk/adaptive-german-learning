@@ -91,6 +91,21 @@ and one import into a **fresh** database: meaning units change the predictor fea
 an existing setup or database is not reused. Their forecasts transfer the history model without
 validation ([meaning units](learning.md#meaning-units)).
 
+## Add the lexical tasks
+
+`src/delearn/data/lexical-bank.json` (gender, plural, auxiliary, Partizip II, Präteritum and
+verb-frame items, and two-slot article and noun tasks; see
+[lexical bank](lexical-inventory.md#lexical-facts-and-the-lexical-bank)) is exported with
+`--lexical`. Its two-slot tasks share the meaning units of the translation bank, so use it together
+with `--translation`, a **new** model setup and a **fresh** database:
+
+```powershell
+uv run python -m delearn.app_setup.bank_bundle --general src/delearn/data/dtz-bank.json --translation --lexical --output data/processed/app-lexical-bank.json
+```
+
+The catalog of the model setup covers the units of every slot, attached ones included. Without
+`--lexical` the export is unchanged.
+
 ## Regenerate work-topic content
 
 Use the ordinary build route below with a private copy of

@@ -41,7 +41,8 @@ def catalog(bundle: BankBundle, names: list[str]) -> list[UnitEncoding]:
     }
     for entry in bundle.entries:
         entry.material.validate_for(entry.item, entry.exercise)
-        for unit in entry.item.answer_key.target_units:
+        slots = entry.composite.task.slots if entry.composite is not None else []
+        for unit in [*entry.item.answer_key.target_units, *(s.unit for s in slots)]:
             prior = units.setdefault(unit.unit_id, unit)
             require(prior == unit, "Conflicting unit definitions in bank")
             tags = assessments.setdefault(unit.unit_id, {})

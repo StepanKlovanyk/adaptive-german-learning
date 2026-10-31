@@ -118,6 +118,58 @@ Two builds give identical bytes. Answer checking:
 A translation answer yields one evidence atom for its meaning unit and no grammar
 feature atoms.
 
+## Lexical facts and the lexical bank
+
+`src/delearn/data/lexical-facts.json` holds what the inventory does not: per lemma the form
+variants and every form token of the German Wiktionary entry (so a real form is never offered as a
+wrong option) and the auxiliaries the entry lists; per verb sense the governed preposition and
+case of its construction with preposition prompts that are wrong for it, and, for the six verbs
+whose entry lists both `haben` and `sein`, the auxiliary of the sense. It pins the SHA-256 of the
+inventory (line ends normalized), so the inventory file stays byte-identical and the translation
+bank keeps its pin. `src/delearn/data/lexical-frames.json` is the curation behind it: the not-accepted
+prepositions (written by `claude-sonnet-5-5`, provenance `ai`, a fixed-case key keeps fixed-case
+foils and a two-way key two-way ones) and the auxiliary of each sense with its justification.
+
+```powershell
+uv run python -m delearn.lexicon facts --cache data/lexical-cache --output data/lexical-rebuild/facts.json   # refuses to overwrite
+```
+
+`src/delearn/data/lexical-bank.json` is built from the inventory and the facts by
+`delearn.lexical`, without any network or model call, and two builds give identical bytes.
+Each entry is a valid item for its anchor slot (choice or typing) and may carry a task of
+one or two slots with a composite certificate:
+
+| shape | unit | choice presentation | typing key |
+|---|---|---|---|
+| `gender` | `gender.v1` | der / die / das | the article |
+| `plural` | `plural.v1` | the key and three forms written by rule | the plural |
+| `aux` | `aux.v1`, or `aux.<sense>.v1` for a sense of a verb listing both | hat / ist | `hat` or `ist` |
+| `part2`, `praet` | `part2.v1`, `praet.v1` | the key and three forms written by rule | the form |
+| `frame` | `frame.<sense>.v1` | preposition (and, for a two-way preposition, case) | the preposition |
+| `article_noun` | meaning unit plus `gender.v1` | meaning among four lemmas, then the article | the lemma, then the article |
+| `verb_frame` | meaning unit plus `frame.<sense>.v1` | meaning, `sich` or not, then preposition (and case) | the lemma, then the preposition |
+
+A wrong option exists only with a certificate that `delearn.lexical.options.verify_option`
+recomputes from the certificate's own evidence: another value of a closed domain, a form that
+a rule writes and the dictionary does not list, a preposition from the not-accepted list of the
+key's class, or a lemma of the same part of speech with disjoint dictionary-sourced translations.
+The composite certificate records the leak checks of the whole task and is verified again when
+a bank entry is loaded: the key of an asked slot is not visible in the sentence, in the typing text
+or in the options of the other slot; a noun whose ending settles its gender is not asked for it;
+the meaning slot of a verb always carries the `sich` control and of a noun never; the case control
+exists exactly for a two-way preposition and all prepositions of a slot are two-way or all fixed-case;
+at most two slots, the second depending on the first. A noun, verb or sense that cannot be served
+is excluded with a named reason and listed by the report. The packaged bank has no `verb_frame`
+task: no verb sense with a governed preposition has a dictionary-sourced Ukrainian prompt.
+
+```powershell
+uv run python -m delearn.lexical report     # tasks per shape and mode, exclusions per reason, units per kind, auxiliary checks
+uv run python -m delearn.lexical validate   # packaged bank equals a fresh build and passes the registry and leak checks
+uv run python -m delearn.lexical build --output data/lexical-bank.json   # refuses to overwrite
+```
+
+Tests: `uv run pytest tests/unit/test_lexical_bank.py tests/unit/test_lexical_leak.py -q`.
+
 ## Limits
 
 - A Ukrainian to German task accepts one German answer; a synonym counts as a failure.

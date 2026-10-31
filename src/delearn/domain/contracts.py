@@ -6,7 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 import unicodedata
 
 from delearn.repro import ResourceManifest, RunManifest
-from delearn.domain.kinds import CURRENT as KINDS
+from delearn.domain.kinds import LATEST as KINDS
 from delearn.domain.normalization import DEFAULT_POLICY, NormalizationPolicy, check_collisions
 
 NonNeg = Annotated[float, Field(ge=0, allow_inf_nan=False)]
@@ -31,8 +31,14 @@ Topic = Literal[
 ]
 
 SKILLS = get_args(Skill)
-Feature = Literal['case', 'gender', 'number', 'person', 'tense', 'mood', 'verb_form', 'auxiliary', 'separable']
-Assessment = Literal['case', 'gender', 'number', 'person', 'tense', 'mood', 'verb_form', 'auxiliary', 'separable', 'licensed_form']
+# Slot kinds that sub-choice evidence atoms may name besides the seven tracked skills.
+LexicalSkill = Literal["translate_uk_de", "translate_de_uk", "lex_gender", "lex_plural", "lex_aux", "lex_part2", "lex_praet", "lex_frame"]
+# Lexical features name the sub-choices of a stacked lexical slot; they are no morphological tags of the expected reading.
+LEXICAL_FEATURES = ('lexeme', 'reflexive', 'preposition', 'frame_case')
+Feature = Literal['case', 'gender', 'number', 'person', 'tense', 'mood', 'verb_form', 'auxiliary', 'separable',
+                  'lexeme', 'reflexive', 'preposition', 'frame_case']
+Assessment = Literal['case', 'gender', 'number', 'person', 'tense', 'mood', 'verb_form', 'auxiliary', 'separable',
+                     'licensed_form', 'lexeme', 'reflexive', 'preposition', 'frame_case']
 Case = Literal['Nom', 'Acc', 'Dat', 'Gen']
 Gender = Literal['Masc', 'Fem', 'Neut']
 
@@ -159,7 +165,7 @@ class Constraint(Strict):
         require(self.kind == KINDS.slot(self.skill).constraint_kind, 'Constraint kind differs from assessed skill')
         require(bool(self.expected_cells) and bool(self.lookup_lemma_ids), 'Expected cells and lookup lemmas required')
         require(bool(self.assessed_feature_names), 'Explicit assessed features required')
-        require(all(f == 'licensed_form' or getattr(self.expected_morph, f) is not None for f in self.assessed_feature_names), 'Assessed expected values must be known')
+        require(all(f == 'licensed_form' or f in LEXICAL_FEATURES or getattr(self.expected_morph, f) is not None for f in self.assessed_feature_names), 'Assessed expected values must be known')
         for feature, competitors in self.contrasts.items():
             require(feature in self.assessed_feature_names, 'Contrast feature must be assessed')
             require(len(competitors) == len(set(competitors)), 'Duplicate contrast value')
@@ -402,7 +408,7 @@ class Diagnosis(Strict):
 class EvidenceAtom(Strict):
     atom_id: ID
     unit_id: ID
-    skill: Skill | None
+    skill: Skill | LexicalSkill | None
     outcome: Literal["success", "failure", "neutral"]
     weight: Prob
     constraint_ids: list[ID]

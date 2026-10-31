@@ -60,8 +60,10 @@ def validate_key(key: AnswerKey, material) -> None:
     require(constraint.skill == KIND_OF[facts.direction], "Key kind differs from the translation direction")
     require(KINDS.slot(constraint.skill).unit_kind == "meaning_" + facts.direction and unit.form_id.startswith(FORM_PREFIX[facts.direction]),
             "Unit is not a meaning unit of this direction")
+    # A meaning slot of a stacked task also assesses the sub-choices of its answer: the lexeme, and for a verb the reflexive pronoun.
+    names = set(constraint.assessed_feature_names)
     require(constraint.target_lemma_id == unit.lemma_id and constraint.lookup_lemma_ids == [unit.lemma_id]
-            and constraint.assessed_feature_names == ["licensed_form"],
+            and "licensed_form" in names and names <= {"licensed_form", "lexeme", "reflexive"},
             "A translation constraint assesses the licensed form of its lemma")
     cell = CELL_PREFIX + key.exercise_id
     require(constraint.expected_cells == [cell] and key.accepted_cell_ids == [cell], "Translation cells are the synthetic task cell")
