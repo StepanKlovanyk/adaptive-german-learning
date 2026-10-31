@@ -62,14 +62,20 @@ def saturation(z, delta, weights) -> dict:
     return {name: {"rows": int(mask.sum()), "fraction": float(mask.mean()), "user_weight": float(np.sum(weights[mask]))} for name, mask in masks.items()}
 
 
-def single_start(objective: Objective, x, delta, weights, initial: np.ndarray, name: str, settings: dict) -> tuple[np.ndarray, dict]:
+def single_start(objective: Objective, x, delta, weights, initial: np.ndarray, name: str, settings: dict, bounds: np.ndarray | None = None) -> tuple[np.ndarray, dict]:
     options = {"maxiter": settings["max_iterations"], "maxfun": 15000, "ftol": settings["ftol"], "gtol": settings["gtol"], "maxls": settings["maxls"], "maxcor": settings["maxcor"]}
     initial_value = objective(initial)[0]
-    result = minimize(objective, initial, jac=True, method="L-BFGS-B", bounds=[(-20., 20.)] * x.shape[1], options=options)
+    if bounds is None:
+        lower, upper, box = -20., 20., [(-20., 20.)] * x.shape[1]
+    else:
+        if bounds.shape != (x.shape[1], 2) or np.any(bounds[:, 0] > bounds[:, 1]) or np.any(initial < bounds[:, 0]) or np.any(initial > bounds[:, 1]):
+            raise ValueError("Coefficient bounds do not fit the problem or exclude the start")
+        lower, upper, box = bounds[:, 0], bounds[:, 1], [(float(a), float(b)) for a, b in bounds]
+    result = minimize(objective, initial, jac=True, method="L-BFGS-B", bounds=box, options=options)
     value, gradient = objective(result.x)
     projected = gradient.copy()
-    projected[(result.x <= -20) & (gradient > 0)] = 0
-    projected[(result.x >= 20) & (gradient < 0)] = 0
+    projected[(result.x <= lower) & (gradient > 0)] = 0
+    projected[(result.x >= upper) & (gradient < 0)] = 0
     penalty = objective.regularization / 2 * float(np.dot(result.x[1:], result.x[1:]))
     status = {"success": bool(result.success), "status": int(result.status), "message": str(result.message), "iterations": int(result.nit), "function_evaluations": int(result.nfev), "objective": value, "data_loss": value - penalty, "regularization_penalty": penalty, "gradient_l2": float(np.linalg.norm(gradient)), "projected_gradient_inf": float(np.max(np.abs(projected))), "options": options, "coefficient_bounds": [-20, 20], "initialization": name, "initial_intercept": float(initial[0]), "initial_objective": initial_value, "loss": objective.loss, "saturation": saturation(np.asarray(x @ result.x), delta, weights)}
     return result.x, status
@@ -86,7 +92,7 @@ def accept_fit(status: dict, reference: float, controls_passed: bool, settings: 
     return not reasons, reasons
 
 
-def _run_starts(x, delta, y, weights, regularization, loss, settings, plan):
+def _run_starts(x, delta, y, weights, regularization, loss, settings, plan, bounds=None):
     if plan["loss"] != loss or plan["training_signature"] != training_signature(delta, y, weights):
         raise ValueError("Start plan does not belong to these training targets, lags and weights")
     objective = Objective(x, delta, y, weights, regularization, loss, settings["batch_rows"])
@@ -94,7 +100,7 @@ def _run_starts(x, delta, y, weights, regularization, loss, settings, plan):
     for name in STARTS:
         initial = np.zeros(x.shape[1], dtype=np.float64)
         initial[0] = plan["initial_intercepts"][name]
-        theta, status = single_start(objective, x, delta, weights, initial, name, settings)
+        theta, status = single_start(objective, x, delta, weights, initial, name, settings, bounds)
         records.append({**status, "coefficients": theta.tolist()})
         coefficients.append(theta)
     selected = min(range(len(records)), key=lambda i: (records[i]["objective"], i))
@@ -133,10 +139,10 @@ def acceptance_controls(settings: dict) -> dict:
     return _acceptance_controls(json.dumps(settings, sort_keys=True))
 
 
-def multistart_fit(x, delta, y, weights, regularization, loss, settings, plan=None):
+def multistart_fit(x, delta, y, weights, regularization, loss, settings, plan=None, bounds=None):
     controls = acceptance_controls(settings)
     plan = make_start_plan(delta, y, weights, loss, settings) if plan is None else plan
-    theta, records, selected = _run_starts(x, delta, y, weights, regularization, loss, settings, plan)
+    theta, records, selected = _run_starts(x, delta, y, weights, regularization, loss, settings, plan, bounds)
     accepted, reasons = accept_fit(records[selected], plan["reference_objective"], controls["passed"], settings)
     status = {key: value for key, value in records[selected].items() if key != "coefficients"}
     status.update({"accepted": accepted, "acceptance_reasons": reasons, "acceptance_controls_sha256": digest(controls), "training_reference_objective": plan["reference_objective"], "selected_start": STARTS[selected], "start_selection": "lowest penalized training objective; exact ties prefer registered start order", "starts": records, "total_iterations": sum(r["iterations"] for r in records), "total_function_evaluations": sum(r["function_evaluations"] for r in records), "initialization": "deterministic multistart"})

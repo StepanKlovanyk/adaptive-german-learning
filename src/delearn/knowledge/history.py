@@ -70,6 +70,26 @@ def family_indices(vocabulary: dict, model: str) -> np.ndarray:
     return np.array([i for i, name in enumerate(vocabulary["names"]) if i < 3 or any(name.startswith(p) for p in prefixes)], dtype=np.int32)
 
 
+def sign_bounds(names: list[str]) -> np.ndarray:
+    """Coefficient bounds that make success history never shorten and failure history never lengthen the half-life."""
+    bounds = np.tile([-20., 20.], (len(names), 1))
+    for i, name in enumerate(names):
+        head = name.split("|")[0]
+        if head in {"unit_success", "lemma_success", "morph_history_success"}:
+            bounds[i, 0] = 0.
+        elif head in {"unit_failure", "lemma_failure", "morph_history_failure"}:
+            bounds[i, 1] = 0.
+        elif head.startswith(("unit_", "lemma_", "morph_history")) and head != "lemma_indicator":
+            raise ValueError("Unknown history feature has no sign rule: " + name)
+    return bounds
+
+
+def check_signs(names: list[str], coefficients: np.ndarray) -> None:
+    bounds = sign_bounds(names)
+    if np.any(coefficients < bounds[:, 0]) or np.any(coefficients > bounds[:, 1]):
+        raise ValueError("Monotone coefficients violate their sign bounds")
+
+
 def build_history(frame: pl.DataFrame, vocabulary: dict, tag_map: dict[str, str]) -> tuple[sparse.csr_matrix, pl.DataFrame]:
     if frame["source_row_id"].n_unique() != frame.height or frame["user_id"].null_count():
         raise ValueError("Source rows must be unique with known users")

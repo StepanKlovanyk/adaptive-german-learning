@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 from pathlib import Path
 
 import numpy as np
@@ -11,9 +12,10 @@ from scipy import sparse
 from delearn.data.resolution import documented_tag_map
 from delearn.experiments.fit import optimize, select_regularization
 from delearn.knowledge.fitting import acceptance_controls, make_start_plan
-from delearn.knowledge.history import build_history, family_indices, fit_vocabulary
+from delearn.knowledge.history import build_history, family_indices, fit_vocabulary, sign_bounds
+from delearn.knowledge.hlr import log_losses, predict_z
 from delearn.repro import config, load_json, save_json, sha256
-from delearn.simulation.artifacts import finish, registration
+from delearn.simulation.artifacts import finish, registration, require_registration
 
 
 def ranked(users: list[str], namespace: str) -> list[str]:
@@ -112,3 +114,62 @@ def fit_models(path: Path, data_dir: Path) -> None:
     save_json(path / 'fit_summary.json', summary)
     finish(path, original_training_rows_sha256=sha256(source), original_feature_manifest_sha256=sha256(data_dir / 'features.json'),
            fit_summary=summary, original_heldout_labels_opened=False)
+
+
+GRID = (1e-6, 1e-4, .01, 1.)
+
+
+def fit_monotone(path: Path, fit_dir: Path) -> None:
+    """Refit the scheduler family under sign bounds on the same training users and select on the same validation users.
+
+    Only the scheduler training and validation artifacts of the finished fit are opened, each checked against its recorded hash.
+    """
+    require_registration(fit_dir)
+    if load_json(fit_dir / 'manifest.json')['status'] != 'completed':
+        raise ValueError('Incomplete simulation fit')
+    recorded = load_json(fit_dir / 'artifact_index.json')['files']
+    source = fit_dir / 'scheduler'
+    for name in ('model.json', 'train.npz', 'validation.npz', 'train.parquet', 'validation.parquet', 'start_plan.json'):
+        if sha256(source / name) != recorded['scheduler/' + name]['sha256']:
+            raise ValueError('Simulation fit artifact hash mismatch: ' + name)
+    model = load_json(source / 'model.json')
+    if model['family'] != 'hlr_history' or model['role'] != 'scheduler':
+        raise ValueError('Monotone refit needs the unconstrained scheduler fit')
+    if sha256(fit_dir / 'fit_config.json') != model['fit_config_sha256']:
+        raise ValueError('Fit configuration changed')
+    settings = load_json(fit_dir / 'fit_config.json')
+    plan = load_json(source / 'start_plan.json')
+    names = model['feature_names']
+    bounds = sign_bounds(names)
+    x = {split: sparse.load_npz(source / (split + '.npz')).tocsr() for split in ('train', 'validation')}
+    rows = {split: pl.read_parquet(source / (split + '.parquet')) for split in ('train', 'validation')}
+    destination = path / 'scheduler'
+    destination.mkdir()
+    candidates, fits = [], {}
+    for penalty in GRID:
+        coefficients, status = optimize(x['train'], rows['train'], penalty, 'log_loss', settings, start_plan=plan, bounds=bounds)
+        p, _, _ = predict_z(np.asarray(x['validation'] @ coefficients), rows['validation']['delta_days'].to_numpy())
+        loss = float(np.dot(rows['validation']['weight'].to_numpy(), log_losses(rows['validation']['y'].to_numpy(), p)))
+        candidates.append(dict(regularization=penalty, selection_loss=loss, optimizer=status))
+        fits[penalty] = coefficients
+        print(f'scheduler monotone lambda={penalty:g} validation={loss:.9f} accepted={status["accepted"]}', flush=True)
+    save_json(destination / 'candidates.json', candidates)
+    if any(not c['optimizer']['accepted'] for c in candidates):
+        raise RuntimeError('A registered regularization candidate was not accepted')
+    selected = select_regularization(candidates)
+    coefficients = fits[selected['regularization']]
+    np.save(destination / 'coefficients.npy', coefficients, allow_pickle=False)
+    save_json(destination / 'model.json', {
+        'schema': 'simulation-hlr-v1', 'family': 'hlr_history_monotone', 'role': 'scheduler', 'feature_names': names,
+        'coefficients_sha256': sha256(destination / 'coefficients.npy'), 'source_model_sha256': sha256(source / 'model.json'),
+        **{key: model[key] for key in ('split_sha256', 'fit_config_sha256', 'vocabulary_sha256', 'train_rows_sha256', 'validation_rows_sha256')},
+        'regularization': selected['regularization'], 'validation_log_loss': selected['selection_loss'],
+        'unconstrained_validation_log_loss': model['validation_log_loss'], 'optimizer': selected['optimizer'],
+        'sign_rule': 'success history coefficients in [0, 20], failure history coefficients in [-20, 0], others in [-20, 20]',
+        'selected_on_validation': True})
+    finish(path, source_fit_manifest_sha256=sha256(fit_dir / 'manifest.json'), original_heldout_labels_opened=False,
+           regularization=selected['regularization'], validation_log_loss=selected['selection_loss'])
+    print(json.dumps(dict(regularization=selected['regularization'], validation_log_loss=selected['selection_loss'],
+                          unconstrained_validation_log_loss=model['validation_log_loss'],
+                          head={n: round(float(c), 4) for n, c in zip(names, coefficients) if '|' not in n})))
+

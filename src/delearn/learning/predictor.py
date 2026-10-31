@@ -109,6 +109,9 @@ class FrozenHLR:
         require(coefficients.dtype == np.float64 and coefficients.shape == (len(model.feature_names),)
                 and indices.shape == coefficients.shape and np.issubdtype(indices.dtype, np.integer)
                 and (indices >= 0).all() and len(set(indices.tolist())) == len(indices), 'Invalid parameter arrays')
+        if model.model_id == 'hlr_history_monotone':
+            from delearn.knowledge.history import check_signs
+            check_signs(model.feature_names, coefficients)
         return cls(tuple(model.feature_names), tuple(float(c) for c in coefficients), encodings,
                    model_sha256=expected_sha256, calibration=calibration)
 

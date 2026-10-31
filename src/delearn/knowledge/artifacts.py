@@ -84,7 +84,7 @@ class ModelArtifact(BaseModel):
     schema_version: Literal["1.0"]
     id: str
     model_kind: Literal["constant", "leitner", "modern_hlr"]
-    model_id: Literal["constant", "leitner", "hlr_counts", "hlr_lex", "hlr_lemma_history", "hlr_morph_history", "hlr_history", "hlr_global_indicators", "hlr_lex_squared", "hlr_history_squared"]
+    model_id: Literal["constant", "leitner", "hlr_counts", "hlr_lex", "hlr_lemma_history", "hlr_morph_history", "hlr_history", "hlr_history_monotone", "hlr_global_indicators", "hlr_lex_squared", "hlr_history_squared"]
     coefficients_file: Literal["coefficients.npy"]
     coefficients_sha256: Digest
     coefficient_count: int = Field(ge=0)

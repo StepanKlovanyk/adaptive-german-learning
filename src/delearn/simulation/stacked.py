@@ -26,7 +26,7 @@ from delearn.learning.forecast import Candidate, binary_events, outcome_branches
 from delearn.learning.policy import estimated_new_seconds
 from delearn.learning.stacking import StackingScheduler
 from delearn.learning.state import Reducer, initial
-from delearn.repro import digest, save_json, sha256
+from delearn.repro import digest, load_json, save_json, sha256
 from delearn.simulation.artifacts import finish, registration, verify
 from delearn.simulation.catalog import DAY_MS, ORIGIN_MS, warm_observations
 from delearn.simulation.inference import paired, resamples
@@ -212,15 +212,15 @@ def simulate_stacked(*, predictor, keys, tasks, candidates, coefficients, order,
 _WORKER_ASSETS = None
 
 
-def _extended_assets(fit_dir: Path, catalog_dir: Path):
-    records, _, keys, candidates, predictor, coefficients, pool = _assets(fit_dir, catalog_dir)
+def _extended_assets(fit_dir: Path, catalog_dir: Path, scheduler_fit_dir: Path | None = None):
+    records, _, keys, candidates, predictor, coefficients, pool = _assets(fit_dir, catalog_dir, scheduler_fit_dir)
     tasks, composites = composite_pairs(keys, candidates)
     return records, keys, tasks, [*candidates, *composites], predictor, coefficients, pool
 
 
-def _initialize_worker(fit_dir: Path, catalog_dir: Path):
+def _initialize_worker(fit_dir: Path, catalog_dir: Path, scheduler_fit_dir: Path | None = None):
     global _WORKER_ASSETS
-    _WORKER_ASSETS = _extended_assets(fit_dir, catalog_dir)
+    _WORKER_ASSETS = _extended_assets(fit_dir, catalog_dir, scheduler_fit_dir)
 
 
 def _worker(task):
@@ -299,7 +299,8 @@ def table(summary: dict) -> str:
     return '\n'.join(lines)
 
 
-def run_stacked(path: Path, fit_dir: Path, catalog_dir: Path, learners: list[int], *, days: int, alphas: list[float], workers: int = 1):
+def run_stacked(path: Path, fit_dir: Path, catalog_dir: Path, learners: list[int], *, days: int, alphas: list[float], workers: int = 1,
+                scheduler_fit_dir: Path | None = None):
     if (not learners or len(learners) != len(set(learners)) or min(learners) < 0 or len(learners) < 2 or not 1 <= days <= 90
             or not alphas or len(alphas) != len(set(alphas)) or not all(0 < a <= 1 for a in alphas)):
         raise ValueError('Invalid learner panel, trajectory length or attached-slot cost fractions')
@@ -307,17 +308,19 @@ def run_stacked(path: Path, fit_dir: Path, catalog_dir: Path, learners: list[int
         raise ValueError('Worker count must be in 1..14')
     verify(fit_dir)
     verify(catalog_dir)
+    if scheduler_fit_dir is not None:
+        verify(scheduler_fit_dir)
     for variable in ('OMP_NUM_THREADS', 'OPENBLAS_NUM_THREADS', 'MKL_NUM_THREADS', 'POLARS_MAX_THREADS'):
         os.environ[variable] = '1'
     chosen = scenario()
     tasks = [(path, chosen, learner, alphas, days) for learner in learners]
     started = time.perf_counter()
     if workers == 1:
-        assets = _extended_assets(fit_dir, catalog_dir)
+        assets = _extended_assets(fit_dir, catalog_dir, scheduler_fit_dir)
         results = [_one_learner(task, assets) for task in tasks]
     else:
         with ProcessPoolExecutor(max_workers=min(workers, len(tasks)), mp_context=multiprocessing.get_context('spawn'),
-                                 initializer=_initialize_worker, initargs=(fit_dir, catalog_dir)) as executor:
+                                 initializer=_initialize_worker, initargs=(fit_dir, catalog_dir, scheduler_fit_dir)) as executor:
             results = list(executor.map(_worker, tasks))
     daily = pl.DataFrame([row for r in results for row in r[0]], infer_schema_length=None)
     endpoints = pl.DataFrame([row for r in results for row in r[1]], infer_schema_length=None)
@@ -330,10 +333,14 @@ def run_stacked(path: Path, fit_dir: Path, catalog_dir: Path, learners: list[int
     completed = sum(r['actions'] for r in measurements)
     save_json(path / 'benchmark.json', dict(elapsed_seconds=elapsed, completed_actions=completed, actions_per_second=completed / elapsed,
                                             workers=workers, per_trajectory=measurements))
-    save_json(path / 'resolved.json', dict(scenario=chosen, learners=learners, days=days, alphas=alphas, policies=list(POLICIES),
-                                           rules=RULES, fit_manifest_sha256=sha256(fit_dir / 'manifest.json'),
-                                           catalog_manifest_sha256=sha256(catalog_dir / 'manifest.json'),
-                                           forecast_kernel='binary_recall_v2', status='exploratory, outside the registered protocol'))
+    resolved = dict(scenario=chosen, learners=learners, days=days, alphas=alphas, policies=list(POLICIES),
+                    rules=RULES, fit_manifest_sha256=sha256(fit_dir / 'manifest.json'),
+                    catalog_manifest_sha256=sha256(catalog_dir / 'manifest.json'),
+                    forecast_kernel='binary_recall_v2', status='exploratory, outside the registered protocol')
+    if scheduler_fit_dir is not None:
+        resolved.update(scheduler_model_sha256=sha256(scheduler_fit_dir / 'scheduler/model.json'),
+                        scheduler_model_family=load_json(scheduler_fit_dir / 'scheduler/model.json')['family'])
+    save_json(path / 'resolved.json', resolved)
     finish(path, learners=len(learners), days=days, alphas=alphas, scenario=chosen['name'], forecast_kernel='binary_recall_v2')
     print(table(summary))
     print(f'elapsed={elapsed:.1f}s actions={completed} actions_per_second={completed / elapsed:.2f} workers={workers}')

@@ -295,3 +295,36 @@ A result against them is reported as found.
   the one-slot planner v2.
 - A short smoke run shows that the pipeline works, not a day-90 effect. Only a longer panel, sized after the smoke
   timings, can speak to the hypotheses.
+
+## Exploratory variant: a monotone scheduler model
+
+The scheduler's model (`hlr_history`) is an unconstrained half-life regression, and an unconstrained fit can give a
+success-history feature a negative coefficient. On the scheduler split the fitted coefficients are bias 9.50,
+`unit_success` +0.348, `unit_failure` -0.757, `lemma_success` -0.866 and `lemma_failure` -0.760. Every answer also
+raises the lemma's history count, so one more correct answer shortens the believed half-life unless the lemma count is
+about six times the unit count. The hidden learner of the simulation does not behave that way (its `unit_success` is
+positive), so the planner believes that reviewing a word makes it less durable, and its belief updates are poor.
+
+The monotone variant (`hlr_history_monotone`) is the same model and the same features fitted under sign bounds: the
+coefficients of the success-history features (`unit_success`, `lemma_success`, `morph_history_success|*`) lie in
+[0, 20], those of the failure-history features (`unit_failure`, `lemma_failure`, `morph_history_failure|*`) in
+[-20, 0], and all others in [-20, 20]. A wholly correct answer therefore never shortens a believed half-life and a
+wholly wrong one never lengthens it. A partly right answer updates each history with its own sign: a right sub-choice
+inside a wrong slot can lengthen the half-life through its feature history, and a wrong anchor shortens the attached
+unit through the shared lemma history even when the attached slot was right. A history feature whose name has no sign
+rule is rejected rather than left unbounded.
+
+`fit-monotone` refits it on the same training users of an existing fit, over the same regularization grid, and selects
+on the same validation users. It opens only that fit's `scheduler` training and validation artifacts, each checked
+against its recorded hash, and writes a run directory whose `scheduler/` can replace the original one:
+
+```powershell
+uv run python -m delearn.simulation fit-monotone --fit-dir runs/simulation-fit --run simulation-fit-monotone
+uv run python -m delearn.simulation stacked --fit-dir runs/simulation-fit --catalog-dir runs/simulation-catalog --scheduler-fit-dir runs/simulation-fit-monotone --learners 10 --days 3 --run simulation-stacked-monotone
+```
+
+`stacked` and `panel` take the optional `--scheduler-fit-dir`; the simulator model, the catalog and the encounters still
+come from `--fit-dir`. Without it every output, including `resolved.json`, is as before. With it the run records the
+scheduler model hash and family and is marked exploratory. The registered `pilot`, `run`, `sensitivity` and `rerun`
+commands have no such option: **the registered numbers stay on the original model**, and runs with the monotone model
+are exploratory comparisons beside them.

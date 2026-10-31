@@ -18,7 +18,7 @@ import psutil
 from delearn.learning.forecast import binary_events
 from delearn.learning.policy import Scheduler
 from delearn.learning.state import Reducer, initial
-from delearn.repro import canonical, digest, save_json, sha256
+from delearn.repro import canonical, digest, load_json, save_json, sha256
 from delearn.simulation.artifacts import finish, registration, verify
 from delearn.simulation.catalog import DAY_MS, ORIGIN_MS, load_catalog, load_predictor, warm_observations
 from delearn.simulation.learner import Learner
@@ -183,11 +183,13 @@ def simulate_policy(*, records, encodings, keys, candidates, predictor, coeffici
 _WORKER_ASSETS = None
 
 
-def _assets(fit_dir: Path, catalog_dir: Path):
+def _assets(fit_dir: Path, catalog_dir: Path, scheduler_fit_dir: Path | None = None):
     records, encodings, keys, candidates = load_catalog(catalog_dir)
     if len(records) != registration()['catalog_units'] or len({c.unit_id for c in candidates}) != len(records):
         raise ValueError('Registered simulation requires the complete unique frozen catalog')
-    predictor = load_predictor(fit_dir, 'scheduler', encodings)
+    # Only the exploratory option may bring the monotone model, so it can never run unmarked.
+    predictor = load_predictor(fit_dir if scheduler_fit_dir is None else scheduler_fit_dir, 'scheduler', encodings,
+                               monotone=scheduler_fit_dir is not None)
     true_predictor = load_predictor(fit_dir, 'simulator', encodings)
     if true_predictor.names != ('bias', 'unit_success', 'unit_failure'):
         raise ValueError('Wrong hidden feature family')
@@ -197,9 +199,9 @@ def _assets(fit_dir: Path, catalog_dir: Path):
     return records, encodings, keys, candidates, predictor, true_predictor.coefficients, pool
 
 
-def _initialize_worker(fit_dir: Path, catalog_dir: Path):
+def _initialize_worker(fit_dir: Path, catalog_dir: Path, scheduler_fit_dir: Path | None = None):
     global _WORKER_ASSETS
-    _WORKER_ASSETS = _assets(fit_dir, catalog_dir)
+    _WORKER_ASSETS = _assets(fit_dir, catalog_dir, scheduler_fit_dir)
 
 
 def _worker(task):
@@ -240,11 +242,11 @@ def _one_learner(task, assets):
     return endpoints, measurements
 
 
-def _parallel(tasks, workers, fit_dir, catalog_dir, resources):
+def _parallel(tasks, workers, fit_dir, catalog_dir, resources, scheduler_fit_dir=None):
     # At most one in-flight learner per worker. No all-cohort event logs or
     # checkpoints cross process boundaries; workers flush their own evidence.
     with ProcessPoolExecutor(max_workers=workers, mp_context=multiprocessing.get_context('spawn'),
-                             initializer=_initialize_worker, initargs=(fit_dir, catalog_dir)) as executor:
+                             initializer=_initialize_worker, initargs=(fit_dir, catalog_dir, scheduler_fit_dir)) as executor:
         iterator = iter(enumerate(tasks))
         pending = {executor.submit(_worker, task): index for index, task in [next(iterator) for _ in range(min(workers, len(tasks)))]}
         try:
@@ -273,7 +275,7 @@ def _parallel(tasks, workers, fit_dir, catalog_dir, resources):
 
 def run_panel(path: Path, fit_dir: Path, catalog_dir: Path, scenario: dict, learners: list[int], *,
               interval: float, policies: list[str] | None = None, days: int = 90, finalize: bool = True,
-              workers: int = 1):
+              workers: int = 1, scheduler_fit_dir: Path | None = None):
     selected_policies = registration()['policies'] if policies is None else policies
     if (not learners or len(learners) != len(set(learners)) or min(learners) < 0
             or not selected_policies or len(selected_policies) != len(set(selected_policies))
@@ -283,15 +285,17 @@ def run_panel(path: Path, fit_dir: Path, catalog_dir: Path, scenario: dict, lear
         raise ValueError('Worker count must be in 1..14')
     verify(fit_dir)
     verify(catalog_dir)
+    if scheduler_fit_dir is not None:
+        verify(scheduler_fit_dir)
     for variable in ('OMP_NUM_THREADS', 'OPENBLAS_NUM_THREADS', 'MKL_NUM_THREADS', 'POLARS_MAX_THREADS'):
         os.environ[variable] = '1'
-    assets = _assets(fit_dir, catalog_dir)
+    assets = _assets(fit_dir, catalog_dir, scheduler_fit_dir)
     tasks = [(path, scenario, learner, interval, selected_policies, days) for learner in learners]
     started = time.perf_counter()
     results = [None]*len(learners)
     resources = {'sampled_aggregate_peak_rss_bytes': psutil.Process().memory_info().rss}
     stream = (enumerate(_one_learner(task, assets) for task in tasks) if workers == 1 else
-              _parallel(tasks, min(workers, len(tasks)), fit_dir, catalog_dir, resources))
+              _parallel(tasks, min(workers, len(tasks)), fit_dir, catalog_dir, resources, scheduler_fit_dir))
     for completed, (index, result) in enumerate(stream, 1):
         results[index] = result
         save_json(path/'progress.json', {'completed_learners': completed, 'planned_learners': len(learners)})
@@ -307,12 +311,17 @@ def run_panel(path: Path, fit_dir: Path, catalog_dir: Path, scenario: dict, lear
               'aggregate_memory_sampling_seconds': .5 if workers > 1 else None,
               'peak_rss_bytes': max((r['peak_rss_bytes'] for r in measurements), default=0),
               'warmup_excluded_from_action_count_but_included_in_wall_seconds': True})
-    save_json(path / 'resolved.json', dict(scenario=scenario, learners=learners, days=days, fixed_interval=interval,
-                                         policies=selected_policies, fit_manifest_sha256=sha256(fit_dir/'manifest.json'),
-                                         catalog_manifest_sha256=sha256(catalog_dir/'manifest.json'),
-                                         simulator_model_sha256=sha256(fit_dir/'simulator/model.json'),
-                                         scheduler_model_sha256=sha256(fit_dir/'scheduler/model.json'),
-                                         scheduler_calibration='identity', model_relation='nested HLR family, disjoint fitted users'))
+    resolved = dict(scenario=scenario, learners=learners, days=days, fixed_interval=interval,
+                    policies=selected_policies, fit_manifest_sha256=sha256(fit_dir/'manifest.json'),
+                    catalog_manifest_sha256=sha256(catalog_dir/'manifest.json'),
+                    simulator_model_sha256=sha256(fit_dir/'simulator/model.json'),
+                    scheduler_model_sha256=sha256(fit_dir/'scheduler/model.json'),
+                    scheduler_calibration='identity', model_relation='nested HLR family, disjoint fitted users')
+    if scheduler_fit_dir is not None:
+        resolved.update(scheduler_model_sha256=sha256(scheduler_fit_dir/'scheduler/model.json'),
+                        scheduler_model_family=load_json(scheduler_fit_dir/'scheduler/model.json')['family'],
+                        status='exploratory, outside the registered protocol')
+    save_json(path / 'resolved.json', resolved)
     if finalize:
         finish(path, learners=len(learners), days=days, scenario=scenario['name'],
                forecast_kernel='binary_recall_v1', observation_interface='binary_recall_v1')
