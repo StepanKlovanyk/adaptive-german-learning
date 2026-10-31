@@ -138,11 +138,11 @@ def load_catalog(path: Path):
     return records, encodings, keys, candidates
 
 
-def load_predictor(fit_dir: Path, role: str, encodings: list[UnitEncoding]) -> FrozenHLR:
+def load_predictor(fit_dir: Path, role: str, encodings: list[UnitEncoding], *, monotone: bool = False) -> FrozenHLR:
     from delearn.knowledge.artifacts import OptimizerStatus
     directory = fit_dir / role
     model = load_json(directory / 'model.json')
-    expected_family = {'simulator': 'hlr_counts', 'scheduler': 'hlr_history'}.get(role)
+    expected_family = {'simulator': 'hlr_counts', 'scheduler': 'hlr_history_monotone' if monotone else 'hlr_history'}.get(role)
     if expected_family is None or model.get('schema') != 'simulation-hlr-v1' or model.get('role') != role or model.get('family') != expected_family:
         raise ValueError('Simulation role and fitted feature family differ')
     status = OptimizerStatus.model_validate_json(json.dumps(model['optimizer']))
@@ -151,6 +151,9 @@ def load_predictor(fit_dir: Path, role: str, encodings: list[UnitEncoding]) -> F
     coefficients = np.load(directory / 'coefficients.npy', allow_pickle=False)
     if coefficients.dtype != np.float64 or coefficients.shape != (len(model['feature_names']),):
         raise ValueError('Invalid simulation parameter array')
+    if monotone:
+        from delearn.knowledge.history import check_signs
+        check_signs(model['feature_names'], coefficients)
     return FrozenHLR(tuple(model['feature_names']), tuple(float(x) for x in coefficients), encodings,
                      model_sha256=sha256(directory / 'model.json'))
 

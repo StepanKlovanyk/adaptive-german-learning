@@ -99,6 +99,7 @@ class PredictorConfig(Strict):
         "hlr_lemma_history",
         "hlr_morph_history",
         "hlr_history",
+        "hlr_history_monotone",
         "hlr_global_indicators",
         "hlr_lex_squared",
         "hlr_history_squared",

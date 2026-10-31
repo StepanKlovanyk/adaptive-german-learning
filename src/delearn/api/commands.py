@@ -33,6 +33,12 @@ def add_parsers(sub):
     model.add_argument("--bank", type=Path, required=True)
     model.add_argument("--output", type=Path, default=Path("data/models/app"))
     model.add_argument("--encodings", type=Path)
+    monotone = app.add_parser(
+        "fit-monotone-model",
+        help="Fit the sign-bounded history model and its validation temperature on the frozen E1 features",
+    )
+    monotone.add_argument("--data-dir", type=Path, required=True)
+    monotone.add_argument("--output", type=Path, default=Path("data/models/hlr_history_monotone"))
     init = app.add_parser("init")
     init.add_argument("--db", type=Path, required=True)
     serve = app.add_parser("serve")
@@ -85,6 +91,13 @@ def execute(args):
             encodings_file=args.encodings,
         )
         print(json.dumps(result, ensure_ascii=False, sort_keys=True))
+    elif args.operation == "fit-monotone-model":
+        from delearn.experiments.runtime import configure_threads
+
+        configure_threads()  # before the numerical libraries load
+        from delearn.experiments.monotone import fit_app_model
+
+        print(json.dumps(fit_app_model(args.data_dir, args.output), ensure_ascii=False, sort_keys=True))
     elif args.operation == "init":
         from delearn.storage.database import migrate
 

@@ -42,6 +42,32 @@ receives `temperature`, not that inverse. `setup.json` records the model JSON,
 coefficient/index, complete calibration artifact, bank and unit-encoding hashes,
 as well as the deployed predictor identity. No test-set metric is computed.
 
+## Optional sign-bounded model
+
+The frozen `hlr_history` is an unconstrained regression, and its coefficients let one more correct answer *shorten* the
+believed half-life: `lemma_success` is strongly negative and the lemma's history count grows with every answer (the
+app model has `unit_success` +0.43, `lemma_success` -0.88 and `lemma_failure` -0.87). The monotone variant,
+`hlr_history_monotone`, uses the same features fitted under sign bounds: success-history coefficients in [0, 20],
+failure-history coefficients in [-20, 0], the rest in [-20, 20]. A wholly correct answer then never shortens a half-life
+and a wholly wrong one never lengthens it. A partly right answer updates each history with its own sign: a right
+sub-choice inside a wrong slot can lengthen the half-life through its feature history, and a wrong anchor shortens the
+attached unit through the shared lemma history even when the attached slot was right.
+
+It is produced from the frozen E1 features. Training users fit the coefficients, validation users select the
+regularization (the same grid as E1) and fit one temperature for all validation users; test rows are never opened:
+
+```powershell
+uv run dlab app fit-monotone-model --data-dir runs/e1-german-data --output data/models/hlr_history_monotone
+uv run dlab app setup-model --model-dir data/models/hlr_history_monotone --calibrators data/models/hlr_history_monotone/temperature.json --bank data/processed/app-bank.json --output data/models/app-monotone
+```
+
+The output directory has the same layout as an E1 model directory plus `temperature.json` (the temperature map with the
+hash of the model it was fitted for) and `fit.json` (candidates, selection and the sign rule). `setup-model` checks this
+pair against its own recorded hashes instead of the frozen default: the map must name the model's `model.json` hash and
+the coefficients must respect the sign bounds. The pair `hlr_history` with the frozen `T=2.5030548448775112` is checked
+exactly as before. The registered E1 protocol, its numbers and the frozen default setup are unchanged; the monotone model
+is an exploratory alternative, and its temperature is a validation fit, not evaluated app calibration.
+
 ## Unit mapping and limits
 
 The bank is the canonical unit catalog. Every material/key/certificate is checked

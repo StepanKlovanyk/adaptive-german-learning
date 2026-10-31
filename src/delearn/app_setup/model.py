@@ -8,9 +8,12 @@ import shutil
 import tempfile
 from pathlib import Path
 
+import numpy as np
+
 from delearn.api.models import BankBundle, PredictorConfig
 from delearn.domain.contracts import require
 from delearn.knowledge.artifacts import ModelArtifact
+from delearn.knowledge.history import sign_bounds
 from delearn.learning.predictor import Calibration, FrozenHLR, UnitEncoding
 from delearn.repro import digest, save_json, sha256
 
@@ -76,8 +79,10 @@ def setup_model(
     model = ModelArtifact.model_validate_json(
         (model_directory / "model.json").read_text(encoding="utf-8")
     )
+    monotone = model.model_id == "hlr_history_monotone"
     require(
-        model.model_id == "hlr_history", "Default setup requires frozen hlr_history"
+        monotone or model.model_id == "hlr_history",
+        "Default setup requires frozen hlr_history or the monotone variant",
     )
     source_hashes = {
         name: sha256(model_directory / name)
@@ -88,28 +93,52 @@ def setup_model(
     fits = [
         f
         for f in raw["fits"]
-        if f["model"] == "hlr_history" and f["method"] == "temperature"
+        if f["model"] == model.model_id and f["method"] == "temperature"
     ]
     require(
         len(fits) == 1, "Expected exactly one all-validation history temperature map"
     )
     fit = fits[0]
-    require(
-        fit.get("training_users") == 1438 and fit.get("training_rows") == 141861,
-        "Map must record the complete frozen validation panel, not a fold or test fit",
-    )
     temperature, parameter = fit["temperature"], fit["parameter"]
-    require(
-        type(temperature) in (int, float)
-        and math.isfinite(temperature)
-        and type(parameter) in (int, float)
-        and math.isfinite(parameter)
-        and parameter > 0
-        and math.isclose(temperature, DEFAULT_TEMPERATURE, rel_tol=0, abs_tol=1e-15)
-        and fit["optimizer_success"] is True
-        and math.isclose(1 / parameter, temperature, rel_tol=1e-14),
-        "Map does not match the frozen engineering default",
-    )
+    if monotone:
+        # No frozen default exists for this model: the map must be the one fitted with it.
+        coefficients = np.load(model_directory / "coefficients.npy", allow_pickle=False)
+        bounds = sign_bounds(model.feature_names)
+        require(
+            fit.get("model_sha256") == source_hashes["model.json"]
+            and fit.get("training_users", 0) > 0
+            and fit.get("training_rows", 0) > 0
+            and type(temperature) in (int, float)
+            and math.isfinite(temperature)
+            and type(parameter) in (int, float)
+            and math.isfinite(parameter)
+            and parameter > 0
+            and fit["optimizer_success"] is True
+            and math.isclose(1 / parameter, temperature, rel_tol=1e-14),
+            "Map does not belong to this monotone model",
+        )
+        require(
+            coefficients.shape == (len(bounds),)
+            and bool(np.all((coefficients >= bounds[:, 0]) & (coefficients <= bounds[:, 1]))),
+            "Monotone model coefficients violate their sign bounds",
+        )
+    else:
+        require(
+            fit.get("training_users") == 1438 and fit.get("training_rows") == 141861,
+            "Map must record the complete frozen validation panel, not a fold or test fit",
+        )
+        require(
+            type(temperature) in (int, float)
+            and math.isfinite(temperature)
+            and type(parameter) in (int, float)
+            and math.isfinite(parameter)
+            and parameter > 0
+            and math.isclose(temperature, DEFAULT_TEMPERATURE, rel_tol=0, abs_tol=1e-15)
+            and fit["optimizer_success"] is True
+            and math.isclose(1 / parameter, temperature, rel_tol=1e-14),
+            "Map does not match the frozen engineering default",
+        )
+    applied = temperature if monotone else DEFAULT_TEMPERATURE
     bundle = BankBundle.model_validate_json(bank.read_text(encoding="utf-8"))
     encodings = catalog(bundle, model.feature_names)
     if encodings_file is not None:
@@ -128,7 +157,7 @@ def setup_model(
     # The original artifact uses a shorter decimal spelling. It and the
     # documented product literal parse to the same float64 value. Authenticate
     # the original bytes and record the source and configured values.
-    calibration = Calibration(kind="logit_temperature", parameter=DEFAULT_TEMPERATURE)
+    calibration = Calibration(kind="logit_temperature", parameter=applied)
     predictor = FrozenHLR.load(
         model_directory,
         encodings,
@@ -153,17 +182,18 @@ def setup_model(
         )
         config = PredictorConfig(
             model_directory=output.resolve().as_posix(),
+            model_id=model.model_id,
             model_sha256=source_hashes["model.json"],
             encodings=encodings,
             calibration=calibration,
         )
         save_json(temporary / "predictor.json", config.model_dump(mode="json"))
         result = {
-            "model_id": "hlr_history",
+            "model_id": model.model_id,
             "model_files": source_hashes,
             "calibrators_sha256": map_hash,
             "bank_sha256": bank_hash,
-            "temperature": DEFAULT_TEMPERATURE,
+            "temperature": applied,
             "artifact_temperature": temperature,
             "units": len(encodings),
             "encodings_sha256": digest([e.model_dump(mode="json") for e in encodings]),
@@ -175,7 +205,9 @@ def setup_model(
             "reviewed_encodings_sha256": sha256(encodings_file)
             if encodings_file
             else None,
-            "interpretation": "Engineering default; not independently evaluated app calibration or learning efficacy.",
+            "interpretation": "Exploratory sign-bounded model and its validation temperature; not independently evaluated app calibration or learning efficacy."
+            if monotone
+            else "Engineering default; not independently evaluated app calibration or learning efficacy.",
         }
         save_json(temporary / "setup.json", result)
         temporary.rename(output)
