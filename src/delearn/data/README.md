@@ -51,3 +51,10 @@ key field records its provenance. See [lexical inventory](../../../docs/lexical-
 from the lexical inventory by `uv run python -m delearn.translation build`; `translation-curation.json`
 lists the few display forms and the one grammar-function exclusion that a rule cannot derive.
 See [translation bank](../../../docs/lexical-inventory.md#translation-bank).
+
+`lexical-bank.json` holds the one-slot and two-slot lexical tasks built from the lexical inventory and
+`lexical-judgements.json` by `python -m delearn.lexical build`; `uv run python -m delearn.lexical validate`
+checks that the packaged file equals a fresh build. `lexical-judgements.json` holds the
+verdicts of a judge model on model-written Ukrainian prompts, frames and not-accepted prepositions, with the
+judged text repeated. Both carry inventory-derived text and, like the inventory, are redistributed under
+CC BY-SA 4.0, as is `translation-bank.json`. See [lexical inventory](../../../docs/lexical-inventory.md).
