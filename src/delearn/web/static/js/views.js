@@ -47,6 +47,9 @@ window.Views = (function () {
     lessons: 'Заняття',
     mobility: 'Мобільність'
   };
+  // Topics the packaged banks and their balance quotas cover (the twelve DTZ fields). The server also
+  // accepts general, appointments and travel, but no task carries them, so they are not offered as chips.
+  var OFFERED_TOPICS = ['work', 'housing', 'shopping', 'authorities', 'health', 'job_search', 'education', 'finance', 'children', 'media', 'lessons', 'mobility'];
 
   // Keyboard hint with key caps; the text content reads as one plain sentence.
   function kbd(label) { return '<kbd>' + label + '</kbd>'; }
@@ -82,7 +85,8 @@ window.Views = (function () {
   }
 
   function start(prefs, offline, catalog) {
-    var topicIds = (catalog && catalog.topics) || Object.keys(TOPICS);
+    var topicIds = ((catalog && catalog.topics) || OFFERED_TOPICS)
+      .filter(function (id) { return OFFERED_TOPICS.indexOf(id) !== -1; });
     var skillIds = (catalog && catalog.skills) || [];
     var skillLabels = (catalog && catalog.skillLabels) || {};
     var budgets = M.start.budgets.map(function (b) {

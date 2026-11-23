@@ -36,6 +36,21 @@ def test_browser_start_default_sends_unrestricted_session(browser_app):
     }
 
 
+def test_browser_start_offers_only_topics_with_tasks(browser_app):
+    b, page = browser_app, browser_app.page
+    b.login()
+    page.locator("#scope-toggle").click()
+    offered = page.locator(".chip[data-topic]:not([data-topic=''])").evaluate_all(
+        "els => els.map(el => el.dataset.topic)"
+    )
+    assert sorted(offered) == sorted([
+        "work", "housing", "shopping", "authorities", "health", "job_search",
+        "education", "finance", "children", "media", "lessons", "mobility",
+    ])
+    for absent in ("general", "appointments", "travel"):
+        expect(page.locator(f'.chip[data-topic="{absent}"]')).to_have_count(0)
+
+
 def test_browser_start_controls_selection_hints_reset_and_keyboard(browser_app):
     b, page = browser_app, browser_app.page
     b.login()
