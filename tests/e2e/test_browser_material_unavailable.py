@@ -11,7 +11,8 @@ pytestmark = pytest.mark.e2e
 def test_browser_queued_material_explains_operator_action(browser_app):
     b, page = browser_app, browser_app.page
     b.login()
-    page.get_by_role("button", name="Jobcenter", exact=True).click()
+    page.locator("#scope-toggle").click()
+    page.locator('.chip[data-topic="work"]').click()
     page.locator("#start-btn").click()
     expect(page.locator("#content-title")).to_be_visible()
     expect(page.locator(".state-panel")).to_contain_text("оператор")

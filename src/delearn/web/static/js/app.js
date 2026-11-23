@@ -8,7 +8,8 @@
   var ackKeys = ['received_at_ms', 'elapsed_ms', 'interruption_ms'];
   var recoveryNote = false;
   var state = readRecord(), session = null, view = null, feedback = null;
-  var prefs = { budget: 10, situation: null, focus: '' };
+  var prefs = { budget: 10, topics: [], skills: [], format: 'auto', open: false };
+  var catalog = null;
   var screen = '', busy = false, epoch = 0, retryAction = null, reconnect = null;
   // explaining: the optional explanation in flight, {answerId, failed}; report: the open report form, {answerId, text}.
   var explaining = null, report = null, explanationResults = Object.create(null);
@@ -235,6 +236,7 @@
     if (response.status === 202) {
       var readiness = await Api.get('/readiness');
       if (ticket !== epoch) return;
+      if (readiness.ready_items > 0) prefs.open = true;
       show(V.pending(response.data, readiness.ready_items === 0), 'content', 'content-title');
       return;
     }
@@ -421,49 +423,62 @@
     feedback = null; view = null; report = null;
     if (ticket === epoch) await exercise();
   }
-  function focusText() {
-    return [document.getElementById('focus-input').value, prefs.situation].filter(Boolean).join(' ');
+  function toggleItem(list, id) {
+    var i = list.indexOf(id);
+    if (i === -1) list.push(id); else list.splice(i, 1);
   }
-  function renderFocusError(message) {
-    var input = document.getElementById('focus-input'), note = document.getElementById('focus-error');
-    if (!message) {
-      input.removeAttribute('aria-invalid'); input.setAttribute('aria-describedby', 'focus-hint');
-      if (note) note.remove();
-      return;
+  function syncStart() {
+    var toggle = document.getElementById('scope-toggle'), panel = document.getElementById('scope-panel');
+    if (toggle && panel) {
+      toggle.setAttribute('aria-expanded', String(prefs.open));
+      panel.hidden = !prefs.open;
     }
-    input.setAttribute('aria-invalid', 'true'); input.setAttribute('aria-describedby', 'focus-hint focus-error');
-    if (!note) {
-      note = document.createElement('p'); note.id = 'focus-error'; note.className = 'field-error'; note.setAttribute('role', 'alert');
-      document.getElementById('focus-hint').after(note);
+    main.querySelectorAll('.chip[data-topic]').forEach(function (c) {
+      var id = c.dataset.topic;
+      c.setAttribute('aria-pressed', String(id === '' ? prefs.topics.length === 0 : prefs.topics.indexOf(id) !== -1));
+    });
+    main.querySelectorAll('.chip[data-skill]').forEach(function (c) {
+      var id = c.dataset.skill;
+      c.setAttribute('aria-pressed', String(id === '' ? prefs.skills.length === 0 : prefs.skills.indexOf(id) !== -1));
+    });
+    main.querySelectorAll('input[name="format"]').forEach(function (r) { r.checked = r.value === prefs.format; });
+    var hint = document.getElementById('scope-hint');
+    if (hint) {
+      var text = V.scopeHint(prefs);
+      hint.textContent = text;
+      hint.hidden = !text;
     }
-    note.textContent = message;
+    var summary = document.getElementById('scope-summary');
+    if (summary) summary.textContent = V.scopeSummary(prefs, catalog);
   }
-  function validateFocus() {
-    var tooLong = Array.from(focusText()).length > V.focusMax;
-    renderFocusError(tooLong ? 'Запит задовгий: не більше ' + V.focusMax + ' символів.' : null);
-    return !tooLong;
-  }
-  async function start() {
-    if (!validateFocus()) { focus('focus-input'); return; }
-    var ticket = epoch, rev = state.rev, text = focusText();
-    prefs.budget = Number(document.querySelector('input[name="budget"]:checked').value);
-    prefs.focus = document.getElementById('focus-input').value;
+  async function createSession(budget, topics, skills, format) {
+    var ticket = epoch, rev = state.rev;
     // Pending feedback of the saved session must be shown before any new session is created.
     if (state.sessionId) {
       var recheck = await sessionGet('/sessions/' + encodeURIComponent(state.sessionId));
       if (recheck.pending_feedback) { go('exercise'); return; }
     }
-    var parsed = await Api.post('/scope/parse', { text: text });
-    if (ticket !== epoch) return;
-    if (parsed.unresolved) {
-      renderFocusError('Запит не розпізнано повністю. Нерозпізнані частини: ' + parsed.unrecognized_fragments.join('; ') + '. Виправте або очистіть поле. Відомі навички: ' + Object.values(parsed.skill_labels).join('; ') + '.');
-      focus('focus-input'); return;
-    }
-    session = await Api.post('/sessions', { budget_seconds: prefs.budget * 60, topics: parsed.topics, skills: parsed.skills, format: 'auto' });
+    session = await Api.post('/sessions', {
+      budget_seconds: budget * 60,
+      topics: topics.slice(),
+      skills: skills.slice(),
+      format: format
+    });
     // The revision seen before the request: a tab that was overtaken must not write the new session pointer.
     state = { sessionId: session.id, rev: rev }; timer = { active: 0, interrupted: 0 }; view = null; feedback = null; await persist();
-    // The new session is saved either way; navigate only if the user is still on the start screen.
+    // The new session is saved either way; navigate only if the user is still on the originating screen.
     if (ticket === epoch) go('exercise');
+  }
+  async function start() {
+    var startButton = document.getElementById('start-btn');
+    if (startButton && startButton.disabled) return;
+    prefs.budget = Number(document.querySelector('input[name="budget"]:checked').value);
+    prefs.format = document.querySelector('input[name="format"]:checked').value;
+    await createSession(prefs.budget, prefs.topics, prefs.skills, prefs.format);
+  }
+  async function startUnrestricted() {
+    prefs.topics = []; prefs.skills = []; prefs.format = 'auto'; prefs.open = false;
+    await createSession(prefs.budget, [], [], 'auto');
   }
   async function route() {
     var ticket = ++epoch;
@@ -480,10 +495,16 @@
       if (path === 'summary' && state.sessionId) {
         var s = await sessionGet('/sessions/' + encodeURIComponent(state.sessionId) + '/summary');
         if (ticket !== epoch) return;
-        show(V.summary(s), 'summary', 'summary-title'); return;
+        if (s.reason === 'content_pending' || (s.reason === 'no_eligible_item' && s.items_done === 0 && s.items_answered === 0)) prefs.open = true;
+        show(V.summary(s, prefs, catalog), 'summary', 'summary-title'); return;
       }
       await Api.get('/readiness'); if (ticket !== epoch) return;
-      show(V.start(prefs, false), 'start', 'start-title');
+      if (!catalog) {
+        var scope = await Api.post('/scope/parse', { text: '' });
+        if (ticket !== epoch) return;
+        catalog = { topics: scope.allowed_topics, skills: scope.allowed_skills, skillLabels: scope.skill_labels };
+      }
+      show(V.start(prefs, false, catalog), 'start', 'start-title');
       if (state.sessionId) {
         var resume = document.createElement('button'); resume.type = 'button'; resume.className = 'btn btn--secondary'; resume.id = 'resume-btn'; resume.textContent = 'Повернутися до сесії'; main.querySelector('.footer-row').prepend(resume);
         var startButton = document.getElementById('start-btn');
@@ -502,7 +523,7 @@
       if (error.stale) { reconcile(); return; }
       if (error.status === 401) show(V.login(), 'login', 'secret');
       else if (path === 'start') {
-        show(V.start(prefs, true), 'offline', 'start-title');
+        show(V.start(prefs, true, catalog), 'offline', 'start-title');
         reconnect = setTimeout(route, 4000);
       } else fail(error, route);
     }
@@ -576,9 +597,12 @@
       catch (error) { show(V.login(error.message), 'login', 'secret'); }
     });
   });
+  main.addEventListener('change', function (e) {
+    if (e.target.name === 'budget') { prefs.budget = Number(e.target.value); syncStart(); }
+    if (e.target.name === 'format') { prefs.format = e.target.value; syncStart(); }
+  });
   main.addEventListener('input', function (e) {
     if (e.target.id === 'flag-reason') { report.text = e.target.value; return; }
-    if (e.target.id === 'focus-input') { if (document.getElementById('focus-error')) validateFocus(); return; }
     if (e.target.dataset.control && view && view.kind === 'stacked') {
       view.values[e.target.dataset.control] = e.target.value;
       clearStackedError(e.target);
@@ -593,13 +617,27 @@
     if (option) { select(option.dataset.option, option.dataset.control); return; }
     var ch = t.closest('.char');
     if (ch && view && !busy) { insertChar(ch.dataset.char, ch.dataset.for); return; }
+    if (t.closest('#scope-toggle')) { prefs.open = !prefs.open; syncStart(); return; }
     var chip = t.closest('.chip');
     if (chip) {
-      prefs.situation = chip.getAttribute('aria-pressed') === 'true' ? null : chip.dataset.situation;
-      main.querySelectorAll('.chip').forEach(function (c) { c.setAttribute('aria-pressed', String(c.dataset.situation === prefs.situation)); });
-      if (document.getElementById('focus-error')) validateFocus();
+      if (chip.dataset.topic !== undefined) {
+        if (chip.dataset.topic === '') prefs.topics = [];
+        else toggleItem(prefs.topics, chip.dataset.topic);
+        syncStart();
+      } else if (chip.dataset.skill !== undefined) {
+        if (chip.dataset.skill === '') prefs.skills = [];
+        else toggleItem(prefs.skills, chip.dataset.skill);
+        syncStart();
+      }
       return;
     }
+    if (t.closest('#reset-scope')) {
+      prefs.topics = []; prefs.skills = []; prefs.format = 'auto';
+      syncStart();
+      return;
+    }
+    if (t.closest('#change-selection-btn')) { prefs.open = true; go('start'); return; }
+    if (t.closest('#start-unrestricted-btn')) { action(startUnrestricted); return; }
     if (t.closest('#submit-btn') && !t.closest('#typed-form')) submit();
     if (t.closest('#dont-know')) submit('dont_know');
     if (t.closest('#continue-btn')) action(acknowledge);

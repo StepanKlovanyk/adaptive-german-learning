@@ -1,6 +1,15 @@
 // HTML builders for each screen. Each returns a string; app.js inserts it and handles events by delegation.
 window.Views = (function () {
-  var M = { start: { budgets: [10, 15, 20].map(function (min) { return { min: min }; }), situations: ['Jobcenter', 'Arzt'] } };
+  var M = {
+    start: {
+      budgets: [10, 15, 20].map(function (min) { return { min: min }; }),
+      formats: [
+        { value: 'auto', label: 'Авто (рекомендовано)', summary: 'авто' },
+        { value: 'type_form', label: 'Лише введення', summary: 'лише введення' },
+        { value: 'multiple_choice', label: 'Лише вибір варіанта', summary: 'лише вибір варіанта' }
+      ]
+    }
+  };
 
   function esc(value) {
     return String(value).replace(/[&<>"']/g, function (c) {
@@ -21,49 +30,111 @@ window.Views = (function () {
     ok: '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     no: '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'
   };
-  var SITUATIONS = { general: 'Загальне', appointments: 'Зустрічі', work: 'Робота', housing: 'Житло', shopping: 'Покупки', travel: 'Подорожі' };
+  var TOPICS = {
+    general: 'Загальне',
+    appointments: 'Зустрічі',
+    work: 'Робота',
+    housing: 'Житло',
+    shopping: 'Покупки',
+    travel: 'Подорожі',
+    authorities: 'Органи влади',
+    health: 'Здоров\'я',
+    job_search: 'Пошук роботи',
+    education: 'Освіта',
+    finance: 'Фінанси',
+    children: 'Діти',
+    media: 'Медіа',
+    lessons: 'Заняття',
+    mobility: 'Мобільність'
+  };
 
   // Keyboard hint with key caps; the text content reads as one plain sentence.
   function kbd(label) { return '<kbd>' + label + '</kbd>'; }
 
   // Shared with the server's raw_text limit (counted in code points) and the field's maxlength.
   var ANSWER_MAX = 256;
-  // ScopeInput.text is limited by the server in Unicode code points.
-  var FOCUS_MAX = 1000;
   var FIELD_MESSAGE = {
     blank: 'Спершу введіть відповідь.',
     tooLong: 'Відповідь задовга: можна ввести не більше ' + ANSWER_MAX + ' символів.',
     rejected: 'Сервер не прийняв цю відповідь. Перевірте текст і надішліть ще раз.'
   };
 
-  function start(prefs, offline) {
+  function scopeSummary(prefs, catalog) {
+    var labels = (catalog && catalog.skillLabels) || {};
+    var topicsText = prefs.topics.length
+      ? prefs.topics.map(function (id) { return TOPICS[id] || id; }).join(', ')
+      : 'будь-які';
+    var skillsText = prefs.skills.length
+      ? prefs.skills.map(function (id) { return labels[id] || id; }).join(', ')
+      : 'обирає система';
+    var fmt = M.start.formats.find(function (f) { return f.value === prefs.format; }) || M.start.formats[0];
+    return prefs.budget + ' хв · Теми: ' + topicsText + ' · Завдання: ' + skillsText + ' · Формат: ' + fmt.summary;
+  }
+
+  function scopeHint(prefs) {
+    if (prefs.topics.length > 0 && prefs.skills.length > 0) {
+      return 'Чим вужчий вибір, тим імовірніше, що матеріалу не знайдеться.';
+    }
+    if (prefs.topics.length === 0 && prefs.skills.length === 0 && prefs.format === 'auto') {
+      return 'Без обмежень система сама підбирає слабкі навички та повторення.';
+    }
+    return '';
+  }
+
+  function start(prefs, offline, catalog) {
+    var topicIds = (catalog && catalog.topics) || Object.keys(TOPICS);
+    var skillIds = (catalog && catalog.skills) || [];
+    var skillLabels = (catalog && catalog.skillLabels) || {};
     var budgets = M.start.budgets.map(function (b) {
       return '<label class="choice"><input type="radio" name="budget" value="' + b.min + '"' + (prefs.budget === b.min ? ' checked' : '') + '>' +
         '<span class="choice-title"><span class="choice-num">' + b.min + '</span> <span class="choice-unit">хв</span></span></label>';
     }).join('');
-    var chips = M.start.situations.map(function (s) {
-      return '<button type="button" class="chip" data-situation="' + esc(s) + '" aria-pressed="' + (prefs.situation === s) + '">' + esc(s) + '</button>';
+    var topicChips = '<button type="button" class="chip" data-topic="" aria-pressed="' + (prefs.topics.length === 0) + '">Будь-яка тема</button>' +
+      topicIds.map(function (id) {
+        return '<button type="button" class="chip" data-topic="' + esc(id) + '" aria-pressed="' + (prefs.topics.indexOf(id) !== -1) + '">' + esc(TOPICS[id] || id) + '</button>';
+      }).join('');
+    var skillChips = '<button type="button" class="chip" data-skill="" aria-pressed="' + (prefs.skills.length === 0) + '">Обирає система</button>' +
+      skillIds.map(function (id) {
+        return '<button type="button" class="chip" data-skill="' + esc(id) + '" aria-pressed="' + (prefs.skills.indexOf(id) !== -1) + '">' + esc(skillLabels[id] || id) + '</button>';
+      }).join('');
+    var formats = M.start.formats.map(function (f) {
+      return '<label class="choice choice--format"><input type="radio" name="format" value="' + esc(f.value) + '"' + (prefs.format === f.value ? ' checked' : '') + '>' +
+        '<span class="choice-label">' + esc(f.label) + '</span></label>';
     }).join('');
+    var hint = scopeHint(prefs);
     return (offline
       ? '<div class="banner" role="status"><strong>Немає зв\'язку з сервером.</strong> Сесію зараз не можна почати. Ми автоматично спробуємо підключитися знову.</div>'
       : '') +
       '<section class="screen" aria-labelledby="start-title">' +
       '<h1 id="start-title" tabindex="-1">Нова сесія</h1>' +
-      '<p class="lead">Система сама добере завдання. Виберіть тривалість сесії і, якщо хочете, на чому зосередитись.</p>' +
+      '<p class="lead">Система сама добере завдання. Виберіть тривалість сесії і, якщо хочете, налаштуйте зміст.</p>' +
       '<form id="start-form" class="start-form" novalidate>' +
         '<div class="card">' +
           '<fieldset class="field"><legend>Тривалість</legend><div class="choices">' + budgets + '</div></fieldset>' +
-          '<div class="field">' +
-            '<label class="label" for="focus-input">На чому зосередитись <span class="optional">(необов\'язково)</span></label>' +
-            '<input class="input" id="focus-input" type="text" placeholder="Наприклад: Jobcenter" autocomplete="off" value="' + esc(prefs.focus) + '" aria-describedby="focus-hint">' +
-            '<p class="hint" id="focus-hint">Введіть назву навички з розділу «Прогрес» або відому тему. Нерозпізнаний запит потрібно виправити або очистити перед початком сесії.</p>' +
+          '<div class="disclosure disclosure--scope">' +
+            '<button type="button" class="disclosure__btn" id="scope-toggle" aria-expanded="' + Boolean(prefs.open) + '" aria-controls="scope-panel"><span>Налаштувати зміст <span class="optional">(необов\'язково)</span></span></button>' +
+            '<div class="scope-panel" id="scope-panel"' + (prefs.open ? '' : ' hidden') + '>' +
+              '<div class="scope-groups">' +
+                '<fieldset class="field"><legend>Теми</legend><div class="chips" data-group="topics">' + topicChips + '</div></fieldset>' +
+                '<fieldset class="field"><legend>Типи завдань</legend><div class="chips" data-group="skills">' + skillChips + '</div></fieldset>' +
+              '</div>' +
+              '<p class="hint scope-hint" id="scope-hint"' + (hint ? '' : ' hidden') + '>' + esc(hint) + '</p>' +
+              '<fieldset class="field" aria-describedby="format-hint">' +
+                '<legend>Формат відповіді</legend>' +
+                '<div class="choices choices--format">' + formats + '</div>' +
+                '<p class="hint" id="format-hint">Вибір із варіантів легший, але гірше показує, що ви справді знаєте. Результати все одно зараховуються.</p>' +
+              '</fieldset>' +
+              '<div class="scope-actions">' +
+                '<button type="button" class="btn btn--quiet" id="reset-scope">Скинути все</button>' +
+              '</div>' +
+            '</div>' +
           '</div>' +
-          '<fieldset class="field"><legend>Ситуація <span class="optional">(демо)</span></legend><div class="chips">' + chips + '</div></fieldset>' +
         '</div>' +
-        '<p class="note due-strip">Час сесії розподілиться між новим матеріалом і повторенням.</p>' +
+        '<p class="scope-summary" id="scope-summary" aria-live="polite">' + esc(scopeSummary(prefs, catalog)) + '</p>' +
         '<div class="footer-row footer-row--start">' +
           '<button type="submit" class="btn btn--primary" id="start-btn"' + (offline ? ' disabled' : '') + '>Почати сесію</button>' +
         '</div>' +
+        '<p class="note due-strip">Час сесії розподілиться між новим матеріалом і повторенням.</p>' +
       '</form></section>';
   }
 
@@ -107,7 +178,7 @@ window.Views = (function () {
 
   function tagsHtml(item) {
     return '<div class="tags"><span class="tag">' + esc(item.kind) + '</span><span class="tag">' + esc(item.skill.label) + '</span>' +
-      (item.situation ? '<span class="tag">' + esc(SITUATIONS[item.situation] || item.situation) + '</span>' : '') +
+      (item.situation ? '<span class="tag">' + esc(TOPICS[item.situation] || item.situation) + '</span>' : '') +
       (item.unjudged ? '<span class="tag tag--unjudged" id="unjudged-badge">Без незалежної перевірки</span>' : '') + '</div>';
   }
 
@@ -368,7 +439,22 @@ window.Views = (function () {
     '</section>';
   }
 
-  function summary(s) {
+  function hasRestriction(prefs) {
+    return Boolean(prefs && (prefs.topics.length > 0 || prefs.skills.length > 0 || prefs.format !== 'auto'));
+  }
+
+  function summary(s, prefs, catalog) {
+    if (s.reason === 'no_eligible_item' && s.items_answered === 0 && s.items_done === 0 && hasRestriction(prefs)) {
+      return '<section class="screen state-panel" aria-labelledby="summary-title">' +
+        '<h1 id="summary-title" tabindex="-1">Для цього вибору немає завдань</h1>' +
+        '<p class="lead">Для вибраних тем, типів завдань і формату поки немає готових завдань. Змініть вибір або почніть без обмежень.</p>' +
+        '<p class="scope-summary" id="scope-summary">' + esc(scopeSummary(prefs, catalog)) + '</p>' +
+        '<div class="actions">' +
+          '<button type="button" class="btn btn--primary" id="change-selection-btn">Змінити вибір</button>' +
+          '<button type="button" class="btn btn--secondary" id="start-unrestricted-btn">Почати без обмежень</button>' +
+        '</div>' +
+      '</section>';
+    }
     function stat(value, label) {
       return '<div class="stat"><div class="stat-value">' + esc(value) + '</div><div class="stat-label">' + esc(label) + '</div></div>';
     }
@@ -484,7 +570,9 @@ window.Views = (function () {
       (unavailable ? 'Готового матеріалу для цього фокусу ще немає. ' +
         (p.job_status === 'pending' ? 'Сервіс генерації недоступний, або запит чекає на перевірку оператором. ' : 'Запит у черзі: потрібна робота налаштованого сервісу генерації або допомога оператора. ') +
         'Неперевірені завдання ми не показуємо. ' : 'Запит збережено. ') +
-      'Кнопка «Оновити стан» не запускає нову генерацію.</p><div class="actions"><button class="btn btn--primary" id="retry-btn">Оновити стан</button><button class="btn btn--secondary" id="end-btn">Підсумок сесії</button></div></section>';
+      'Кнопка «Оновити стан» не запускає нову генерацію.</p><div class="actions"><button type="button" class="btn btn--primary" id="retry-btn">Оновити стан</button>' +
+      (empty ? '' : '<button type="button" class="btn btn--secondary" id="change-selection-btn">Змінити вибір</button>') +
+      '<button type="button" class="btn btn--secondary" id="end-btn">Підсумок сесії</button></div></section>';
   }
 
   function answeredElsewhere() {
@@ -527,8 +615,9 @@ window.Views = (function () {
 
   return {
     answerMax: ANSWER_MAX,
-    focusMax: FOCUS_MAX,
     fieldMessage: function (code) { return FIELD_MESSAGE[code]; },
+    scopeSummary: scopeSummary,
+    scopeHint: scopeHint,
     login: login,
     missing: missing,
     pending: pending,

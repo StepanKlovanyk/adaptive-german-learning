@@ -59,5 +59,6 @@ def test_browser_stopped_summary_explains_actual_time_and_next_step(browser_app,
     expect(page.locator("#summary-reason")).to_contain_text("не означає, що банк порожній")
     b.snap("summary-stop-empty" if empty else "summary-stop-early")
     page.locator("#new-session").click()
-    expect(page.locator("#focus-input")).to_be_visible()
+    expect(page.locator("#start-title")).to_be_visible()
+    expect(page.locator("#scope-toggle")).to_have_attribute("aria-expanded", "true" if empty else "false")
     assert b.app.store().verify_replay()["equal"]

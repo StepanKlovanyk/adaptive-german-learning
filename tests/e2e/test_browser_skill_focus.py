@@ -7,7 +7,7 @@ from playwright.sync_api import expect
 
 from delearn.api.models import KIND_LABELS, SKILL_LABELS
 from tests.e2e.support import setup
-from tests.e2e.test_browser_ui import _posts, _session_rows, browser_app
+from tests.e2e.test_browser_ui import _posts, browser_app
 
 pytestmark = pytest.mark.e2e
 
@@ -25,7 +25,7 @@ def test_scope_parser_accepts_displayed_skill_labels(tmp_path, skill, label):
     assert app.store().events() == []
 
 
-def test_browser_copied_progress_skill_label_starts_matching_focus(browser_app):
+def test_browser_progress_skill_label_matches_start_chip_and_starts_focus(browser_app):
     b, page = browser_app, browser_app.page
     b.login()
     b.scoped("noun_gender")
@@ -38,7 +38,8 @@ def test_browser_copied_progress_skill_label_starts_matching_focus(browser_app):
     label = page.locator(".skill-name").filter(has_text=SKILL_LABELS["prep_case"]).inner_text()
     page.get_by_role("link", name="Сесія", exact=True).click()
     expect(page.locator("#start-title")).to_be_visible()
-    page.locator("#focus-input").fill("  " + "   ".join(label.upper().split()) + "  ")
+    page.locator("#scope-toggle").click()
+    page.get_by_role("button", name=label, exact=True).click()
     b.requests.clear()
     page.locator("#start-btn").click()
     expect(page.locator(".prompt")).to_be_visible()
@@ -46,29 +47,3 @@ def test_browser_copied_progress_skill_label_starts_matching_focus(browser_app):
     assert len(created) == 1
     assert json.loads(created[0][2])["skills"] == ["prep_case"]
     expect(page.locator(".tag").filter(has_text=label)).to_be_visible()
-
-
-def test_browser_unresolved_focus_requires_correction_or_clearing(browser_app):
-    b, page = browser_app, browser_app.page
-    b.login()
-    before = _session_rows(b)
-    field = page.locator("#focus-input")
-    field.fill("невідома навичка")
-    page.locator("#start-btn").click()
-    expect(page.locator("#focus-error")).to_contain_text("Запит не розпізнано")
-    for label in SKILL_LABELS.values():
-        expect(page.locator("#focus-error")).to_contain_text(label)
-    expect(field).to_be_focused()
-    expect(field).to_have_attribute("aria-invalid", "true")
-    expect(field).to_have_attribute("aria-describedby", "focus-hint focus-error")
-    expect(page.locator("#focus-hint")).to_contain_text("виправити або очистити")
-    assert _posts(b, "/sessions") == []
-    assert _session_rows(b) == before
-    assert b.app.store().events() == []
-    field.fill("")
-    expect(page.locator("#focus-error")).to_have_count(0)
-    expect(field).to_have_attribute("aria-describedby", "focus-hint")
-    field.press("Enter")
-    expect(page.locator(".prompt")).to_be_visible()
-    assert len(_posts(b, "/sessions")) == 1
-    assert _session_rows(b) == before + 1

@@ -185,9 +185,9 @@ def test_browser_session_keyboard_restart_ack_explanation_flag_summary(browser_a
     page.keyboard.press("Tab")
     expect(page.locator('input[name="budget"][value="10"]')).to_be_focused()
     page.keyboard.press("Tab")
-    expect(page.locator("#focus-input")).to_be_focused()
-    # Start uses the real catalog parser, no invented focus tags.
-    page.locator("#focus-input").fill("partizip_ii")
+    expect(page.locator("#scope-toggle")).to_be_focused()
+    page.keyboard.press("Enter")
+    page.locator('.chip[data-skill="partizip_ii"]').click()
     page.locator("#start-btn").focus()
     page.keyboard.press("Enter")
     expect(page.locator(".prompt")).to_be_visible()
@@ -391,16 +391,15 @@ def test_browser_resume_is_navigation_only_and_keeps_pending_feedback(browser_ap
     page.keyboard.press("Enter")
     expect(page.locator("#continue-btn")).to_be_focused()
     assert _posts(b, "/sessions") == []
-    assert _posts(b, "/scope/parse") == []
     assert _session_rows(b) == 1
     assert page.evaluate(
         "JSON.parse(localStorage.getItem('delearn-local-action-v1')).sessionId"
     ) == sid
-    # Enter in the focus field must not start a session while the saved status is in flight.
+    # Submitting the form must not start a session while the saved status is in flight.
     b.hold = lambda path: path == "/sessions/" + sid
     page.get_by_role("link", name="Сесія", exact=True).click()
     expect(page.locator("#start-btn")).to_be_disabled()
-    page.locator("#focus-input").focus()
+    page.locator('input[name="budget"][value="10"]').focus()
     page.keyboard.press("Enter")
     page.wait_for_timeout(100)
     assert _posts(b, "/sessions") == []
@@ -566,7 +565,8 @@ def test_browser_shared_record_keeps_new_session_after_old_tab_closes(browser_ap
     expect(second.locator("#answer")).to_be_visible()
     page.evaluate("location.hash = '#/start'")
     expect(page.locator("#start-title")).to_be_visible()
-    page.locator("#focus-input").fill("partizip_ii")
+    page.locator("#scope-toggle").click()
+    page.locator('.chip[data-skill="partizip_ii"]').click()
     page.locator("#start-btn").click()
     # The start screen asks for the automatic format, so a unit without answers yet may open as a choice.
     expect(page.locator("#answer, .option").first).to_be_visible()
@@ -691,7 +691,8 @@ def test_browser_missing_saved_session_is_not_reported_offline(browser_app, hash
     b.requests.clear()
     page.locator("#discard-btn").click()
     expect(page.locator("#start-title")).to_be_visible()
-    page.locator("#focus-input").fill("partizip_ii")
+    page.locator("#scope-toggle").click()
+    page.locator('.chip[data-skill="partizip_ii"]').click()
     page.locator("#start-btn").click()
     expect(page.locator(".prompt")).to_be_visible()
     assert len(_posts(b, "/sessions")) == 1

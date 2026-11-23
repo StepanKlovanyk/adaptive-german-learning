@@ -39,9 +39,8 @@ forms and vocabulary remain German. No answer is evaluated in JavaScript.
 | Screen/action | Real API |
 | --- | --- |
 | Login | `POST /ui/login` |
-| Start/readiness | `GET /readiness` |
-| Optional focus/situation demo | `POST /scope/parse`, fixed catalog only |
-| Start | `POST /sessions`, seconds derived from the selected minute budget |
+| Start/readiness | `GET /readiness`, `POST /scope/parse` (empty text to read the setup's topic and task-type catalog) |
+| Start | `POST /sessions`, seconds derived from the selected minute budget, plus closed-set topics, skills and answer format |
 | Resume | `GET /sessions/{id}`; pending feedback takes precedence |
 | Exercise | `GET /sessions/{id}/next`, saved immutable presentation |
 | Submit | `POST /answers`, presentation/revision and Idempotency-Key |
