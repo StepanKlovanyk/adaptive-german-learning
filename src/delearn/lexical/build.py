@@ -34,9 +34,10 @@ from delearn.lexical.models import (
     ARTICLES, CASES, CELL_PREFIX, DOMAINS, REFLEXIVE, Composite, LexicalMaterial, OptionCertificate, preposition_class,
 )
 from delearn.lexical.options import form_foils, option, public, shuffled
-from delearn.lexicon.build import ARTICLE, packaged_bundles
+from delearn.lexicon.build import ARTICLE
 from delearn.lexicon.facts import LexicalFacts, SenseFacts, inventory_sha256, load_facts
 from delearn.lexicon.models import Inventory, Lemma, Sense
+from delearn.lexicon.topics import LexicalTopics, load_topics
 from delearn.repro import ROOT, digest
 from delearn.translation.build import (
     INVENTORY_PATH, digest_of_inventory, german_key, load_curation, load_inventory, plan as translation_plan, sense_topics, sourced,
@@ -64,8 +65,8 @@ def facts_digest() -> str:
 class Build:
     """The inputs of one build and the entries and exclusions it has produced so far."""
 
-    def __init__(self, inventory: Inventory, facts: LexicalFacts, served: dict, bank_topics: dict, judgements: Judgements, profile: str = "base"):
-        self.inventory, self.facts, self.served, self.bank_topics, self.profile = inventory, facts, served, bank_topics, profile
+    def __init__(self, inventory: Inventory, facts: LexicalFacts, served: dict, table: LexicalTopics, judgements: Judgements, profile: str = "base"):
+        self.inventory, self.facts, self.served, self.table, self.profile = inventory, facts, served, table, profile
         judgements.check(inventory, facts)
         self.judgements, self.judge, self.excluded_units = judgements.senses, judgements.judge.identity, judgements.excluded_units
         self.inventory_sha, self.facts_sha = digest_of_inventory(), facts_digest()
@@ -113,10 +114,8 @@ class Build:
         return any(u.unit_id in self.excluded_units for u in units)
 
     def topics(self, pos: str, lemma: str) -> list[str]:
-        if (pos, lemma) in self.extra_nouns:
-            return list(self.extra_nouns[(pos, lemma)]["topics"])
-        found = sorted({t for sense in self.senses[(pos, lemma)] for t in sense_topics(sense, self.bank_topics)})
-        return [t for t in found if t != "general"] or ["general"]
+        """The topics of the lemma's row in the reviewed table; a lemma without a row is an error."""
+        return self.table.of(pos, lemma)
 
     def source(self, unit_id: str, lemma: str) -> SourceRef:
         if ("NOUN", lemma) in self.extra_nouns:
@@ -260,6 +259,7 @@ def add_extra_nouns(build: Build) -> None:
         lemma = row["lemma"]
         require(gender_by_suffix(lemma) is None, f"{lemma}: the ending predicts a gender, so the noun has no lexical gender unit")
         require((("NOUN", lemma)) not in build.lemmas, f"{lemma} is in the inventory")
+        require(sorted(row["topics"]) == build.table.of("NOUN", lemma), f"{lemma}: the topics here differ from the row of lexical-topics.json")
         build.extra_nouns[("NOUN", lemma)] = row
         article = ARTICLE[row["gender"]]
         entry = lexical_entry(
@@ -484,7 +484,7 @@ def add_anchored(build: Build, genders: dict[str, BankEntry], frames: dict[str, 
             continue
         item_id = "lx-ukde-" + digest(sense.sense_id)[:20]
         features = ("licensed_form", "lexeme", *(("reflexive",) if not noun else ()))
-        base = anchor_entry("uk_de", sense, prompt, sense_topics(sense, build.bank_topics), build.inventory, build.inventory_sha, item_id=item_id, features=features, judge=judge)
+        base = anchor_entry("uk_de", sense, prompt, sense_topics(sense, build.table), build.inventory, build.inventory_sha, item_id=item_id, features=features, judge=judge)
         lexical = attached.material.lexical
         if noun:
             second = attached_slot("article", "lex_gender", attached, choices=attached.exercise.choices, depends_on="meaning")
@@ -501,11 +501,11 @@ def add_anchored(build: Build, genders: dict[str, BankEntry], frames: dict[str, 
         stacked(build, shape, sense.sense_id, base, task, groups, shown, attached.material.lexical.model_copy(update={"options": [] if not noun else lexical.options}), cases)
 
 
-def build_entries(inventory: Inventory, facts: LexicalFacts, judgements: Judgements | None = None, profile: str = "base") -> Build:
+def build_entries(inventory: Inventory, facts: LexicalFacts, judgements: Judgements | None = None, profile: str = "base",
+                  table: LexicalTopics | None = None) -> Build:
     served, _ = translation_plan(inventory, load_curation())
-    bank_topics = {e.item.item_id: e.item.topics for bundle in packaged_bundles() for e in bundle.entries}
     require(profile in PROFILES, f"Unknown lexical profile {profile}")
-    build = Build(inventory, facts, served, bank_topics, judgements or load_judgements(), profile)
+    build = Build(inventory, facts, served, table or load_topics(), judgements or load_judgements(), profile)
     genders = add_gender(build)
     if profile == "extra":
         add_extra_nouns(build)
@@ -517,8 +517,8 @@ def build_entries(inventory: Inventory, facts: LexicalFacts, judgements: Judgeme
 
 
 def build_bundle(inventory: Inventory | None = None, facts: LexicalFacts | None = None,
-                 judgements: Judgements | None = None, profile: str = "base") -> tuple[BankBundle, Build]:
-    build = build_entries(inventory or load_inventory(), facts or load_facts(), judgements, profile)
+                 judgements: Judgements | None = None, profile: str = "base", table: LexicalTopics | None = None) -> tuple[BankBundle, Build]:
+    build = build_entries(inventory or load_inventory(), facts or load_facts(), judgements, profile, table)
     entries = sorted((e for shape in PROFILES[profile] for e in build.entries[shape]), key=lambda e: (e.composite is not None, e.item.item_id))
     ids = [e.item.item_id for e in entries]
     require(len(set(ids)) == len(ids), "Lexical items must be unique")

@@ -106,6 +106,10 @@ uv run python -m delearn.app_setup.bank_bundle --general src/delearn/data/dtz-ba
 The catalog of the model setup covers the units of every slot, attached ones included. Without
 `--lexical` the export is unchanged.
 
+The topics of the translation and lexical tasks come from the reviewed lemma table `src/delearn/data/lexical-topics.json`
+(see [topics](lexical-inventory.md#topics)), not from the grammar sentences a lemma occurs in. A session with a topic filter
+serves only tasks tagged with a chosen topic; `general` tasks need no filter or an explicit `general`.
+
 ### Balanced bank
 
 `--balanced` replaces the work bank with `src/delearn/data/balanced-bank.json` (the work tasks moved onto rule cells such as

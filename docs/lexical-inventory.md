@@ -189,6 +189,28 @@ uv run python -m delearn.lexical build --output data/lexical-bank.json   # refus
 
 Tests: `uv run pytest tests/unit/test_lexical_bank.py tests/unit/test_lexical_leak.py -q`.
 
+## Topics
+
+Translation and lexical tasks take their topics from `src/delearn/data/lexical-topics.json`, one row per lemma (207 lemmas: the
+inventory and the five extra nouns of `lexical-extra-nouns.json`). A row holds one or more of the twelve DTZ fields
+(`work`, `finance`, `media`, `authorities`, `education`, `shopping`, `lessons`, `job_search`, `children`, `housing`,
+`mobility`, `health`), or exactly `general` for an everyday word that no field claims (34 lemmas, such as `Stadt` or
+`Frühstück`). The topics were assigned per lemma by meaning, not read off the grammar sentences the lemma occurs in: two
+independent model raters (`claude-sonnet-5-5` and `claude-haiku-5-5`, family `anthropic`) rated each lemma against the
+twelve fields, and their disagreements were resolved in a third review. The file records this in its `reason`
+and `raters` fields; it is a judgement, not a measurement.
+
+Every sense and every task of a lemma has the lemma's topics, so all the units a gate or a two-slot task joins (a frame
+and its meaning, a preterite and its auxiliary) share them. The `bank_items` of a sense no longer play a role in topics.
+A lemma without a row stops both builds (`<lemma>: no row in lexical-topics.json`), and the topics written in
+`lexical-extra-nouns.json` must equal the table's. After editing the table, rebuild the three packaged banks
+(`translation`, `lexical`, `lexical --profile extra`; the task ids do not change, the topics and their hashes do) and
+set up the model and the learner database again.
+
+A session with a topic filter serves only tasks tagged with a chosen topic, so `general` tasks appear only in a
+session without a topic filter, or when `general` is chosen explicitly. The badge of a task in such a session shows the
+first chosen topic the task carries, otherwise the task's first topic.
+
 ## Limits
 
 - A Ukrainian to German task accepts one German answer; a synonym counts as a failure.

@@ -59,6 +59,11 @@ verdicts of a judge model on model-written Ukrainian prompts, frames and not-acc
 judged text repeated. Both carry inventory-derived text and, like the inventory, are redistributed under
 CC BY-SA 4.0, as is `translation-bank.json`. See [lexical inventory](../../../docs/lexical-inventory.md).
 
+`lexical-topics.json` holds the topics of each lexical and translation lemma: one or more of the twelve DTZ fields, or
+`general`. Two independent model raters assigned them per lemma by meaning and a third review resolved their disagreements; the file's
+`reason` and `raters` say how. The translation and lexical builds read it, and a lemma without a row stops them. See
+[topics](../../../docs/lexical-inventory.md#topics).
+
 `verb-government.json` lists verbs that govern a preposition whose case a preposition cell would otherwise decide by the spatial
 rule (`denken an`, `warten auf`); `generation.checks.GovernmentCheck` and the bank gate use it to refuse such sentences in those
 cells. Each pair cites the German Wiktionary entry of the verb (`https://de.wiktionary.org/wiki/<verb>`) and one line of that

@@ -92,8 +92,8 @@ def test_grammar_facts_that_belong_to_a_word_join_its_lexical_unit_and_rule_fact
 PINNED = {
     'dtz-bank.json': '967d44c2ab1ed2e12789847fdef9d1a35f86cea78d6b60931d72ea0c0b6529c6',
     'work-bank.json': '3734e1dc5f87833eb958f53e37364c22737e0381e37731b61cbb49a757207e13',
-    'translation-bank.json': '0fb76730c1d401acaab08f00b5b7ce284f009c7c7638a06655936108ee930243',
-    'lexical-bank.json': 'fdb5386e89be9d3f52135c2a700fd57cda9e07e1f680ee6b1140df9d5db41b5d',
+    'translation-bank.json': 'a61e30f8425db74c0ff9522381e012d1ff2a330693bde6f7e1242c9bf1c75196',
+    'lexical-bank.json': '95b2bad676ed70756e7ce02dd742fdd7d680ff8cfbdbe55d707e21e60f39b2fd',
     'lexical-inventory.json': 'c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010',
     'lexical-facts.json': '5cf7744fa43c8e0726432528e0dd419a0e651ecdd9ee83e0f67c600ae69bb507',
     'lexical-judgements.json': 'df1c03ec8b035ad82e12ebfbae02a211277defe44dd5251719e2b1501e9dfa4f',

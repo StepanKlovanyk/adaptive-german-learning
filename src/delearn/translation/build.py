@@ -28,8 +28,9 @@ from delearn.domain.contracts import (
     AnswerKey, Constraint, Exercise, Morph, SourceRef, Span, TaskBankItem, Topic, UnitRef, ValidationStage, require,
 )
 from delearn.domain.kinds import CURRENT as KINDS
-from delearn.lexicon.build import ARTICLE, packaged_bundles
+from delearn.lexicon.build import ARTICLE
 from delearn.lexicon.models import Inventory, Sense
+from delearn.lexicon.topics import LexicalTopics, load_topics
 from delearn.repro import ROOT, digest
 from delearn.translation.check import CELL_PREFIX, normalize_uk, validate_key
 from delearn.translation.models import KIND_OF, SEPARATOR, Direction, SenseCuration, TranslationCuration, TranslationFacts
@@ -120,9 +121,9 @@ def plan(inventory: Inventory, curation: TranslationCuration):
     return served, excluded
 
 
-def sense_topics(sense: Sense, bank_topics: dict[str, list[Topic]]) -> list[Topic]:
-    topics = sorted({t for item_id in sense.bank_items for t in bank_topics[item_id]})
-    return topics or ["general"]
+def sense_topics(sense: Sense, table: LexicalTopics) -> list[Topic]:
+    """The topics of the sense's lemma in the reviewed table; the topics of the grammar sentences the lemma occurs in play no part."""
+    return table.of(sense.pos, sense.lemma)
 
 
 def task_entry(direction: Direction, sense: Sense, prompt: str, topics: list[Topic], inventory: Inventory,
@@ -186,16 +187,16 @@ def inventory_gender(inventory: Inventory, sense: Sense) -> str:
     return rows[0].noun.gender.value
 
 
-def build_bundle(inventory: Inventory | None = None, curation: TranslationCuration | None = None):
+def build_bundle(inventory: Inventory | None = None, curation: TranslationCuration | None = None, table: LexicalTopics | None = None):
     """(bank bundle, served senses per direction, exclusions per direction and reason)."""
     manifest = digest_of_inventory()
     inventory, curation = inventory or load_inventory(), curation or load_curation()
     served, excluded = plan(inventory, curation)
-    bank_topics = {e.item.item_id: e.item.topics for bundle in packaged_bundles() for e in bundle.entries}
+    table = table or load_topics()
     entries = []
     for direction in DIRECTIONS:
         for sense, prompt in served[direction].values():
-            entries.append(task_entry(direction, sense, prompt, sense_topics(sense, bank_topics), inventory, manifest))
+            entries.append(task_entry(direction, sense, prompt, sense_topics(sense, table), inventory, manifest))
     entries.sort(key=lambda e: e.item.item_id)
     require(len({e.item.item_id for e in entries}) == len(entries) and len({e.item.answer_key.target_units[0].unit_id for e in entries}) == len(entries),
             "Translation items and meaning units must be unique")

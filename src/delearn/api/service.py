@@ -431,6 +431,8 @@ class Application:
 
     @staticmethod
     def scoped_entries(entries, scope):
+        """The entries a session may serve. A topic filter keeps only entries tagged with a chosen topic, so an entry tagged
+        ``general`` is served only without a topic filter or when ``general`` is chosen."""
         return [
             (item, exercise, material)
             for item, exercise, material in entries
@@ -477,7 +479,18 @@ class Application:
                 "pending_feedback": pending,
             }
 
-    def _stacked_public(self, exercise, snapshot_data, selection, task, modes, issued, composite):
+    @staticmethod
+    def session_scope(db, session_id) -> SessionInput:
+        return SessionInput.model_validate_json(
+            db.execute("SELECT body FROM records WHERE family='AppScope' AND record_id=?", (session_id,)).fetchone()[0]
+        )
+
+    @staticmethod
+    def shown_topic(exercise, chosen):
+        """The topic on the task's badge: the first topic the session chose that the task carries, else the task's first topic."""
+        return next((t for t in chosen if t in exercise.topics), exercise.topics[0] if exercise.topics else None)
+
+    def _stacked_public(self, exercise, snapshot_data, selection, task, modes, issued, composite, chosen=()):
         """One exercise with a control per typed slot and per sub-choice; nothing of any key leaves the server."""
         skill = selection.action.candidate.target_skill
         public = exercise.model_dump(mode="json")
@@ -488,13 +501,13 @@ class Application:
             "id": exercise.exercise_id,
             "type": "stacked",
             "kind": "Нове" if selection.action.action_kind == "introduction" else "Повторення",
-            "situation": exercise.topics[0] if exercise.topics else None,
+            "situation": self.shown_topic(exercise, chosen),
             **stacked.payload(task, modes, issued, composite),
             "skill": {"id": skill, "label": ALL_LABELS[skill], "before": snapshot_data["skill_propensity"], "ci": None},
             "recall": snapshot_data["recall_probability"],
         }
 
-    def _public(self, exercise, snapshot_data, selection, key):
+    def _public(self, exercise, snapshot_data, selection, key, chosen=()):
         before, after = exercise.sentence_with_marker.split("{gap}")
         skill = selection.action.candidate.target_skill
         wording = wording_for(key)
@@ -507,7 +520,7 @@ class Application:
             "kind": "Нове"
             if selection.action.action_kind == "introduction"
             else "Повторення",
-            "situation": exercise.topics[0] if exercise.topics else None,
+            "situation": self.shown_topic(exercise, chosen),
             "before": before,
             "after": after,
             "hint": exercise.target_lemma,
@@ -552,6 +565,7 @@ class Application:
                     p = {"status": "withdrawn"}
                 if p["status"] == "open":
                     public = Exercise.model_validate_json(p["exercise"])
+                    chosen = self.session_scope(db, session_id).topics
                     shown = db.execute(
                         "SELECT task_id,modes,controls FROM app_task_presentations WHERE presentation_id=?",
                         (row["open_presentation_id"],),
@@ -565,12 +579,14 @@ class Application:
                             json.loads(shown[1]),
                             json.loads(shown[2]),
                             self.composites(db)[(public.exercise_id, public.revision)],
+                            chosen,
                         ))
                     return 200, self._marked(db, row["open_presentation_id"], self._public(
                         public,
                         json.loads(p["snapshot"]),
                         Selection.model_validate_json(p["selection"]),
                         store.reducer.keys[(public.exercise_id, public.revision)],
+                        chosen,
                     ))
                 if p["status"] == "answered":
                     return 409, {
@@ -581,12 +597,7 @@ class Application:
                     "UPDATE app_sessions SET open_presentation_id=NULL WHERE session_id=?",
                     (session_id,),
                 )
-            scope = SessionInput.model_validate_json(
-                db.execute(
-                    "SELECT body FROM records WHERE family='AppScope' AND record_id=?",
-                    (session_id,),
-                ).fetchone()[0]
-            )
+            scope = self.session_scope(db, session_id)
             standing = self.standing(db)
             permissions = {(item.item_id, item.revision): permission for (item, _, _), permission in standing}
             entries = self.scoped_entries([entry for entry, _ in standing], scope)
@@ -745,8 +756,8 @@ class Application:
                 (presentation.id, session_id),
             )
             if composite is not None:
-                return 200, self._marked(db, presentation.id, self._stacked_public(public, prediction, selection, task, modes, issued, composite))
-            return 200, self._marked(db, presentation.id, self._public(public, prediction, selection, item.answer_key))
+                return 200, self._marked(db, presentation.id, self._stacked_public(public, prediction, selection, task, modes, issued, composite, scope.topics))
+            return 200, self._marked(db, presentation.id, self._public(public, prediction, selection, item.answer_key, scope.topics))
 
     @staticmethod
     def _marked(db, presentation_id, payload):

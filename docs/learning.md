@@ -148,7 +148,8 @@ Cancellation retains scored evidence and accounts already reported answer time;
 it does not append a learning event. Already committed feedback remains idempotent.
 
 In the application, skill/topic/unit filters restrict the initial review backlog
-before the new-material cap is calculated. Unrelated due units consume no review
+before the new-material cap is calculated. A topic filter keeps only tasks tagged with a chosen topic
+(for vocabulary tasks the topics of the lemma, see [topics](lexical-inventory.md#topics)). Unrelated due units consume no review
 reservation. Future bank arrivals still use the saved original content scope.
 
 Unit half-life uses square-root count features, frozen HLR coefficients and

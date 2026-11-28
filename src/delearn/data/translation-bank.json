@@ -5,7 +5,7 @@
         "schema_version": "1.0",
         "item_id": "tr-deuk-003393741a89bbcd4f7d",
         "revision": 1,
-        "exercise_template_sha256": "55ed0b3e4315452a96ad2958b9d378bc077eb81f9cf1255ce5588da579f010f0",
+        "exercise_template_sha256": "fb0e1c4cc8ea156661dad11c70b7acdf3bc6fb823dbcb0e17cb0bf00a919d19b",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-deuk-003393741a89bbcd4f7d:key",
@@ -122,7 +122,7 @@
             "item_revision": 1,
             "contract_sha256": "e38c8eb14aa4e0959cffc74ea3f78431632b853220bde1b0d4e4d1244cc876ea",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "55ed0b3e4315452a96ad2958b9d378bc077eb81f9cf1255ce5588da579f010f0",
+            "exercise_template_sha256": "fb0e1c4cc8ea156661dad11c70b7acdf3bc6fb823dbcb0e17cb0bf00a919d19b",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -134,13 +134,7 @@
         ],
         "target_skill": "translate_de_uk",
         "topics": [
-          "education",
-          "housing",
-          "job_search",
-          "lessons",
-          "mobility",
-          "shopping",
-          "work"
+          "general"
         ],
         "source_sentence_cluster_id": "tr-deuk-003393741a89bbcd4f7d",
         "generator_call_id": null,
@@ -160,13 +154,7 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
-          "education",
-          "housing",
-          "job_search",
-          "lessons",
-          "mobility",
-          "shopping",
-          "work"
+          "general"
         ],
         "attribution": [
           "Wiktionary contributors (German and Russian editions), via Kaikki/Wiktextract per-word extracts; each fact names its source page. Facts marked ai were written by the named model."
@@ -752,7 +740,7 @@
         "schema_version": "1.0",
         "item_id": "tr-deuk-075fddbeb888109f2889",
         "revision": 1,
-        "exercise_template_sha256": "50c454eba6256beca27f1f431ac10f30d577622350e37870f94a626bdfa750b8",
+        "exercise_template_sha256": "1d28cc876cfacd3a6eb7b727a31a74d8c91597933b80e5c7d051586d2cf64b9c",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-deuk-075fddbeb888109f2889:key",
@@ -870,7 +858,7 @@
             "item_revision": 1,
             "contract_sha256": "188284f725865c920c0d368ec4ab0e40c525b68a53f45825ec4815f1134d978c",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "50c454eba6256beca27f1f431ac10f30d577622350e37870f94a626bdfa750b8",
+            "exercise_template_sha256": "1d28cc876cfacd3a6eb7b727a31a74d8c91597933b80e5c7d051586d2cf64b9c",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -882,7 +870,7 @@
         ],
         "target_skill": "translate_de_uk",
         "topics": [
-          "housing"
+          "general"
         ],
         "source_sentence_cluster_id": "tr-deuk-075fddbeb888109f2889",
         "generator_call_id": null,
@@ -902,7 +890,7 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
-          "housing"
+          "general"
         ],
         "attribution": [
           "Wiktionary contributors (German and Russian editions), via Kaikki/Wiktextract per-word extracts; each fact names its source page. Facts marked ai were written by the named model."
@@ -1299,7 +1287,7 @@
         "schema_version": "1.0",
         "item_id": "tr-deuk-105ce3cdd779d5a317ef",
         "revision": 1,
-        "exercise_template_sha256": "732c9c6b09389bd42d0c0804364989cfcb8c2ee44c738ad44206821d88c66253",
+        "exercise_template_sha256": "96f9f0d504b4f30ddb8f2df98cebfc4cf1080bb3d24d2b0b84bf042627c472bb",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-deuk-105ce3cdd779d5a317ef:key",
@@ -1416,7 +1404,7 @@
             "item_revision": 1,
             "contract_sha256": "45dc86abbecb52c631d572624d73ffcf14022bac18376e3b974d0c8841ec774a",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "732c9c6b09389bd42d0c0804364989cfcb8c2ee44c738ad44206821d88c66253",
+            "exercise_template_sha256": "96f9f0d504b4f30ddb8f2df98cebfc4cf1080bb3d24d2b0b84bf042627c472bb",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -1428,7 +1416,7 @@
         ],
         "target_skill": "translate_de_uk",
         "topics": [
-          "job_search"
+          "general"
         ],
         "source_sentence_cluster_id": "tr-deuk-105ce3cdd779d5a317ef",
         "generator_call_id": null,
@@ -1448,7 +1436,7 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
-          "job_search"
+          "general"
         ],
         "attribution": [
           "Wiktionary contributors (German and Russian editions), via Kaikki/Wiktextract per-word extracts; each fact names its source page. Facts marked ai were written by the named model."
@@ -1483,7 +1471,7 @@
         "schema_version": "1.0",
         "item_id": "tr-deuk-11c8cb15d3c99e2f61c6",
         "revision": 1,
-        "exercise_template_sha256": "caf2267b5a624b2dc114289e794a9a2cfe2b9ab8a55592b99aa909a42d9133fd",
+        "exercise_template_sha256": "7b56db103dfe2fd8c716c4c1b9c8fbf289a39475b430eb081ed5cc96b53cf8b2",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-deuk-11c8cb15d3c99e2f61c6:key",
@@ -1600,7 +1588,7 @@
             "item_revision": 1,
             "contract_sha256": "f539e378ec7285c074f87a67142e76ed2f20ce1add99cffa2a27692aba7afa08",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "caf2267b5a624b2dc114289e794a9a2cfe2b9ab8a55592b99aa909a42d9133fd",
+            "exercise_template_sha256": "7b56db103dfe2fd8c716c4c1b9c8fbf289a39475b430eb081ed5cc96b53cf8b2",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -1612,7 +1600,7 @@
         ],
         "target_skill": "translate_de_uk",
         "topics": [
-          "authorities"
+          "mobility"
         ],
         "source_sentence_cluster_id": "tr-deuk-11c8cb15d3c99e2f61c6",
         "generator_call_id": null,
@@ -1632,7 +1620,7 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
-          "authorities"
+          "mobility"
         ],
         "attribution": [
           "Wiktionary contributors (German and Russian editions), via Kaikki/Wiktextract per-word extracts; each fact names its source page. Facts marked ai were written by the named model."
@@ -1849,7 +1837,7 @@
         "schema_version": "1.0",
         "item_id": "tr-deuk-12066aada56cfba159b8",
         "revision": 1,
-        "exercise_template_sha256": "d8b90e49fba39c7520f9f08abadb635d60bb5bc9e8a7a2fbeaadbeead8a7f985",
+        "exercise_template_sha256": "e9cbe76de856a3c7e67e74a93442d4da143f4cf937af733c92f4f1e290ff574c",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-deuk-12066aada56cfba159b8:key",
@@ -1967,7 +1955,7 @@
             "item_revision": 1,
             "contract_sha256": "e6a10f791b527117a4a8e8f982da8b2505ddc796f63f66f43477c3913b764b78",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "d8b90e49fba39c7520f9f08abadb635d60bb5bc9e8a7a2fbeaadbeead8a7f985",
+            "exercise_template_sha256": "e9cbe76de856a3c7e67e74a93442d4da143f4cf937af733c92f4f1e290ff574c",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -1979,7 +1967,9 @@
         ],
         "target_skill": "translate_de_uk",
         "topics": [
-          "job_search"
+          "authorities",
+          "job_search",
+          "media"
         ],
         "source_sentence_cluster_id": "tr-deuk-12066aada56cfba159b8",
         "generator_call_id": null,
@@ -1999,7 +1989,9 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
-          "job_search"
+          "authorities",
+          "job_search",
+          "media"
         ],
         "attribution": [
           "Wiktionary contributors (German and Russian editions), via Kaikki/Wiktextract per-word extracts; each fact names its source page. Facts marked ai were written by the named model."
@@ -2406,7 +2398,7 @@
         "schema_version": "1.0",
         "item_id": "tr-deuk-19a7a35fe8931b410864",
         "revision": 1,
-        "exercise_template_sha256": "cb4fb5011769fcf8f014346acf908e0226fd549c4a2f044cd1f40020b751bedf",
+        "exercise_template_sha256": "164984b5812b9f8de434041c3ba0a922ee58a16a9a673f74e53301d364e1900a",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-deuk-19a7a35fe8931b410864:key",
@@ -2524,7 +2516,7 @@
             "item_revision": 1,
             "contract_sha256": "2216dbbf624e5a4a81624f4c9b06b3b89504986c9cd63603944b27105a58d16a",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "cb4fb5011769fcf8f014346acf908e0226fd549c4a2f044cd1f40020b751bedf",
+            "exercise_template_sha256": "164984b5812b9f8de434041c3ba0a922ee58a16a9a673f74e53301d364e1900a",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -2536,9 +2528,7 @@
         ],
         "target_skill": "translate_de_uk",
         "topics": [
-          "education",
-          "lessons",
-          "work"
+          "general"
         ],
         "source_sentence_cluster_id": "tr-deuk-19a7a35fe8931b410864",
         "generator_call_id": null,
@@ -2558,9 +2548,7 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
-          "education",
-          "lessons",
-          "work"
+          "general"
         ],
         "attribution": [
           "Wiktionary contributors (German and Russian editions), via Kaikki/Wiktextract per-word extracts; each fact names its source page. Facts marked ai were written by the named model."
@@ -2596,7 +2584,7 @@
         "schema_version": "1.0",
         "item_id": "tr-deuk-204314195d41db7e33be",
         "revision": 1,
-        "exercise_template_sha256": "600e13e8a48fe0ffb848896c7eecf35d2ccd67a62836344fcba69a1b3fff82e6",
+        "exercise_template_sha256": "4686461f607333661666cd75fc8bbb733e839548500f564ea5ea782ca71dee93",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-deuk-204314195d41db7e33be:key",
@@ -2713,7 +2701,7 @@
             "item_revision": 1,
             "contract_sha256": "5c9d9097766d83e13ef77fe538c8b9aa8829d5abc6dcf731eb87a92de2c20821",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "600e13e8a48fe0ffb848896c7eecf35d2ccd67a62836344fcba69a1b3fff82e6",
+            "exercise_template_sha256": "4686461f607333661666cd75fc8bbb733e839548500f564ea5ea782ca71dee93",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -2725,7 +2713,7 @@
         ],
         "target_skill": "translate_de_uk",
         "topics": [
-          "work"
+          "general"
         ],
         "source_sentence_cluster_id": "tr-deuk-204314195d41db7e33be",
         "generator_call_id": null,
@@ -2745,7 +2733,7 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
-          "work"
+          "general"
         ],
         "attribution": [
           "Wiktionary contributors (German and Russian editions), via Kaikki/Wiktextract per-word extracts; each fact names its source page. Facts marked ai were written by the named model."
@@ -2963,7 +2951,7 @@
         "schema_version": "1.0",
         "item_id": "tr-deuk-219e870f72af7762951b",
         "revision": 1,
-        "exercise_template_sha256": "b3cf31330bdfb565f8aa38fbac2006b467ef58d39167f1d3a0c3cb16c34b5cb1",
+        "exercise_template_sha256": "68b9cd5bd28eeddaf0b21037e719da01bba6038769c8828715a68554119c0232",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-deuk-219e870f72af7762951b:key",
@@ -3080,7 +3068,7 @@
             "item_revision": 1,
             "contract_sha256": "287d6741a2db2e743fef62f18783ef71637c67eea0a74100e637fa824826630d",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "b3cf31330bdfb565f8aa38fbac2006b467ef58d39167f1d3a0c3cb16c34b5cb1",
+            "exercise_template_sha256": "68b9cd5bd28eeddaf0b21037e719da01bba6038769c8828715a68554119c0232",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -3093,10 +3081,8 @@
         "target_skill": "translate_de_uk",
         "topics": [
           "authorities",
-          "finance",
           "job_search",
-          "media",
-          "work"
+          "lessons"
         ],
         "source_sentence_cluster_id": "tr-deuk-219e870f72af7762951b",
         "generator_call_id": null,
@@ -3117,10 +3103,8 @@
         "choices": [],
         "topics": [
           "authorities",
-          "finance",
           "job_search",
-          "media",
-          "work"
+          "lessons"
         ],
         "attribution": [
           "Wiktionary contributors (German and Russian editions), via Kaikki/Wiktextract per-word extracts; each fact names its source page. Facts marked ai were written by the named model."
@@ -3339,7 +3323,7 @@
         "schema_version": "1.0",
         "item_id": "tr-deuk-252ac20cde5313034721",
         "revision": 1,
-        "exercise_template_sha256": "8533e1d5cfd27865f21a2911432a959eaeeb475df7675fc8d6084a6eb6ba6c11",
+        "exercise_template_sha256": "0916c208c826b690af7a8a0c99c57e709660db17007654bd48e8c79bdc4331d8",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-deuk-252ac20cde5313034721:key",
@@ -3456,7 +3440,7 @@
             "item_revision": 1,
             "contract_sha256": "6da26ab8cabff86551b935c84b7b588100d455b54541c5bb6fc543d5f051310c",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "8533e1d5cfd27865f21a2911432a959eaeeb475df7675fc8d6084a6eb6ba6c11",
+            "exercise_template_sha256": "0916c208c826b690af7a8a0c99c57e709660db17007654bd48e8c79bdc4331d8",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -3468,8 +3452,7 @@
         ],
         "target_skill": "translate_de_uk",
         "topics": [
-          "authorities",
-          "job_search"
+          "general"
         ],
         "source_sentence_cluster_id": "tr-deuk-252ac20cde5313034721",
         "generator_call_id": null,
@@ -3489,8 +3472,7 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
-          "authorities",
-          "job_search"
+          "general"
         ],
         "attribution": [
           "Wiktionary contributors (German and Russian editions), via Kaikki/Wiktextract per-word extracts; each fact names its source page. Facts marked ai were written by the named model."
@@ -3707,7 +3689,7 @@
         "schema_version": "1.0",
         "item_id": "tr-deuk-267b242b8ad2ecd5c0c7",
         "revision": 1,
-        "exercise_template_sha256": "cd950abd6d41e866a6c642a39ef230666bf8264a28c3ad11aaee3f84de9f7052",
+        "exercise_template_sha256": "716c19d391146a648aa55e8f9cee61ec961e60037e764d80dda4ea91deb1f205",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-deuk-267b242b8ad2ecd5c0c7:key",
@@ -3824,7 +3806,7 @@
             "item_revision": 1,
             "contract_sha256": "f8b2047d520e3a572ab792f729c01cfa9a4dc8b95e23a3376baaa1a5644f3666",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "cd950abd6d41e866a6c642a39ef230666bf8264a28c3ad11aaee3f84de9f7052",
+            "exercise_template_sha256": "716c19d391146a648aa55e8f9cee61ec961e60037e764d80dda4ea91deb1f205",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -3836,7 +3818,7 @@
         ],
         "target_skill": "translate_de_uk",
         "topics": [
-          "mobility"
+          "general"
         ],
         "source_sentence_cluster_id": "tr-deuk-267b242b8ad2ecd5c0c7",
         "generator_call_id": null,
@@ -3856,7 +3838,7 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
-          "mobility"
+          "general"
         ],
         "attribution": [
           "Wiktionary contributors (German and Russian editions), via Kaikki/Wiktextract per-word extracts; each fact names its source page. Facts marked ai were written by the named model."
@@ -3892,7 +3874,7 @@
         "schema_version": "1.0",
         "item_id": "tr-deuk-2828176941457c90950a",
         "revision": 1,
-        "exercise_template_sha256": "21b0db60038a4cdc36bc898290dc206c347fd4ac88e44da7e17d4a4503d24c57",
+        "exercise_template_sha256": "f641186ced68809d748056c9612f9d9ef39a83499858fc89581169d4cdf44f85",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-deuk-2828176941457c90950a:key",
@@ -4010,7 +3992,7 @@
             "item_revision": 1,
             "contract_sha256": "7cb9959e7aea4077f1a513ee389be21dd032a68cfceaddf636bfa6cf32a8d2d2",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "21b0db60038a4cdc36bc898290dc206c347fd4ac88e44da7e17d4a4503d24c57",
+            "exercise_template_sha256": "f641186ced68809d748056c9612f9d9ef39a83499858fc89581169d4cdf44f85",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -4022,9 +4004,7 @@
         ],
         "target_skill": "translate_de_uk",
         "topics": [
-          "housing",
-          "media",
-          "work"
+          "general"
         ],
         "source_sentence_cluster_id": "tr-deuk-2828176941457c90950a",
         "generator_call_id": null,
@@ -4044,9 +4024,7 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
-          "housing",
-          "media",
-          "work"
+          "general"
         ],
         "attribution": [
           "Wiktionary contributors (German and Russian editions), via Kaikki/Wiktextract per-word extracts; each fact names its source page. Facts marked ai were written by the named model."
@@ -4261,7 +4239,7 @@
         "schema_version": "1.0",
         "item_id": "tr-deuk-2dacf5e1f0888955d252",
         "revision": 1,
-        "exercise_template_sha256": "c39fa688dc66bb7499f071dba72639734b1cb4c7474cd03fe83b2092db59970f",
+        "exercise_template_sha256": "4c6f494f98b0a99268089d22873447668408f281628f66a9d4f88c98a2c60dc4",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-deuk-2dacf5e1f0888955d252:key",
@@ -4381,7 +4359,7 @@
             "item_revision": 1,
             "contract_sha256": "91864968d431acc200f9af41caa6b0b86be2942f9d1e5a5cb7258330416dea6c",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "c39fa688dc66bb7499f071dba72639734b1cb4c7474cd03fe83b2092db59970f",
+            "exercise_template_sha256": "4c6f494f98b0a99268089d22873447668408f281628f66a9d4f88c98a2c60dc4",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -4393,6 +4371,8 @@
         ],
         "target_skill": "translate_de_uk",
         "topics": [
+          "authorities",
+          "health",
           "media"
         ],
         "source_sentence_cluster_id": "tr-deuk-2dacf5e1f0888955d252",
@@ -4413,6 +4393,8 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
+          "authorities",
+          "health",
           "media"
         ],
         "attribution": [
@@ -4628,7 +4610,7 @@
         "schema_version": "1.0",
         "item_id": "tr-deuk-361220f5d987dc849bc6",
         "revision": 1,
-        "exercise_template_sha256": "c697e0e80b9aa53ef1a65cb27ba33d801c8bfb20da96a29d600934e934b68e5a",
+        "exercise_template_sha256": "be5ebcae197b810b04193adb8e64763e57272e294756866e194f250c5c0f4525",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-deuk-361220f5d987dc849bc6:key",
@@ -4745,7 +4727,7 @@
             "item_revision": 1,
             "contract_sha256": "ffce83f856152d0cbd5a811aa7fad5e7783133c4e98d953f649d142253d8bd9b",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "c697e0e80b9aa53ef1a65cb27ba33d801c8bfb20da96a29d600934e934b68e5a",
+            "exercise_template_sha256": "be5ebcae197b810b04193adb8e64763e57272e294756866e194f250c5c0f4525",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -4757,9 +4739,8 @@
         ],
         "target_skill": "translate_de_uk",
         "topics": [
-          "job_search",
-          "shopping",
-          "work"
+          "housing",
+          "job_search"
         ],
         "source_sentence_cluster_id": "tr-deuk-361220f5d987dc849bc6",
         "generator_call_id": null,
@@ -4779,9 +4760,8 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
-          "job_search",
-          "shopping",
-          "work"
+          "housing",
+          "job_search"
         ],
         "attribution": [
           "Wiktionary contributors (German and Russian editions), via Kaikki/Wiktextract per-word extracts; each fact names its source page. Facts marked ai were written by the named model."
@@ -5553,7 +5533,7 @@
         "schema_version": "1.0",
         "item_id": "tr-deuk-433d70f6ceeb8a9716b3",
         "revision": 1,
-        "exercise_template_sha256": "5cb6cc7622e4ec35bc198cb48acd7838e34fed34e61def64e72f1914a93cc72b",
+        "exercise_template_sha256": "eb60cc5a32a8a82cd1d18b9b93d9d7ef27cb3109cb9e0734e896d30b572f7be2",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-deuk-433d70f6ceeb8a9716b3:key",
@@ -5671,7 +5651,7 @@
             "item_revision": 1,
             "contract_sha256": "aad0fd860c3469ba7176067bc1bef368fdf0859b8d81e8b9ff543af6f5e390ce",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "5cb6cc7622e4ec35bc198cb48acd7838e34fed34e61def64e72f1914a93cc72b",
+            "exercise_template_sha256": "eb60cc5a32a8a82cd1d18b9b93d9d7ef27cb3109cb9e0734e896d30b572f7be2",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -5683,9 +5663,7 @@
         ],
         "target_skill": "translate_de_uk",
         "topics": [
-          "finance",
-          "housing",
-          "work"
+          "general"
         ],
         "source_sentence_cluster_id": "tr-deuk-433d70f6ceeb8a9716b3",
         "generator_call_id": null,
@@ -5705,9 +5683,7 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
-          "finance",
-          "housing",
-          "work"
+          "general"
         ],
         "attribution": [
           "Wiktionary contributors (German and Russian editions), via Kaikki/Wiktextract per-word extracts; each fact names its source page. Facts marked ai were written by the named model."
@@ -5924,7 +5900,7 @@
         "schema_version": "1.0",
         "item_id": "tr-deuk-4a0e3458c045701455fe",
         "revision": 1,
-        "exercise_template_sha256": "2a3e5a9a7c6dd40930520dc96d4528aab9e5ea9d47bffd98e7b5eaa72284457d",
+        "exercise_template_sha256": "a1434d107429dbb8e110f58e3298d179a956256fdf12cf1af863cab674cd3708",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-deuk-4a0e3458c045701455fe:key",
@@ -6041,7 +6017,7 @@
             "item_revision": 1,
             "contract_sha256": "76c4399b7f9aba5490ed8ddd75535eec44ab319bafba388cdc9fe491957277bc",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "2a3e5a9a7c6dd40930520dc96d4528aab9e5ea9d47bffd98e7b5eaa72284457d",
+            "exercise_template_sha256": "a1434d107429dbb8e110f58e3298d179a956256fdf12cf1af863cab674cd3708",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -6053,12 +6029,7 @@
         ],
         "target_skill": "translate_de_uk",
         "topics": [
-          "education",
-          "health",
-          "job_search",
-          "lessons",
-          "media",
-          "work"
+          "general"
         ],
         "source_sentence_cluster_id": "tr-deuk-4a0e3458c045701455fe",
         "generator_call_id": null,
@@ -6078,12 +6049,7 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
-          "education",
-          "health",
-          "job_search",
-          "lessons",
-          "media",
-          "work"
+          "general"
         ],
         "attribution": [
           "Wiktionary contributors (German and Russian editions), via Kaikki/Wiktextract per-word extracts; each fact names its source page. Facts marked ai were written by the named model."
@@ -6305,7 +6271,7 @@
         "schema_version": "1.0",
         "item_id": "tr-deuk-4c75fa67e8b0c803fab9",
         "revision": 1,
-        "exercise_template_sha256": "38840eacc2f5ea63cfd17b8045815d394286aadf619db4b8e5036604ffd95200",
+        "exercise_template_sha256": "a4ce7091d3a36ce5d531a51b914474fb14e971458b8156b5896a7a541dc8b607",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-deuk-4c75fa67e8b0c803fab9:key",
@@ -6422,7 +6388,7 @@
             "item_revision": 1,
             "contract_sha256": "79ccabaead3c17680499385de65aea4f9c98518a07f660b37e50ace385cc7cd0",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "38840eacc2f5ea63cfd17b8045815d394286aadf619db4b8e5036604ffd95200",
+            "exercise_template_sha256": "a4ce7091d3a36ce5d531a51b914474fb14e971458b8156b5896a7a541dc8b607",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -6434,7 +6400,8 @@
         ],
         "target_skill": "translate_de_uk",
         "topics": [
-          "education"
+          "education",
+          "job_search"
         ],
         "source_sentence_cluster_id": "tr-deuk-4c75fa67e8b0c803fab9",
         "generator_call_id": null,
@@ -6454,7 +6421,8 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
-          "education"
+          "education",
+          "job_search"
         ],
         "attribution": [
           "Wiktionary contributors (German and Russian editions), via Kaikki/Wiktextract per-word extracts; each fact names its source page. Facts marked ai were written by the named model."
@@ -6853,7 +6821,7 @@
         "schema_version": "1.0",
         "item_id": "tr-deuk-517c31d3d843c0fc1205",
         "revision": 1,
-        "exercise_template_sha256": "c517892dd0bcf1ca2b32fc6de2a7bca5962e82839c990ab21d468129beea3ac2",
+        "exercise_template_sha256": "abc47da4c0b0749c33ac6facb01a60b54ebac54d2ed0f6741f72c4aa0953e996",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-deuk-517c31d3d843c0fc1205:key",
@@ -6971,7 +6939,7 @@
             "item_revision": 1,
             "contract_sha256": "2928f6ca52607efbe16b6154633287d28e292dcec54c41a49d2ffc241dce0a55",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "c517892dd0bcf1ca2b32fc6de2a7bca5962e82839c990ab21d468129beea3ac2",
+            "exercise_template_sha256": "abc47da4c0b0749c33ac6facb01a60b54ebac54d2ed0f6741f72c4aa0953e996",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -6983,9 +6951,9 @@
         ],
         "target_skill": "translate_de_uk",
         "topics": [
-          "authorities",
           "finance",
-          "housing"
+          "housing",
+          "shopping"
         ],
         "source_sentence_cluster_id": "tr-deuk-517c31d3d843c0fc1205",
         "generator_call_id": null,
@@ -7005,9 +6973,9 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
-          "authorities",
           "finance",
-          "housing"
+          "housing",
+          "shopping"
         ],
         "attribution": [
           "Wiktionary contributors (German and Russian editions), via Kaikki/Wiktextract per-word extracts; each fact names its source page. Facts marked ai were written by the named model."
@@ -7043,7 +7011,7 @@
         "schema_version": "1.0",
         "item_id": "tr-deuk-53be36ee57d360abd671",
         "revision": 1,
-        "exercise_template_sha256": "971c50be7287dda42ca323c875884802c3b0bafec5522a81aa5e8ad3d3d68d02",
+        "exercise_template_sha256": "f2e91144ab32616bd1a22e24d531b92b6a30e208d09ec93b5a6e10e4f9f2feb3",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-deuk-53be36ee57d360abd671:key",
@@ -7160,7 +7128,7 @@
             "item_revision": 1,
             "contract_sha256": "ca57f00137d8357815778c67a0d66c6614ff98729d4376b802c762ea200f2e8f",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "971c50be7287dda42ca323c875884802c3b0bafec5522a81aa5e8ad3d3d68d02",
+            "exercise_template_sha256": "f2e91144ab32616bd1a22e24d531b92b6a30e208d09ec93b5a6e10e4f9f2feb3",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -7172,7 +7140,7 @@
         ],
         "target_skill": "translate_de_uk",
         "topics": [
-          "job_search"
+          "general"
         ],
         "source_sentence_cluster_id": "tr-deuk-53be36ee57d360abd671",
         "generator_call_id": null,
@@ -7192,7 +7160,7 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
-          "job_search"
+          "general"
         ],
         "attribution": [
           "Wiktionary contributors (German and Russian editions), via Kaikki/Wiktextract per-word extracts; each fact names its source page. Facts marked ai were written by the named model."
@@ -7964,7 +7932,7 @@
         "schema_version": "1.0",
         "item_id": "tr-deuk-59b3fa21bb62c9d06652",
         "revision": 1,
-        "exercise_template_sha256": "5425e37073521916c11b8143bfd012b648bb2657202f38a4ae6bcc282da436c3",
+        "exercise_template_sha256": "972d947eb63d45d82a5b6605ebbfe9de0e22fb2e28c5b7f39d13b70f6db94163",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-deuk-59b3fa21bb62c9d06652:key",
@@ -8081,7 +8049,7 @@
             "item_revision": 1,
             "contract_sha256": "f10e447a9dfc6feb4b8200f30be7d457766b0b88329f3cf56d885761592a5182",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "5425e37073521916c11b8143bfd012b648bb2657202f38a4ae6bcc282da436c3",
+            "exercise_template_sha256": "972d947eb63d45d82a5b6605ebbfe9de0e22fb2e28c5b7f39d13b70f6db94163",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -8093,7 +8061,8 @@
         ],
         "target_skill": "translate_de_uk",
         "topics": [
-          "education"
+          "education",
+          "lessons"
         ],
         "source_sentence_cluster_id": "tr-deuk-59b3fa21bb62c9d06652",
         "generator_call_id": null,
@@ -8113,7 +8082,8 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
-          "education"
+          "education",
+          "lessons"
         ],
         "attribution": [
           "Wiktionary contributors (German and Russian editions), via Kaikki/Wiktextract per-word extracts; each fact names its source page. Facts marked ai were written by the named model."
@@ -8150,7 +8120,7 @@
         "schema_version": "1.0",
         "item_id": "tr-deuk-59e3376556fa0af3120a",
         "revision": 1,
-        "exercise_template_sha256": "9f89ddf3a106cd486fb76483e1bcebb8ef5f65fa49331fffdc763af64c5c0fb1",
+        "exercise_template_sha256": "44b1a02a1e6c1f69104f1bfed6b79031a7ae738203787cd8e1768594c554aff7",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-deuk-59e3376556fa0af3120a:key",
@@ -8267,7 +8237,7 @@
             "item_revision": 1,
             "contract_sha256": "4a51e4023e028ad57c44939edace94cff79bf5c4a9afdbe13353da3cf553b422",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "9f89ddf3a106cd486fb76483e1bcebb8ef5f65fa49331fffdc763af64c5c0fb1",
+            "exercise_template_sha256": "44b1a02a1e6c1f69104f1bfed6b79031a7ae738203787cd8e1768594c554aff7",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -8279,8 +8249,7 @@
         ],
         "target_skill": "translate_de_uk",
         "topics": [
-          "children",
-          "work"
+          "general"
         ],
         "source_sentence_cluster_id": "tr-deuk-59e3376556fa0af3120a",
         "generator_call_id": null,
@@ -8300,8 +8269,7 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
-          "children",
-          "work"
+          "general"
         ],
         "attribution": [
           "Wiktionary contributors (German and Russian editions), via Kaikki/Wiktextract per-word extracts; each fact names its source page. Facts marked ai were written by the named model."
@@ -8521,7 +8489,7 @@
         "schema_version": "1.0",
         "item_id": "tr-deuk-5f421aa00ad3e8477de3",
         "revision": 1,
-        "exercise_template_sha256": "0d8037544427f7801e9fbde13d06baa4785c6488016644989be80363e3187751",
+        "exercise_template_sha256": "56628ee040d3c6cadba9f705b0ec205acc1ccafcbb0dccff6fdd8ee75f408760",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-deuk-5f421aa00ad3e8477de3:key",
@@ -8638,7 +8606,7 @@
             "item_revision": 1,
             "contract_sha256": "099c83684dfbc008cf767a84e58c892bdee4aad02bc78a79a60561dcd13d739d",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "0d8037544427f7801e9fbde13d06baa4785c6488016644989be80363e3187751",
+            "exercise_template_sha256": "56628ee040d3c6cadba9f705b0ec205acc1ccafcbb0dccff6fdd8ee75f408760",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -8650,7 +8618,7 @@
         ],
         "target_skill": "translate_de_uk",
         "topics": [
-          "health"
+          "general"
         ],
         "source_sentence_cluster_id": "tr-deuk-5f421aa00ad3e8477de3",
         "generator_call_id": null,
@@ -8670,7 +8638,7 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
-          "health"
+          "general"
         ],
         "attribution": [
           "Wiktionary contributors (German and Russian editions), via Kaikki/Wiktextract per-word extracts; each fact names its source page. Facts marked ai were written by the named model."
@@ -8888,7 +8856,7 @@
         "schema_version": "1.0",
         "item_id": "tr-deuk-625b7a854118cdc65afa",
         "revision": 1,
-        "exercise_template_sha256": "ff98dfbe93d04b6e75e380d92ba5b3ec2731ccd47b6e9153c13e47a2db17f31f",
+        "exercise_template_sha256": "72a61ce6c5475769bdbfc26445d2cac1869c1e15ae4d224e3a377d3f9a83d98e",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-deuk-625b7a854118cdc65afa:key",
@@ -9006,7 +8974,7 @@
             "item_revision": 1,
             "contract_sha256": "e62102e032a41447b4cb9d970b9bf0f3c80e2ada6d6573ed01613c9b71f9caac",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "ff98dfbe93d04b6e75e380d92ba5b3ec2731ccd47b6e9153c13e47a2db17f31f",
+            "exercise_template_sha256": "72a61ce6c5475769bdbfc26445d2cac1869c1e15ae4d224e3a377d3f9a83d98e",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -9018,6 +8986,8 @@
         ],
         "target_skill": "translate_de_uk",
         "topics": [
+          "children",
+          "education",
           "lessons"
         ],
         "source_sentence_cluster_id": "tr-deuk-625b7a854118cdc65afa",
@@ -9038,6 +9008,8 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
+          "children",
+          "education",
           "lessons"
         ],
         "attribution": [
@@ -9071,7 +9043,7 @@
         "schema_version": "1.0",
         "item_id": "tr-deuk-6581b925bd631daed025",
         "revision": 1,
-        "exercise_template_sha256": "cfc2a421211e2aae43aa67299aaa81f546ea33164aaa32e9427fded2f63aa107",
+        "exercise_template_sha256": "9c8cb1d06ff244d8b60303d67bc2bbae67b209f502568723063d4242de581b2b",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-deuk-6581b925bd631daed025:key",
@@ -9189,7 +9161,7 @@
             "item_revision": 1,
             "contract_sha256": "66cb8809a07c1415f3541fd09510ab8f3dcd09f2e04ab78f55ae0bf92c691549",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "cfc2a421211e2aae43aa67299aaa81f546ea33164aaa32e9427fded2f63aa107",
+            "exercise_template_sha256": "9c8cb1d06ff244d8b60303d67bc2bbae67b209f502568723063d4242de581b2b",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -9201,12 +9173,7 @@
         ],
         "target_skill": "translate_de_uk",
         "topics": [
-          "children",
-          "education",
-          "health",
-          "lessons",
-          "media",
-          "work"
+          "general"
         ],
         "source_sentence_cluster_id": "tr-deuk-6581b925bd631daed025",
         "generator_call_id": null,
@@ -9226,12 +9193,7 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
-          "children",
-          "education",
-          "health",
-          "lessons",
-          "media",
-          "work"
+          "general"
         ],
         "attribution": [
           "Wiktionary contributors (German and Russian editions), via Kaikki/Wiktextract per-word extracts; each fact names its source page. Facts marked ai were written by the named model."
@@ -9266,7 +9228,7 @@
         "schema_version": "1.0",
         "item_id": "tr-deuk-65dd08663b03f5db027c",
         "revision": 1,
-        "exercise_template_sha256": "ae3622912d83431ca89a7a5eb73e266decc1d9e0a3219010fbcdbc5115be9f49",
+        "exercise_template_sha256": "e46e68df59a99d2452a6ff553a2781f4ea01f63804f484de52cdeb66f2207e62",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-deuk-65dd08663b03f5db027c:key",
@@ -9383,7 +9345,7 @@
             "item_revision": 1,
             "contract_sha256": "5cac4d4cfa1f67a416427167624dbcafe1d2957e4a1db109602453c5a0bef4e5",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "ae3622912d83431ca89a7a5eb73e266decc1d9e0a3219010fbcdbc5115be9f49",
+            "exercise_template_sha256": "e46e68df59a99d2452a6ff553a2781f4ea01f63804f484de52cdeb66f2207e62",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -9395,7 +9357,7 @@
         ],
         "target_skill": "translate_de_uk",
         "topics": [
-          "children"
+          "general"
         ],
         "source_sentence_cluster_id": "tr-deuk-65dd08663b03f5db027c",
         "generator_call_id": null,
@@ -9415,7 +9377,7 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
-          "children"
+          "general"
         ],
         "attribution": [
           "Wiktionary contributors (German and Russian editions), via Kaikki/Wiktextract per-word extracts; each fact names its source page. Facts marked ai were written by the named model."
@@ -9817,7 +9779,7 @@
         "schema_version": "1.0",
         "item_id": "tr-deuk-6ca6c744ee023a08b9fb",
         "revision": 1,
-        "exercise_template_sha256": "76a54a055cc24e73829c158c6c4a341e751b0362fb13208d7d2e9a1dcd45b9d3",
+        "exercise_template_sha256": "4cfa83f24d373988509d394a030e35c32b3ebd868480b9e63ecadfd57728eb5a",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-deuk-6ca6c744ee023a08b9fb:key",
@@ -9934,7 +9896,7 @@
             "item_revision": 1,
             "contract_sha256": "f62b8eed5e69184cd8cb3cc01c6d54139366b4e6128ceb33106d6d0b625c03ae",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "76a54a055cc24e73829c158c6c4a341e751b0362fb13208d7d2e9a1dcd45b9d3",
+            "exercise_template_sha256": "4cfa83f24d373988509d394a030e35c32b3ebd868480b9e63ecadfd57728eb5a",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -9946,7 +9908,8 @@
         ],
         "target_skill": "translate_de_uk",
         "topics": [
-          "finance"
+          "finance",
+          "shopping"
         ],
         "source_sentence_cluster_id": "tr-deuk-6ca6c744ee023a08b9fb",
         "generator_call_id": null,
@@ -9966,7 +9929,8 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
-          "finance"
+          "finance",
+          "shopping"
         ],
         "attribution": [
           "Wiktionary contributors (German and Russian editions), via Kaikki/Wiktextract per-word extracts; each fact names its source page. Facts marked ai were written by the named model."
@@ -10002,7 +9966,7 @@
         "schema_version": "1.0",
         "item_id": "tr-deuk-71b5c2416f39728cbc4e",
         "revision": 1,
-        "exercise_template_sha256": "d1dd44c902cdacbe7fbc28bbeacce1f886120fcb6ed0d03bc70fda06a62358ff",
+        "exercise_template_sha256": "b6d562639c37769c50646ca8645a21a5e72c25daa9f23b6275ed1ae404da841a",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-deuk-71b5c2416f39728cbc4e:key",
@@ -10120,7 +10084,7 @@
             "item_revision": 1,
             "contract_sha256": "0c7bef887097af4a56dd31eb9fabd2b8ed5cb1704aa9beecef071390f87cbe78",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "d1dd44c902cdacbe7fbc28bbeacce1f886120fcb6ed0d03bc70fda06a62358ff",
+            "exercise_template_sha256": "b6d562639c37769c50646ca8645a21a5e72c25daa9f23b6275ed1ae404da841a",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -10132,8 +10096,7 @@
         ],
         "target_skill": "translate_de_uk",
         "topics": [
-          "lessons",
-          "work"
+          "general"
         ],
         "source_sentence_cluster_id": "tr-deuk-71b5c2416f39728cbc4e",
         "generator_call_id": null,
@@ -10153,8 +10116,7 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
-          "lessons",
-          "work"
+          "general"
         ],
         "attribution": [
           "Wiktionary contributors (German and Russian editions), via Kaikki/Wiktextract per-word extracts; each fact names its source page. Facts marked ai were written by the named model."
@@ -10371,7 +10333,7 @@
         "schema_version": "1.0",
         "item_id": "tr-deuk-7298546ee7c4fee4a76c",
         "revision": 1,
-        "exercise_template_sha256": "8ae84548a1fd5c431a025d00d4f1309433b89bab994b32f692740bc8f0f0292d",
+        "exercise_template_sha256": "2213808bb89119f1076e940989903c22e13ef1c6e7e2f5edc84dffc4ec2fa034",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-deuk-7298546ee7c4fee4a76c:key",
@@ -10488,7 +10450,7 @@
             "item_revision": 1,
             "contract_sha256": "ff173cf3fb9762ebd142bf06922eb9c690fab46862a1f87c0e36f9055bc47172",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "8ae84548a1fd5c431a025d00d4f1309433b89bab994b32f692740bc8f0f0292d",
+            "exercise_template_sha256": "2213808bb89119f1076e940989903c22e13ef1c6e7e2f5edc84dffc4ec2fa034",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -10500,13 +10462,8 @@
         ],
         "target_skill": "translate_de_uk",
         "topics": [
-          "authorities",
-          "finance",
-          "health",
           "lessons",
-          "media",
-          "mobility",
-          "work"
+          "media"
         ],
         "source_sentence_cluster_id": "tr-deuk-7298546ee7c4fee4a76c",
         "generator_call_id": null,
@@ -10526,13 +10483,8 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
-          "authorities",
-          "finance",
-          "health",
           "lessons",
-          "media",
-          "mobility",
-          "work"
+          "media"
         ],
         "attribution": [
           "Wiktionary contributors (German and Russian editions), via Kaikki/Wiktextract per-word extracts; each fact names its source page. Facts marked ai were written by the named model."
@@ -10935,7 +10887,7 @@
         "schema_version": "1.0",
         "item_id": "tr-deuk-79ed900bd086cba39c9e",
         "revision": 1,
-        "exercise_template_sha256": "11e52948c18e8dbb7c1772248fdbf1097fd5350c84049cc6c0ffd2500d31d28d",
+        "exercise_template_sha256": "f37e4a9ef10343c3272c13ba5b39e5817a2450df0a5d96b2e87dd2aac02ccac3",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-deuk-79ed900bd086cba39c9e:key",
@@ -11052,7 +11004,7 @@
             "item_revision": 1,
             "contract_sha256": "bab7dffc018c3f614f0845ae2bdda24bc01e1c8d2757a6ae24b3c448889c39d6",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "11e52948c18e8dbb7c1772248fdbf1097fd5350c84049cc6c0ffd2500d31d28d",
+            "exercise_template_sha256": "f37e4a9ef10343c3272c13ba5b39e5817a2450df0a5d96b2e87dd2aac02ccac3",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -11064,6 +11016,7 @@
         ],
         "target_skill": "translate_de_uk",
         "topics": [
+          "authorities",
           "work"
         ],
         "source_sentence_cluster_id": "tr-deuk-79ed900bd086cba39c9e",
@@ -11084,6 +11037,7 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
+          "authorities",
           "work"
         ],
         "attribution": [
@@ -11117,7 +11071,7 @@
         "schema_version": "1.0",
         "item_id": "tr-deuk-7ba64f2db916a6d2b8c3",
         "revision": 1,
-        "exercise_template_sha256": "afbefb3de03a5bba75a492e8cd146c5f87810186f42558c32d0b0aa5892008df",
+        "exercise_template_sha256": "40d1e000a826992e9e21782f4687eaa9fec447bed32cc408a8d1f37f4e2b407e",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-deuk-7ba64f2db916a6d2b8c3:key",
@@ -11234,7 +11188,7 @@
             "item_revision": 1,
             "contract_sha256": "954f093df0280c8d49b602e32bbe79f9c2eaf363aba7c9313edf971046bbacef",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "afbefb3de03a5bba75a492e8cd146c5f87810186f42558c32d0b0aa5892008df",
+            "exercise_template_sha256": "40d1e000a826992e9e21782f4687eaa9fec447bed32cc408a8d1f37f4e2b407e",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -11246,7 +11200,8 @@
         ],
         "target_skill": "translate_de_uk",
         "topics": [
-          "finance"
+          "finance",
+          "lessons"
         ],
         "source_sentence_cluster_id": "tr-deuk-7ba64f2db916a6d2b8c3",
         "generator_call_id": null,
@@ -11266,7 +11221,8 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
-          "finance"
+          "finance",
+          "lessons"
         ],
         "attribution": [
           "Wiktionary contributors (German and Russian editions), via Kaikki/Wiktextract per-word extracts; each fact names its source page. Facts marked ai were written by the named model."
@@ -11302,7 +11258,7 @@
         "schema_version": "1.0",
         "item_id": "tr-deuk-7be68f75918f43e71641",
         "revision": 1,
-        "exercise_template_sha256": "2b68911ff5466a07ef8959813018cd796249907ec98083df8b165aaf1249c51b",
+        "exercise_template_sha256": "81ff598340a049556cef407fdae8a80039298261a3b6531f05c17179f4265d45",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-deuk-7be68f75918f43e71641:key",
@@ -11419,7 +11375,7 @@
             "item_revision": 1,
             "contract_sha256": "e6a531aa33a1cbb86497df8d5b3d8e9a6d9458e953266d81c9e447c1cfd66c7f",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "2b68911ff5466a07ef8959813018cd796249907ec98083df8b165aaf1249c51b",
+            "exercise_template_sha256": "81ff598340a049556cef407fdae8a80039298261a3b6531f05c17179f4265d45",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -11433,8 +11389,7 @@
         "topics": [
           "children",
           "education",
-          "lessons",
-          "work"
+          "lessons"
         ],
         "source_sentence_cluster_id": "tr-deuk-7be68f75918f43e71641",
         "generator_call_id": null,
@@ -11456,8 +11411,7 @@
         "topics": [
           "children",
           "education",
-          "lessons",
-          "work"
+          "lessons"
         ],
         "attribution": [
           "Wiktionary contributors (German and Russian editions), via Kaikki/Wiktextract per-word extracts; each fact names its source page. Facts marked ai were written by the named model."
@@ -11495,7 +11449,7 @@
         "schema_version": "1.0",
         "item_id": "tr-deuk-7f82a446d8b821713f37",
         "revision": 1,
-        "exercise_template_sha256": "dd9eb26126f8893d39aa623411082499b6bd79a84b6af5d2772786530eded82a",
+        "exercise_template_sha256": "8d85a56b832b17f765dc393fc235d170f345460c52c931612011b02af4cf6a28",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-deuk-7f82a446d8b821713f37:key",
@@ -11613,7 +11567,7 @@
             "item_revision": 1,
             "contract_sha256": "70b073481d03520c1532005b0c1b3328750143d97dbf6263c47607bcf93bbecf",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "dd9eb26126f8893d39aa623411082499b6bd79a84b6af5d2772786530eded82a",
+            "exercise_template_sha256": "8d85a56b832b17f765dc393fc235d170f345460c52c931612011b02af4cf6a28",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -11625,9 +11579,7 @@
         ],
         "target_skill": "translate_de_uk",
         "topics": [
-          "authorities",
-          "job_search",
-          "shopping"
+          "general"
         ],
         "source_sentence_cluster_id": "tr-deuk-7f82a446d8b821713f37",
         "generator_call_id": null,
@@ -11647,9 +11599,7 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
-          "authorities",
-          "job_search",
-          "shopping"
+          "general"
         ],
         "attribution": [
           "Wiktionary contributors (German and Russian editions), via Kaikki/Wiktextract per-word extracts; each fact names its source page. Facts marked ai were written by the named model."
@@ -11867,7 +11817,7 @@
         "schema_version": "1.0",
         "item_id": "tr-deuk-8168bf24d57732874cd5",
         "revision": 1,
-        "exercise_template_sha256": "fcff30f62496a826e4e7eecc0b6c5742ac47975c3bee10576063fd7017b498c1",
+        "exercise_template_sha256": "9fe9a6e02e21946cc952804f6e23bd49904c766d3fc33736106a427b3b3cfaa2",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-deuk-8168bf24d57732874cd5:key",
@@ -11984,7 +11934,7 @@
             "item_revision": 1,
             "contract_sha256": "0403093412e002f91617c4a4f03450891e171af485f8b598185d5873085b0353",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "fcff30f62496a826e4e7eecc0b6c5742ac47975c3bee10576063fd7017b498c1",
+            "exercise_template_sha256": "9fe9a6e02e21946cc952804f6e23bd49904c766d3fc33736106a427b3b3cfaa2",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -11996,14 +11946,7 @@
         ],
         "target_skill": "translate_de_uk",
         "topics": [
-          "authorities",
-          "children",
-          "education",
-          "finance",
-          "health",
-          "job_search",
-          "shopping",
-          "work"
+          "general"
         ],
         "source_sentence_cluster_id": "tr-deuk-8168bf24d57732874cd5",
         "generator_call_id": null,
@@ -12023,14 +11966,7 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
-          "authorities",
-          "children",
-          "education",
-          "finance",
-          "health",
-          "job_search",
-          "shopping",
-          "work"
+          "general"
         ],
         "attribution": [
           "Wiktionary contributors (German and Russian editions), via Kaikki/Wiktextract per-word extracts; each fact names its source page. Facts marked ai were written by the named model."
@@ -12248,7 +12184,7 @@
         "schema_version": "1.0",
         "item_id": "tr-deuk-82a54b0840358eb903f9",
         "revision": 1,
-        "exercise_template_sha256": "efdd2c25f992dc53c0978c8ec9fdc712956bb556321aec5a129a408dc04f176d",
+        "exercise_template_sha256": "00923ba51a3e4152d89e130579ae798b4ab587e7a0446d8b83e58f3797ce07e3",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-deuk-82a54b0840358eb903f9:key",
@@ -12366,7 +12302,7 @@
             "item_revision": 1,
             "contract_sha256": "624c27b4bf864eaec63952fc00b1169f5f5faa53832ae4eb00319e8a1f79bfac",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "efdd2c25f992dc53c0978c8ec9fdc712956bb556321aec5a129a408dc04f176d",
+            "exercise_template_sha256": "00923ba51a3e4152d89e130579ae798b4ab587e7a0446d8b83e58f3797ce07e3",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -12378,6 +12314,7 @@
         ],
         "target_skill": "translate_de_uk",
         "topics": [
+          "lessons",
           "media"
         ],
         "source_sentence_cluster_id": "tr-deuk-82a54b0840358eb903f9",
@@ -12398,6 +12335,7 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
+          "lessons",
           "media"
         ],
         "attribution": [
@@ -13536,7 +13474,7 @@
         "schema_version": "1.0",
         "item_id": "tr-deuk-9bcd3b4d67a08383972e",
         "revision": 1,
-        "exercise_template_sha256": "ef8d509350d4249c5ad34dba270b1eb34d5b04697f4e74836f8716e00abf97dc",
+        "exercise_template_sha256": "4dd1b5656ee6488a88587562eb88b3e98d276c0c954c739a0c19c72785df0aa3",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-deuk-9bcd3b4d67a08383972e:key",
@@ -13653,7 +13591,7 @@
             "item_revision": 1,
             "contract_sha256": "c32fad0c216972a55090af8b8dffd09d4be48ce7984b08b2eb196f67b750a364",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "ef8d509350d4249c5ad34dba270b1eb34d5b04697f4e74836f8716e00abf97dc",
+            "exercise_template_sha256": "4dd1b5656ee6488a88587562eb88b3e98d276c0c954c739a0c19c72785df0aa3",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -13666,6 +13604,7 @@
         "target_skill": "translate_de_uk",
         "topics": [
           "authorities",
+          "children",
           "health"
         ],
         "source_sentence_cluster_id": "tr-deuk-9bcd3b4d67a08383972e",
@@ -13687,6 +13626,7 @@
         "choices": [],
         "topics": [
           "authorities",
+          "children",
           "health"
         ],
         "attribution": [
@@ -14090,7 +14030,7 @@
         "schema_version": "1.0",
         "item_id": "tr-deuk-9e6ed2680ee8131c074a",
         "revision": 1,
-        "exercise_template_sha256": "3800f35a56b19648d22d206bb5e8b90c1533097e6068f226228c97f85bec9081",
+        "exercise_template_sha256": "f3667d6761dbb7f96cc239699b3e36f4bc75d1029475b26e729521e03636e807",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-deuk-9e6ed2680ee8131c074a:key",
@@ -14207,7 +14147,7 @@
             "item_revision": 1,
             "contract_sha256": "15b7c182c436e9d52a5dd9c629b1ccb600d0040a40e5759eba70b769a043811b",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "3800f35a56b19648d22d206bb5e8b90c1533097e6068f226228c97f85bec9081",
+            "exercise_template_sha256": "f3667d6761dbb7f96cc239699b3e36f4bc75d1029475b26e729521e03636e807",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -14219,6 +14159,7 @@
         ],
         "target_skill": "translate_de_uk",
         "topics": [
+          "authorities",
           "education"
         ],
         "source_sentence_cluster_id": "tr-deuk-9e6ed2680ee8131c074a",
@@ -14239,6 +14180,7 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
+          "authorities",
           "education"
         ],
         "attribution": [
@@ -14274,7 +14216,7 @@
         "schema_version": "1.0",
         "item_id": "tr-deuk-9eb12448cf864fb49219",
         "revision": 1,
-        "exercise_template_sha256": "399cb3a6104313ad83611fdea7339a6a99c696caa2ac796620b9bc1ea9ef7f29",
+        "exercise_template_sha256": "3532e6b9cd94b2ac37ea27d09bd3b989e04bfd2ea331a5ec60d970abc33cf585",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-deuk-9eb12448cf864fb49219:key",
@@ -14391,7 +14333,7 @@
             "item_revision": 1,
             "contract_sha256": "3e3cf1e318586ac6ed659e50456d03562d3a46cdd1252ba198ff48b7a307c2a8",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "399cb3a6104313ad83611fdea7339a6a99c696caa2ac796620b9bc1ea9ef7f29",
+            "exercise_template_sha256": "3532e6b9cd94b2ac37ea27d09bd3b989e04bfd2ea331a5ec60d970abc33cf585",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -14403,8 +14345,7 @@
         ],
         "target_skill": "translate_de_uk",
         "topics": [
-          "children",
-          "health"
+          "general"
         ],
         "source_sentence_cluster_id": "tr-deuk-9eb12448cf864fb49219",
         "generator_call_id": null,
@@ -14424,8 +14365,7 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
-          "children",
-          "health"
+          "general"
         ],
         "attribution": [
           "Wiktionary contributors (German and Russian editions), via Kaikki/Wiktextract per-word extracts; each fact names its source page. Facts marked ai were written by the named model."
@@ -15007,7 +14947,7 @@
         "schema_version": "1.0",
         "item_id": "tr-deuk-a1e8b52cbb414ff9450d",
         "revision": 1,
-        "exercise_template_sha256": "5925d446af6c9bf70f2823c66a4e85029145e86f5e6d04a0b1d788526af63bc5",
+        "exercise_template_sha256": "53785a1bc05a4510531b97c6a5299f3c7662b8ea5c6849c7c5c7c1622517ab15",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-deuk-a1e8b52cbb414ff9450d:key",
@@ -15125,7 +15065,7 @@
             "item_revision": 1,
             "contract_sha256": "79cfc6758e39ed981222f3e552df1021d0530f12e4256f7f1e11613e911281c8",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "5925d446af6c9bf70f2823c66a4e85029145e86f5e6d04a0b1d788526af63bc5",
+            "exercise_template_sha256": "53785a1bc05a4510531b97c6a5299f3c7662b8ea5c6849c7c5c7c1622517ab15",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -15137,7 +15077,7 @@
         ],
         "target_skill": "translate_de_uk",
         "topics": [
-          "children"
+          "general"
         ],
         "source_sentence_cluster_id": "tr-deuk-a1e8b52cbb414ff9450d",
         "generator_call_id": null,
@@ -15157,7 +15097,7 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
-          "children"
+          "general"
         ],
         "attribution": [
           "Wiktionary contributors (German and Russian editions), via Kaikki/Wiktextract per-word extracts; each fact names its source page. Facts marked ai were written by the named model."
@@ -15192,7 +15132,7 @@
         "schema_version": "1.0",
         "item_id": "tr-deuk-a2d6985f8d105177d902",
         "revision": 1,
-        "exercise_template_sha256": "73a252ea31fb621a67cab50ea77f1a78530901dd3a6a73cb4b56f73c5908cbc4",
+        "exercise_template_sha256": "06ff4b75ad7a424f928eaf04e2748789ae22ab5d0ff76b7cf2c6bfc3a3ea9d85",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-deuk-a2d6985f8d105177d902:key",
@@ -15309,7 +15249,7 @@
             "item_revision": 1,
             "contract_sha256": "79a2ed45f23d99bbcd105c19627896edeaeb8b17e8ce59b404488f68e135702c",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "73a252ea31fb621a67cab50ea77f1a78530901dd3a6a73cb4b56f73c5908cbc4",
+            "exercise_template_sha256": "06ff4b75ad7a424f928eaf04e2748789ae22ab5d0ff76b7cf2c6bfc3a3ea9d85",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -15321,7 +15261,8 @@
         ],
         "target_skill": "translate_de_uk",
         "topics": [
-          "finance"
+          "finance",
+          "shopping"
         ],
         "source_sentence_cluster_id": "tr-deuk-a2d6985f8d105177d902",
         "generator_call_id": null,
@@ -15341,7 +15282,8 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
-          "finance"
+          "finance",
+          "shopping"
         ],
         "attribution": [
           "Wiktionary contributors (German and Russian editions), via Kaikki/Wiktextract per-word extracts; each fact names its source page. Facts marked ai were written by the named model."
@@ -15741,7 +15683,7 @@
         "schema_version": "1.0",
         "item_id": "tr-deuk-af9e2862ffee7243078b",
         "revision": 1,
-        "exercise_template_sha256": "9e67033ce9b5a4c4f34479d29ee281fbaa71066b7332702fc7ec6204a73200ac",
+        "exercise_template_sha256": "c7fb62da86839a70a25bdf6f5da6a1c6903304f1e21e603d47a28edebfe4729c",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-deuk-af9e2862ffee7243078b:key",
@@ -15858,7 +15800,7 @@
             "item_revision": 1,
             "contract_sha256": "6bda2d62d21e17313d2b1c6e534a3059760efd95e0dafafb64fda6c807d71b7d",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "9e67033ce9b5a4c4f34479d29ee281fbaa71066b7332702fc7ec6204a73200ac",
+            "exercise_template_sha256": "c7fb62da86839a70a25bdf6f5da6a1c6903304f1e21e603d47a28edebfe4729c",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -15870,9 +15812,7 @@
         ],
         "target_skill": "translate_de_uk",
         "topics": [
-          "lessons",
-          "media",
-          "work"
+          "general"
         ],
         "source_sentence_cluster_id": "tr-deuk-af9e2862ffee7243078b",
         "generator_call_id": null,
@@ -15892,9 +15832,7 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
-          "lessons",
-          "media",
-          "work"
+          "general"
         ],
         "attribution": [
           "Wiktionary contributors (German and Russian editions), via Kaikki/Wiktextract per-word extracts; each fact names its source page. Facts marked ai were written by the named model."
@@ -16113,7 +16051,7 @@
         "schema_version": "1.0",
         "item_id": "tr-deuk-b3bfdf66dd1c96e1740b",
         "revision": 1,
-        "exercise_template_sha256": "a41153df0e86f0238891944b05c2189262d7dbef24fb77c518d3d02e9d8fe20c",
+        "exercise_template_sha256": "f7b5739f12b09c140fc328f225d3b85b198ed3ad490c38a15e0ec31e3ce03bb4",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-deuk-b3bfdf66dd1c96e1740b:key",
@@ -16230,7 +16168,7 @@
             "item_revision": 1,
             "contract_sha256": "9a9e6e85ea221c3d6ed0c62302c158da32e66018d093a7f393cc6f4b45eb6db1",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "a41153df0e86f0238891944b05c2189262d7dbef24fb77c518d3d02e9d8fe20c",
+            "exercise_template_sha256": "f7b5739f12b09c140fc328f225d3b85b198ed3ad490c38a15e0ec31e3ce03bb4",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -16242,7 +16180,8 @@
         ],
         "target_skill": "translate_de_uk",
         "topics": [
-          "children"
+          "children",
+          "housing"
         ],
         "source_sentence_cluster_id": "tr-deuk-b3bfdf66dd1c96e1740b",
         "generator_call_id": null,
@@ -16262,7 +16201,8 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
-          "children"
+          "children",
+          "housing"
         ],
         "attribution": [
           "Wiktionary contributors (German and Russian editions), via Kaikki/Wiktextract per-word extracts; each fact names its source page. Facts marked ai were written by the named model."
@@ -17032,7 +16972,7 @@
         "schema_version": "1.0",
         "item_id": "tr-deuk-c01daccddf3c6eeb2469",
         "revision": 1,
-        "exercise_template_sha256": "a4269020259a944a70dda2525f4e9c15cef2d9c9540a20bff7bdd0105f068fc8",
+        "exercise_template_sha256": "34fc780c96afd724933e71ce2d8b3ca020f8dce68d2427c7e3c192b3a4c491a4",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-deuk-c01daccddf3c6eeb2469:key",
@@ -17149,7 +17089,7 @@
             "item_revision": 1,
             "contract_sha256": "f855e991c89eeeb6b20f92559cdb1288d039cdc7c72c8fd9ee97c28dd311bb7c",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "a4269020259a944a70dda2525f4e9c15cef2d9c9540a20bff7bdd0105f068fc8",
+            "exercise_template_sha256": "34fc780c96afd724933e71ce2d8b3ca020f8dce68d2427c7e3c192b3a4c491a4",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -17161,6 +17101,7 @@
         ],
         "target_skill": "translate_de_uk",
         "topics": [
+          "housing",
           "work"
         ],
         "source_sentence_cluster_id": "tr-deuk-c01daccddf3c6eeb2469",
@@ -17181,6 +17122,7 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
+          "housing",
           "work"
         ],
         "attribution": [
@@ -17398,7 +17340,7 @@
         "schema_version": "1.0",
         "item_id": "tr-deuk-c610be43d3f7edeb91c2",
         "revision": 1,
-        "exercise_template_sha256": "33a20d7e89234d1381d54ac5b3cd09d9d98978c1b65aa1f2429a1121c288e498",
+        "exercise_template_sha256": "f36f8706b01fc913371b178e8397327cba3eff18bcbed2c6bc2c78cf5d8990c9",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-deuk-c610be43d3f7edeb91c2:key",
@@ -17515,7 +17457,7 @@
             "item_revision": 1,
             "contract_sha256": "fa802e673ca2a32089d7155149e8fb518cf7f09db7e8b03295ad022fa59a30c7",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "33a20d7e89234d1381d54ac5b3cd09d9d98978c1b65aa1f2429a1121c288e498",
+            "exercise_template_sha256": "f36f8706b01fc913371b178e8397327cba3eff18bcbed2c6bc2c78cf5d8990c9",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -17527,6 +17469,7 @@
         ],
         "target_skill": "translate_de_uk",
         "topics": [
+          "housing",
           "work"
         ],
         "source_sentence_cluster_id": "tr-deuk-c610be43d3f7edeb91c2",
@@ -17547,6 +17490,7 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
+          "housing",
           "work"
         ],
         "attribution": [
@@ -17584,7 +17528,7 @@
         "schema_version": "1.0",
         "item_id": "tr-deuk-c622bcce787fd831751f",
         "revision": 1,
-        "exercise_template_sha256": "5a000eaa059745a1beca83a5ed40c7bf6ae04d0c8ba3f0f9610cbe7e3e8536e5",
+        "exercise_template_sha256": "7e477662cef740e5c85bda1cf9591307785fe555cf0bbb71dcd893618ca4e429",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-deuk-c622bcce787fd831751f:key",
@@ -17701,7 +17645,7 @@
             "item_revision": 1,
             "contract_sha256": "410cfab309520971ddb6c9139b8f8a108212af91689f87f562e30dbb95e76444",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "5a000eaa059745a1beca83a5ed40c7bf6ae04d0c8ba3f0f9610cbe7e3e8536e5",
+            "exercise_template_sha256": "7e477662cef740e5c85bda1cf9591307785fe555cf0bbb71dcd893618ca4e429",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -17713,7 +17657,7 @@
         ],
         "target_skill": "translate_de_uk",
         "topics": [
-          "mobility"
+          "general"
         ],
         "source_sentence_cluster_id": "tr-deuk-c622bcce787fd831751f",
         "generator_call_id": null,
@@ -17733,7 +17677,7 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
-          "mobility"
+          "general"
         ],
         "attribution": [
           "Wiktionary contributors (German and Russian editions), via Kaikki/Wiktextract per-word extracts; each fact names its source page. Facts marked ai were written by the named model."
@@ -17768,7 +17712,7 @@
         "schema_version": "1.0",
         "item_id": "tr-deuk-c869047818e8b31fc665",
         "revision": 1,
-        "exercise_template_sha256": "de0f806267bbcba1c7fc4fe52521b0d681965a3835150a5a07f180813d8582fe",
+        "exercise_template_sha256": "c0e3d11495417b266cd4e7ad97ab6d97b9fa1bc18833f3855aeba10135141489",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-deuk-c869047818e8b31fc665:key",
@@ -17885,7 +17829,7 @@
             "item_revision": 1,
             "contract_sha256": "58a4e1c1df906d83369c2dbbc50e851e907970495f7709eedd14362fbc3a2b84",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "de0f806267bbcba1c7fc4fe52521b0d681965a3835150a5a07f180813d8582fe",
+            "exercise_template_sha256": "c0e3d11495417b266cd4e7ad97ab6d97b9fa1bc18833f3855aeba10135141489",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -17897,8 +17841,7 @@
         ],
         "target_skill": "translate_de_uk",
         "topics": [
-          "job_search",
-          "lessons"
+          "general"
         ],
         "source_sentence_cluster_id": "tr-deuk-c869047818e8b31fc665",
         "generator_call_id": null,
@@ -17918,8 +17861,7 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
-          "job_search",
-          "lessons"
+          "general"
         ],
         "attribution": [
           "Wiktionary contributors (German and Russian editions), via Kaikki/Wiktextract per-word extracts; each fact names its source page. Facts marked ai were written by the named model."
@@ -17954,7 +17896,7 @@
         "schema_version": "1.0",
         "item_id": "tr-deuk-c8ba8b77b3c9bedd1d8e",
         "revision": 1,
-        "exercise_template_sha256": "fe67bb1bbcf93489c751f642f3f97e92ffa6d7337f8680ca5e4d6dc6ebae18a2",
+        "exercise_template_sha256": "b32c98d900fe25c4142d84a2194a72cf03b4fb73e58fad5149e5accebd7a7041",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-deuk-c8ba8b77b3c9bedd1d8e:key",
@@ -18071,7 +18013,7 @@
             "item_revision": 1,
             "contract_sha256": "74960fd05888daa255c61576389c5d6eb172d300c49a6141aa052d8f57f21984",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "fe67bb1bbcf93489c751f642f3f97e92ffa6d7337f8680ca5e4d6dc6ebae18a2",
+            "exercise_template_sha256": "b32c98d900fe25c4142d84a2194a72cf03b4fb73e58fad5149e5accebd7a7041",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -18083,7 +18025,7 @@
         ],
         "target_skill": "translate_de_uk",
         "topics": [
-          "lessons"
+          "general"
         ],
         "source_sentence_cluster_id": "tr-deuk-c8ba8b77b3c9bedd1d8e",
         "generator_call_id": null,
@@ -18103,7 +18045,7 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
-          "lessons"
+          "general"
         ],
         "attribution": [
           "Wiktionary contributors (German and Russian editions), via Kaikki/Wiktextract per-word extracts; each fact names its source page. Facts marked ai were written by the named model."
@@ -18139,7 +18081,7 @@
         "schema_version": "1.0",
         "item_id": "tr-deuk-c9e8ea8cb20c7d19d27f",
         "revision": 1,
-        "exercise_template_sha256": "d803642ca0958683a2d89f697c4c97ec5623ed6146d955312e5da7f6c8d62700",
+        "exercise_template_sha256": "424a7e2abe4b853edf16ddadaea98e73278234d5f204fc476ea2baa4cbd9909f",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-deuk-c9e8ea8cb20c7d19d27f:key",
@@ -18257,7 +18199,7 @@
             "item_revision": 1,
             "contract_sha256": "a622b3b3388f54181aa8937e7fdf083cecb5ca85fe48998d7cc0dd6eaac2ff38",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "d803642ca0958683a2d89f697c4c97ec5623ed6146d955312e5da7f6c8d62700",
+            "exercise_template_sha256": "424a7e2abe4b853edf16ddadaea98e73278234d5f204fc476ea2baa4cbd9909f",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -18269,7 +18211,9 @@
         ],
         "target_skill": "translate_de_uk",
         "topics": [
-          "children"
+          "children",
+          "education",
+          "lessons"
         ],
         "source_sentence_cluster_id": "tr-deuk-c9e8ea8cb20c7d19d27f",
         "generator_call_id": null,
@@ -18289,7 +18233,9 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
-          "children"
+          "children",
+          "education",
+          "lessons"
         ],
         "attribution": [
           "Wiktionary contributors (German and Russian editions), via Kaikki/Wiktextract per-word extracts; each fact names its source page. Facts marked ai were written by the named model."
@@ -18322,7 +18268,7 @@
         "schema_version": "1.0",
         "item_id": "tr-deuk-cb0a803fdd13572ab497",
         "revision": 1,
-        "exercise_template_sha256": "3d9a0232a55261a48894e4db80ba7bc64135435cfe7d60087e79a3f077802d53",
+        "exercise_template_sha256": "4a69a73b3be76843088a44fec9dd061b9c63832c97897d2b84eecff9cbe6a384",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-deuk-cb0a803fdd13572ab497:key",
@@ -18440,7 +18386,7 @@
             "item_revision": 1,
             "contract_sha256": "f9e09b5117ae7e4fc4c7d728a2da590fa778bc625ee02ae929d45646e94d80c1",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "3d9a0232a55261a48894e4db80ba7bc64135435cfe7d60087e79a3f077802d53",
+            "exercise_template_sha256": "4a69a73b3be76843088a44fec9dd061b9c63832c97897d2b84eecff9cbe6a384",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -18452,7 +18398,8 @@
         ],
         "target_skill": "translate_de_uk",
         "topics": [
-          "education"
+          "education",
+          "lessons"
         ],
         "source_sentence_cluster_id": "tr-deuk-cb0a803fdd13572ab497",
         "generator_call_id": null,
@@ -18472,7 +18419,8 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
-          "education"
+          "education",
+          "lessons"
         ],
         "attribution": [
           "Wiktionary contributors (German and Russian editions), via Kaikki/Wiktextract per-word extracts; each fact names its source page. Facts marked ai were written by the named model."
@@ -18508,7 +18456,7 @@
         "schema_version": "1.0",
         "item_id": "tr-deuk-cbfa40f0b8167ac3fa9b",
         "revision": 1,
-        "exercise_template_sha256": "5d80631f948ff20bc9065038314a4117299f698debfc21902d96cbd5926905ec",
+        "exercise_template_sha256": "acac89ecdb4d741b2a9189e2ac35abcb4d7ab525b218a1a38fb140f009bd90cb",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-deuk-cbfa40f0b8167ac3fa9b:key",
@@ -18625,7 +18573,7 @@
             "item_revision": 1,
             "contract_sha256": "88b627bf21c0e48adc9dc868eedeed470441f5139a9ed57f9f77e00edf45fd43",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "5d80631f948ff20bc9065038314a4117299f698debfc21902d96cbd5926905ec",
+            "exercise_template_sha256": "acac89ecdb4d741b2a9189e2ac35abcb4d7ab525b218a1a38fb140f009bd90cb",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -18637,8 +18585,7 @@
         ],
         "target_skill": "translate_de_uk",
         "topics": [
-          "children",
-          "health"
+          "general"
         ],
         "source_sentence_cluster_id": "tr-deuk-cbfa40f0b8167ac3fa9b",
         "generator_call_id": null,
@@ -18658,8 +18605,7 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
-          "children",
-          "health"
+          "general"
         ],
         "attribution": [
           "Wiktionary contributors (German and Russian editions), via Kaikki/Wiktextract per-word extracts; each fact names its source page. Facts marked ai were written by the named model."
@@ -18877,7 +18823,7 @@
         "schema_version": "1.0",
         "item_id": "tr-deuk-cc1651045d97d69da3b0",
         "revision": 1,
-        "exercise_template_sha256": "a0d1c416e4cc9147ecfb8b7cf05a886bccbed0ef6363fa6e5eefa81fa4bb0448",
+        "exercise_template_sha256": "99fd1b9e4f804d71c0af98fcc67dc271b49a8b30d3f2a9850c81bfc0d785a91e",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-deuk-cc1651045d97d69da3b0:key",
@@ -18997,7 +18943,7 @@
             "item_revision": 1,
             "contract_sha256": "92b9a19a462844f2e35d95fef3607e81fe35d62b16e1fc95af9271465102f17e",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "a0d1c416e4cc9147ecfb8b7cf05a886bccbed0ef6363fa6e5eefa81fa4bb0448",
+            "exercise_template_sha256": "99fd1b9e4f804d71c0af98fcc67dc271b49a8b30d3f2a9850c81bfc0d785a91e",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -19009,11 +18955,7 @@
         ],
         "target_skill": "translate_de_uk",
         "topics": [
-          "finance",
-          "health",
-          "housing",
-          "shopping",
-          "work"
+          "general"
         ],
         "source_sentence_cluster_id": "tr-deuk-cc1651045d97d69da3b0",
         "generator_call_id": null,
@@ -19033,11 +18975,7 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
-          "finance",
-          "health",
-          "housing",
-          "shopping",
-          "work"
+          "general"
         ],
         "attribution": [
           "Wiktionary contributors (German and Russian editions), via Kaikki/Wiktextract per-word extracts; each fact names its source page. Facts marked ai were written by the named model."
@@ -19070,7 +19008,7 @@
         "schema_version": "1.0",
         "item_id": "tr-deuk-d06b3c1958081075715e",
         "revision": 1,
-        "exercise_template_sha256": "55522bea105af4c51b805ceffafd4f71496132dcba4d3712b5e7916d76ebcef6",
+        "exercise_template_sha256": "06bea2824ae5d78afdf2ad3115358eaf33c856c2d93889162d8c7c0c07179217",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-deuk-d06b3c1958081075715e:key",
@@ -19187,7 +19125,7 @@
             "item_revision": 1,
             "contract_sha256": "5f1700da268ea212eb52cb308b2b684e15a7d30405b53be1e34100dfacd692fa",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "55522bea105af4c51b805ceffafd4f71496132dcba4d3712b5e7916d76ebcef6",
+            "exercise_template_sha256": "06bea2824ae5d78afdf2ad3115358eaf33c856c2d93889162d8c7c0c07179217",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -19199,7 +19137,7 @@
         ],
         "target_skill": "translate_de_uk",
         "topics": [
-          "work"
+          "general"
         ],
         "source_sentence_cluster_id": "tr-deuk-d06b3c1958081075715e",
         "generator_call_id": null,
@@ -19219,7 +19157,7 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
-          "work"
+          "general"
         ],
         "attribution": [
           "Wiktionary contributors (German and Russian editions), via Kaikki/Wiktextract per-word extracts; each fact names its source page. Facts marked ai were written by the named model."
@@ -19252,7 +19190,7 @@
         "schema_version": "1.0",
         "item_id": "tr-deuk-d2ae55a29364b7444af5",
         "revision": 1,
-        "exercise_template_sha256": "92dc93e6e0209311653cd450da74e96d1f87687c9b49000f17717605a7105e5c",
+        "exercise_template_sha256": "f319393e7f01f93aabd56a5fe6fedfe22c215687b3d6225ab15f7722e5358765",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-deuk-d2ae55a29364b7444af5:key",
@@ -19370,7 +19308,7 @@
             "item_revision": 1,
             "contract_sha256": "6828ecb6602147c6cae7f2b358dfcb6a317a999b0af8acc14769ea26625cb47d",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "92dc93e6e0209311653cd450da74e96d1f87687c9b49000f17717605a7105e5c",
+            "exercise_template_sha256": "f319393e7f01f93aabd56a5fe6fedfe22c215687b3d6225ab15f7722e5358765",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -19382,7 +19320,7 @@
         ],
         "target_skill": "translate_de_uk",
         "topics": [
-          "work"
+          "general"
         ],
         "source_sentence_cluster_id": "tr-deuk-d2ae55a29364b7444af5",
         "generator_call_id": null,
@@ -19402,7 +19340,7 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
-          "work"
+          "general"
         ],
         "attribution": [
           "Wiktionary contributors (German and Russian editions), via Kaikki/Wiktextract per-word extracts; each fact names its source page. Facts marked ai were written by the named model."
@@ -19802,7 +19740,7 @@
         "schema_version": "1.0",
         "item_id": "tr-deuk-daa18c7b78d6478cf076",
         "revision": 1,
-        "exercise_template_sha256": "073021d70e22f6fadf205e6d37146558a84372c25249d650c86f7af46ed90238",
+        "exercise_template_sha256": "2dca3b646d846e221a147f4dbc7e42f9041a6ee8d8d69b611549978e531c2483",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-deuk-daa18c7b78d6478cf076:key",
@@ -19920,7 +19858,7 @@
             "item_revision": 1,
             "contract_sha256": "edabd7ac6f11157493f93c8d6e56256fed0d071d8b788757a3955f348ff70963",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "073021d70e22f6fadf205e6d37146558a84372c25249d650c86f7af46ed90238",
+            "exercise_template_sha256": "2dca3b646d846e221a147f4dbc7e42f9041a6ee8d8d69b611549978e531c2483",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -19932,9 +19870,8 @@
         ],
         "target_skill": "translate_de_uk",
         "topics": [
-          "authorities",
-          "housing",
-          "work"
+          "health",
+          "mobility"
         ],
         "source_sentence_cluster_id": "tr-deuk-daa18c7b78d6478cf076",
         "generator_call_id": null,
@@ -19954,9 +19891,8 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
-          "authorities",
-          "housing",
-          "work"
+          "health",
+          "mobility"
         ],
         "attribution": [
           "Wiktionary contributors (German and Russian editions), via Kaikki/Wiktextract per-word extracts; each fact names its source page. Facts marked ai were written by the named model."
@@ -20542,7 +20478,7 @@
         "schema_version": "1.0",
         "item_id": "tr-deuk-e52475e5ed3c412ae609",
         "revision": 1,
-        "exercise_template_sha256": "6ef5112a8d4944e376ef9cf1e076413b66a23e936babc755380ef8718309d891",
+        "exercise_template_sha256": "194cf010796c0fe7db9c0cbf5b38b8a8c12d99de0e3a06f31db167e54e04cc3e",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-deuk-e52475e5ed3c412ae609:key",
@@ -20659,7 +20595,7 @@
             "item_revision": 1,
             "contract_sha256": "2fecf1aedb7792effbb58425e11095cb0d2bebdb3038a23b27e1f7a094d59e22",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "6ef5112a8d4944e376ef9cf1e076413b66a23e936babc755380ef8718309d891",
+            "exercise_template_sha256": "194cf010796c0fe7db9c0cbf5b38b8a8c12d99de0e3a06f31db167e54e04cc3e",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -20671,7 +20607,7 @@
         ],
         "target_skill": "translate_de_uk",
         "topics": [
-          "job_search",
+          "finance",
           "shopping"
         ],
         "source_sentence_cluster_id": "tr-deuk-e52475e5ed3c412ae609",
@@ -20692,7 +20628,7 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
-          "job_search",
+          "finance",
           "shopping"
         ],
         "attribution": [
@@ -20913,7 +20849,7 @@
         "schema_version": "1.0",
         "item_id": "tr-deuk-ed9a0321b06b7b4e2f3b",
         "revision": 1,
-        "exercise_template_sha256": "2a70999815e0ccd914a4f9dddacf1c9ed07f18f2f289dba582d7d8e3a6117e44",
+        "exercise_template_sha256": "8e56660fa1942681e1048fbb3980c1f69b7ca6ae6d41c46460f2cd97ef0c3fac",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-deuk-ed9a0321b06b7b4e2f3b:key",
@@ -21031,7 +20967,7 @@
             "item_revision": 1,
             "contract_sha256": "435cb31feb484924021977cd0cdcf7cee1a0ec3300d1272224608f4a02ec55ac",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "2a70999815e0ccd914a4f9dddacf1c9ed07f18f2f289dba582d7d8e3a6117e44",
+            "exercise_template_sha256": "8e56660fa1942681e1048fbb3980c1f69b7ca6ae6d41c46460f2cd97ef0c3fac",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -21043,11 +20979,7 @@
         ],
         "target_skill": "translate_de_uk",
         "topics": [
-          "authorities",
-          "housing",
-          "lessons",
-          "mobility",
-          "work"
+          "general"
         ],
         "source_sentence_cluster_id": "tr-deuk-ed9a0321b06b7b4e2f3b",
         "generator_call_id": null,
@@ -21067,11 +20999,7 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
-          "authorities",
-          "housing",
-          "lessons",
-          "mobility",
-          "work"
+          "general"
         ],
         "attribution": [
           "Wiktionary contributors (German and Russian editions), via Kaikki/Wiktextract per-word extracts; each fact names its source page. Facts marked ai were written by the named model."
@@ -21290,7 +21218,7 @@
         "schema_version": "1.0",
         "item_id": "tr-deuk-ee2787d2ed7c0996523f",
         "revision": 1,
-        "exercise_template_sha256": "ed172d79a595922bac1434e116298166c3127f08c81e8efdb7f77b6329485025",
+        "exercise_template_sha256": "e11a363bcc58d1a8f3e32e1a997008b48007a7daee0e87a9a549412ac344ac1e",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-deuk-ee2787d2ed7c0996523f:key",
@@ -21407,7 +21335,7 @@
             "item_revision": 1,
             "contract_sha256": "a8f73fff1545dadf88dc47bde617003ca7b849cbdbe128e1597233b682f3fe4f",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "ed172d79a595922bac1434e116298166c3127f08c81e8efdb7f77b6329485025",
+            "exercise_template_sha256": "e11a363bcc58d1a8f3e32e1a997008b48007a7daee0e87a9a549412ac344ac1e",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -21419,6 +21347,7 @@
         ],
         "target_skill": "translate_de_uk",
         "topics": [
+          "education",
           "lessons"
         ],
         "source_sentence_cluster_id": "tr-deuk-ee2787d2ed7c0996523f",
@@ -21439,6 +21368,7 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
+          "education",
           "lessons"
         ],
         "attribution": [
@@ -22211,7 +22141,7 @@
         "schema_version": "1.0",
         "item_id": "tr-deuk-f0d07598aeba722f84cf",
         "revision": 1,
-        "exercise_template_sha256": "a1f14945ecb1bf90995e834c0595eae8a409bfcf3c7b43391352f2782c754ba8",
+        "exercise_template_sha256": "3bd28390c74e276a03dfb9b50803d22fe92eeded3df8f3a8999be95b458563a0",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-deuk-f0d07598aeba722f84cf:key",
@@ -22329,7 +22259,7 @@
             "item_revision": 1,
             "contract_sha256": "54eb6ab9546377777d65a20a7415e7524b881b1b60ce49ed6a91c0d13295ec23",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "a1f14945ecb1bf90995e834c0595eae8a409bfcf3c7b43391352f2782c754ba8",
+            "exercise_template_sha256": "3bd28390c74e276a03dfb9b50803d22fe92eeded3df8f3a8999be95b458563a0",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -22341,7 +22271,7 @@
         ],
         "target_skill": "translate_de_uk",
         "topics": [
-          "media"
+          "general"
         ],
         "source_sentence_cluster_id": "tr-deuk-f0d07598aeba722f84cf",
         "generator_call_id": null,
@@ -22361,7 +22291,7 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
-          "media"
+          "general"
         ],
         "attribution": [
           "Wiktionary contributors (German and Russian editions), via Kaikki/Wiktextract per-word extracts; each fact names its source page. Facts marked ai were written by the named model."
@@ -22760,7 +22690,7 @@
         "schema_version": "1.0",
         "item_id": "tr-deuk-f570ecb2553bbad5e79c",
         "revision": 1,
-        "exercise_template_sha256": "4df321cccae8029adb6bf9cb434e526f85d12a73d586bf5ee4d57ba552148863",
+        "exercise_template_sha256": "1e7e7ce12de395bed95ae57295a561c16009028aa33331c7399961eb63fff1f1",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-deuk-f570ecb2553bbad5e79c:key",
@@ -22877,7 +22807,7 @@
             "item_revision": 1,
             "contract_sha256": "1c4b8ea0c60818d36826080828616a0439f98548d4344c57746e5121698c8f12",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "4df321cccae8029adb6bf9cb434e526f85d12a73d586bf5ee4d57ba552148863",
+            "exercise_template_sha256": "1e7e7ce12de395bed95ae57295a561c16009028aa33331c7399961eb63fff1f1",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -22889,7 +22819,7 @@
         ],
         "target_skill": "translate_de_uk",
         "topics": [
-          "work"
+          "mobility"
         ],
         "source_sentence_cluster_id": "tr-deuk-f570ecb2553bbad5e79c",
         "generator_call_id": null,
@@ -22909,7 +22839,7 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
-          "work"
+          "mobility"
         ],
         "attribution": [
           "Wiktionary contributors (German and Russian editions), via Kaikki/Wiktextract per-word extracts; each fact names its source page. Facts marked ai were written by the named model."
@@ -23860,7 +23790,7 @@
         "schema_version": "1.0",
         "item_id": "tr-deuk-fd02c59d84f44db8194d",
         "revision": 1,
-        "exercise_template_sha256": "18d9fb00678294515b35d7446b69d779bf67bf537f4293c54bc7bdfd0eb93893",
+        "exercise_template_sha256": "a5e94eca4454df4d8ad8c7eca5cde5604bc30fa62c671affa209742847f35128",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-deuk-fd02c59d84f44db8194d:key",
@@ -23978,7 +23908,7 @@
             "item_revision": 1,
             "contract_sha256": "2e26b71810d328673ef18514799dd48d81cbe0ce61f13d18a70d386531913fa7",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "18d9fb00678294515b35d7446b69d779bf67bf537f4293c54bc7bdfd0eb93893",
+            "exercise_template_sha256": "a5e94eca4454df4d8ad8c7eca5cde5604bc30fa62c671affa209742847f35128",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -23990,8 +23920,7 @@
         ],
         "target_skill": "translate_de_uk",
         "topics": [
-          "lessons",
-          "media"
+          "general"
         ],
         "source_sentence_cluster_id": "tr-deuk-fd02c59d84f44db8194d",
         "generator_call_id": null,
@@ -24011,8 +23940,7 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
-          "lessons",
-          "media"
+          "general"
         ],
         "attribution": [
           "Wiktionary contributors (German and Russian editions), via Kaikki/Wiktextract per-word extracts; each fact names its source page. Facts marked ai were written by the named model."
@@ -24045,7 +23973,7 @@
         "schema_version": "1.0",
         "item_id": "tr-deuk-fed89cbcfaa02ef2f1db",
         "revision": 1,
-        "exercise_template_sha256": "ab8d593ab2f428949c143b879385292cdf8ef771bbe22e6eaef65f8d74e251f6",
+        "exercise_template_sha256": "191ee48726185604fa9a7ccdc566eedce58a851ce5c0a328d4858393ba035407",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-deuk-fed89cbcfaa02ef2f1db:key",
@@ -24162,7 +24090,7 @@
             "item_revision": 1,
             "contract_sha256": "3973b3ef55842dd389bf9ba4572f7ebffc2861a66ae78a79ce7daa9123228e0e",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "ab8d593ab2f428949c143b879385292cdf8ef771bbe22e6eaef65f8d74e251f6",
+            "exercise_template_sha256": "191ee48726185604fa9a7ccdc566eedce58a851ce5c0a328d4858393ba035407",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -24174,9 +24102,7 @@
         ],
         "target_skill": "translate_de_uk",
         "topics": [
-          "finance",
-          "media",
-          "work"
+          "general"
         ],
         "source_sentence_cluster_id": "tr-deuk-fed89cbcfaa02ef2f1db",
         "generator_call_id": null,
@@ -24196,9 +24122,7 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
-          "finance",
-          "media",
-          "work"
+          "general"
         ],
         "attribution": [
           "Wiktionary contributors (German and Russian editions), via Kaikki/Wiktextract per-word extracts; each fact names its source page. Facts marked ai were written by the named model."
@@ -24780,7 +24704,7 @@
         "schema_version": "1.0",
         "item_id": "tr-ukde-075fddbeb888109f2889",
         "revision": 1,
-        "exercise_template_sha256": "55e81c78c1d6c1dd6861760f1be16bea0c2522a45abef964121ae3c26da8ea94",
+        "exercise_template_sha256": "e9f963b7b36ea6303d4a387c5e3694ac55ab8f79501a10f452d3eb1385d2453a",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-ukde-075fddbeb888109f2889:key",
@@ -24897,7 +24821,7 @@
             "item_revision": 1,
             "contract_sha256": "890f422efb19bc293ecc0169ef96c0c2dc174e2f7c47a8af18a7c35b719f4fe5",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "55e81c78c1d6c1dd6861760f1be16bea0c2522a45abef964121ae3c26da8ea94",
+            "exercise_template_sha256": "e9f963b7b36ea6303d4a387c5e3694ac55ab8f79501a10f452d3eb1385d2453a",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -24909,7 +24833,7 @@
         ],
         "target_skill": "translate_uk_de",
         "topics": [
-          "housing"
+          "general"
         ],
         "source_sentence_cluster_id": "tr-ukde-075fddbeb888109f2889",
         "generator_call_id": null,
@@ -24929,7 +24853,7 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
-          "housing"
+          "general"
         ],
         "attribution": [
           "Wiktionary contributors (German and Russian editions), via Kaikki/Wiktextract per-word extracts; each fact names its source page. Facts marked ai were written by the named model."
@@ -25326,7 +25250,7 @@
         "schema_version": "1.0",
         "item_id": "tr-ukde-105ce3cdd779d5a317ef",
         "revision": 1,
-        "exercise_template_sha256": "8a63d386529130b184a19b0f9a1315baf0aec551bd0f1c58ebc437a4272089a8",
+        "exercise_template_sha256": "2c2a5a8d39a3613eb4bf9bc1ccc41e9da0bba04d4c3d682b0cf9c7f8ecf171a7",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-ukde-105ce3cdd779d5a317ef:key",
@@ -25443,7 +25367,7 @@
             "item_revision": 1,
             "contract_sha256": "6038390a35d8923d080271ff092a909dc7ce317ee7e93826312316382a11dd8f",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "8a63d386529130b184a19b0f9a1315baf0aec551bd0f1c58ebc437a4272089a8",
+            "exercise_template_sha256": "2c2a5a8d39a3613eb4bf9bc1ccc41e9da0bba04d4c3d682b0cf9c7f8ecf171a7",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -25455,7 +25379,7 @@
         ],
         "target_skill": "translate_uk_de",
         "topics": [
-          "job_search"
+          "general"
         ],
         "source_sentence_cluster_id": "tr-ukde-105ce3cdd779d5a317ef",
         "generator_call_id": null,
@@ -25475,7 +25399,7 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
-          "job_search"
+          "general"
         ],
         "attribution": [
           "Wiktionary contributors (German and Russian editions), via Kaikki/Wiktextract per-word extracts; each fact names its source page. Facts marked ai were written by the named model."
@@ -25508,7 +25432,7 @@
         "schema_version": "1.0",
         "item_id": "tr-ukde-11c8cb15d3c99e2f61c6",
         "revision": 1,
-        "exercise_template_sha256": "1539662ec686c11fcebb646d12d6c6fdb1e43fdce43c816cb75ddc9fc76b6dc0",
+        "exercise_template_sha256": "be0e0facbe6e950906c64e956b46cd0d0ae6db870b3f08849e101f263b8f0352",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-ukde-11c8cb15d3c99e2f61c6:key",
@@ -25625,7 +25549,7 @@
             "item_revision": 1,
             "contract_sha256": "86fa8c9a2d8a998f3eb7b3791724b8e41c03c21e9ec6369d6f7be0390fd04045",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "1539662ec686c11fcebb646d12d6c6fdb1e43fdce43c816cb75ddc9fc76b6dc0",
+            "exercise_template_sha256": "be0e0facbe6e950906c64e956b46cd0d0ae6db870b3f08849e101f263b8f0352",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -25637,7 +25561,7 @@
         ],
         "target_skill": "translate_uk_de",
         "topics": [
-          "authorities"
+          "mobility"
         ],
         "source_sentence_cluster_id": "tr-ukde-11c8cb15d3c99e2f61c6",
         "generator_call_id": null,
@@ -25657,7 +25581,7 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
-          "authorities"
+          "mobility"
         ],
         "attribution": [
           "Wiktionary contributors (German and Russian editions), via Kaikki/Wiktextract per-word extracts; each fact names its source page. Facts marked ai were written by the named model."
@@ -25872,7 +25796,7 @@
         "schema_version": "1.0",
         "item_id": "tr-ukde-19a7a35fe8931b410864",
         "revision": 1,
-        "exercise_template_sha256": "2ba9be0b145b6c36e7b367fcc30bd566de34ec4228ba79c4d87e4e2b0c5756dd",
+        "exercise_template_sha256": "5d6c5f9f730dde2949e3e24f71286a9a0b460ebe64337b237067728290966fc5",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-ukde-19a7a35fe8931b410864:key",
@@ -25989,7 +25913,7 @@
             "item_revision": 1,
             "contract_sha256": "d63aa5fd1cb1b7d6d0c459678741973864e2b9655151acbc004073923160ac50",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "2ba9be0b145b6c36e7b367fcc30bd566de34ec4228ba79c4d87e4e2b0c5756dd",
+            "exercise_template_sha256": "5d6c5f9f730dde2949e3e24f71286a9a0b460ebe64337b237067728290966fc5",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -26001,9 +25925,7 @@
         ],
         "target_skill": "translate_uk_de",
         "topics": [
-          "education",
-          "lessons",
-          "work"
+          "general"
         ],
         "source_sentence_cluster_id": "tr-ukde-19a7a35fe8931b410864",
         "generator_call_id": null,
@@ -26023,9 +25945,7 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
-          "education",
-          "lessons",
-          "work"
+          "general"
         ],
         "attribution": [
           "Wiktionary contributors (German and Russian editions), via Kaikki/Wiktextract per-word extracts; each fact names its source page. Facts marked ai were written by the named model."
@@ -26058,7 +25978,7 @@
         "schema_version": "1.0",
         "item_id": "tr-ukde-204314195d41db7e33be",
         "revision": 1,
-        "exercise_template_sha256": "8eaf66edb283885451cd3537a5426d4fc332661e6b541f089ba475133887a500",
+        "exercise_template_sha256": "fa6c8ce424bc0b5d07325cdb73abf3ef078d3f2dd96321023dceaec03ceeeb94",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-ukde-204314195d41db7e33be:key",
@@ -26175,7 +26095,7 @@
             "item_revision": 1,
             "contract_sha256": "aa26dd659a82a64ee439f9df2889875a25ea8d45f1a1a4589608098e7f8f7eb2",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "8eaf66edb283885451cd3537a5426d4fc332661e6b541f089ba475133887a500",
+            "exercise_template_sha256": "fa6c8ce424bc0b5d07325cdb73abf3ef078d3f2dd96321023dceaec03ceeeb94",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -26187,7 +26107,7 @@
         ],
         "target_skill": "translate_uk_de",
         "topics": [
-          "work"
+          "general"
         ],
         "source_sentence_cluster_id": "tr-ukde-204314195d41db7e33be",
         "generator_call_id": null,
@@ -26207,7 +26127,7 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
-          "work"
+          "general"
         ],
         "attribution": [
           "Wiktionary contributors (German and Russian editions), via Kaikki/Wiktextract per-word extracts; each fact names its source page. Facts marked ai were written by the named model."
@@ -26786,7 +26706,7 @@
         "schema_version": "1.0",
         "item_id": "tr-ukde-2828176941457c90950a",
         "revision": 1,
-        "exercise_template_sha256": "684ddc56fd987941a0dd5b1862d45cbae2bd5989d80f57c5cd18a8780f3ec8f5",
+        "exercise_template_sha256": "80df2d5aab2d874622cd652339a2eba2da01fae028dba4ddc84a01babac84df2",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-ukde-2828176941457c90950a:key",
@@ -26903,7 +26823,7 @@
             "item_revision": 1,
             "contract_sha256": "3f3ee3e7010e83fc2575d48f4a1c41b0f0cdc18d34c6bf08cd5a1785df68dc67",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "684ddc56fd987941a0dd5b1862d45cbae2bd5989d80f57c5cd18a8780f3ec8f5",
+            "exercise_template_sha256": "80df2d5aab2d874622cd652339a2eba2da01fae028dba4ddc84a01babac84df2",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -26915,9 +26835,7 @@
         ],
         "target_skill": "translate_uk_de",
         "topics": [
-          "housing",
-          "media",
-          "work"
+          "general"
         ],
         "source_sentence_cluster_id": "tr-ukde-2828176941457c90950a",
         "generator_call_id": null,
@@ -26937,9 +26855,7 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
-          "housing",
-          "media",
-          "work"
+          "general"
         ],
         "attribution": [
           "Wiktionary contributors (German and Russian editions), via Kaikki/Wiktextract per-word extracts; each fact names its source page. Facts marked ai were written by the named model."
@@ -27886,7 +27802,7 @@
         "schema_version": "1.0",
         "item_id": "tr-ukde-433d70f6ceeb8a9716b3",
         "revision": 1,
-        "exercise_template_sha256": "702e6868e0cf847894d4f079ae123a4426a1c71506f19c75d6ef64322bd58cc6",
+        "exercise_template_sha256": "fcab194b156e9e34f2c6c7187f83adf3b54c37813ff7d7e7a9b72b17d03f8f22",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-ukde-433d70f6ceeb8a9716b3:key",
@@ -28003,7 +27919,7 @@
             "item_revision": 1,
             "contract_sha256": "01e1503523adac9d329c1038b88049ee8ef100fb9b0d7caa5d536a29dcc75f55",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "702e6868e0cf847894d4f079ae123a4426a1c71506f19c75d6ef64322bd58cc6",
+            "exercise_template_sha256": "fcab194b156e9e34f2c6c7187f83adf3b54c37813ff7d7e7a9b72b17d03f8f22",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -28015,9 +27931,7 @@
         ],
         "target_skill": "translate_uk_de",
         "topics": [
-          "finance",
-          "housing",
-          "work"
+          "general"
         ],
         "source_sentence_cluster_id": "tr-ukde-433d70f6ceeb8a9716b3",
         "generator_call_id": null,
@@ -28037,9 +27951,7 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
-          "finance",
-          "housing",
-          "work"
+          "general"
         ],
         "attribution": [
           "Wiktionary contributors (German and Russian editions), via Kaikki/Wiktextract per-word extracts; each fact names its source page. Facts marked ai were written by the named model."
@@ -28618,7 +28530,7 @@
         "schema_version": "1.0",
         "item_id": "tr-ukde-53be36ee57d360abd671",
         "revision": 1,
-        "exercise_template_sha256": "cc58cae21c7e6a56a4ae4df3943224d5dcb3eddb58b3868a602886120287fa72",
+        "exercise_template_sha256": "c85e5710779e0c7689e8c4bc11c6ea0fbd2dcac6f7916528564309443b2317d3",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-ukde-53be36ee57d360abd671:key",
@@ -28735,7 +28647,7 @@
             "item_revision": 1,
             "contract_sha256": "39584e1c6814949059ed1f627d8f0956f5124d2bbc0b3463d3062523239bf382",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "cc58cae21c7e6a56a4ae4df3943224d5dcb3eddb58b3868a602886120287fa72",
+            "exercise_template_sha256": "c85e5710779e0c7689e8c4bc11c6ea0fbd2dcac6f7916528564309443b2317d3",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -28747,7 +28659,7 @@
         ],
         "target_skill": "translate_uk_de",
         "topics": [
-          "job_search"
+          "general"
         ],
         "source_sentence_cluster_id": "tr-ukde-53be36ee57d360abd671",
         "generator_call_id": null,
@@ -28767,7 +28679,7 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
-          "job_search"
+          "general"
         ],
         "attribution": [
           "Wiktionary contributors (German and Russian editions), via Kaikki/Wiktextract per-word extracts; each fact names its source page. Facts marked ai were written by the named model."
@@ -29528,7 +29440,7 @@
         "schema_version": "1.0",
         "item_id": "tr-ukde-625b7a854118cdc65afa",
         "revision": 1,
-        "exercise_template_sha256": "a0f4140fd3975fcc358f7574ebbb5ca17b7e5770978f7a89a73a783b8f1fbe77",
+        "exercise_template_sha256": "f39482dd2a21e1d9b6a819be1b7ebbbe4e290c126b1898b9f6eab33ea67bc2a4",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-ukde-625b7a854118cdc65afa:key",
@@ -29645,7 +29557,7 @@
             "item_revision": 1,
             "contract_sha256": "e82ca111db2aded2f8caafb3ac3c02b6c62c03f6c7e25bf5830db0a1c082af39",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "a0f4140fd3975fcc358f7574ebbb5ca17b7e5770978f7a89a73a783b8f1fbe77",
+            "exercise_template_sha256": "f39482dd2a21e1d9b6a819be1b7ebbbe4e290c126b1898b9f6eab33ea67bc2a4",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -29657,6 +29569,8 @@
         ],
         "target_skill": "translate_uk_de",
         "topics": [
+          "children",
+          "education",
           "lessons"
         ],
         "source_sentence_cluster_id": "tr-ukde-625b7a854118cdc65afa",
@@ -29677,6 +29591,8 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
+          "children",
+          "education",
           "lessons"
         ],
         "attribution": [
@@ -29710,7 +29626,7 @@
         "schema_version": "1.0",
         "item_id": "tr-ukde-6581b925bd631daed025",
         "revision": 1,
-        "exercise_template_sha256": "6fa31e43d2980096e7591cb9fcd5558283964e480629c36294ac944c037fbd05",
+        "exercise_template_sha256": "e15b720bea37064948340bbe74fe4ad0f7be9d302deb4535c74716c0bd1f9a59",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-ukde-6581b925bd631daed025:key",
@@ -29827,7 +29743,7 @@
             "item_revision": 1,
             "contract_sha256": "e07fa17c5bcbd505ff23f49467cb5ee95cbc314b3ffc415c36ca26c1acc053e5",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "6fa31e43d2980096e7591cb9fcd5558283964e480629c36294ac944c037fbd05",
+            "exercise_template_sha256": "e15b720bea37064948340bbe74fe4ad0f7be9d302deb4535c74716c0bd1f9a59",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -29839,12 +29755,7 @@
         ],
         "target_skill": "translate_uk_de",
         "topics": [
-          "children",
-          "education",
-          "health",
-          "lessons",
-          "media",
-          "work"
+          "general"
         ],
         "source_sentence_cluster_id": "tr-ukde-6581b925bd631daed025",
         "generator_call_id": null,
@@ -29864,12 +29775,7 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
-          "children",
-          "education",
-          "health",
-          "lessons",
-          "media",
-          "work"
+          "general"
         ],
         "attribution": [
           "Wiktionary contributors (German and Russian editions), via Kaikki/Wiktextract per-word extracts; each fact names its source page. Facts marked ai were written by the named model."
@@ -29902,7 +29808,7 @@
         "schema_version": "1.0",
         "item_id": "tr-ukde-65dd08663b03f5db027c",
         "revision": 1,
-        "exercise_template_sha256": "b4430aebf12f96478e963699d9f7f65e88f03d71e39f38268cc381e2d7ad0153",
+        "exercise_template_sha256": "e5bce6945e4c2c83c34251b19780478c6f2df95f25f5bad97ee1594775640ee8",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-ukde-65dd08663b03f5db027c:key",
@@ -30019,7 +29925,7 @@
             "item_revision": 1,
             "contract_sha256": "f10bcc092c442db5ae44939d73a828747087ccc00b8d4d4de62a42e0c3c904ac",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "b4430aebf12f96478e963699d9f7f65e88f03d71e39f38268cc381e2d7ad0153",
+            "exercise_template_sha256": "e5bce6945e4c2c83c34251b19780478c6f2df95f25f5bad97ee1594775640ee8",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -30031,7 +29937,7 @@
         ],
         "target_skill": "translate_uk_de",
         "topics": [
-          "children"
+          "general"
         ],
         "source_sentence_cluster_id": "tr-ukde-65dd08663b03f5db027c",
         "generator_call_id": null,
@@ -30051,7 +29957,7 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
-          "children"
+          "general"
         ],
         "attribution": [
           "Wiktionary contributors (German and Russian editions), via Kaikki/Wiktextract per-word extracts; each fact names its source page. Facts marked ai were written by the named model."
@@ -30084,7 +29990,7 @@
         "schema_version": "1.0",
         "item_id": "tr-ukde-71b5c2416f39728cbc4e",
         "revision": 1,
-        "exercise_template_sha256": "443c596328329ffdcfca2a9bbc8a6d18c1af125b6d45f258f25c03c8d3bdeda3",
+        "exercise_template_sha256": "16d4c864aa03ffee133cc24ad53f97f20808df729376ca1a933eca8b119c7e17",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-ukde-71b5c2416f39728cbc4e:key",
@@ -30201,7 +30107,7 @@
             "item_revision": 1,
             "contract_sha256": "27d8facef81a2b634b4420b42cf9a08c5296dac192d7c6d9e36ff7eee32a17ae",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "443c596328329ffdcfca2a9bbc8a6d18c1af125b6d45f258f25c03c8d3bdeda3",
+            "exercise_template_sha256": "16d4c864aa03ffee133cc24ad53f97f20808df729376ca1a933eca8b119c7e17",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -30213,8 +30119,7 @@
         ],
         "target_skill": "translate_uk_de",
         "topics": [
-          "lessons",
-          "work"
+          "general"
         ],
         "source_sentence_cluster_id": "tr-ukde-71b5c2416f39728cbc4e",
         "generator_call_id": null,
@@ -30234,8 +30139,7 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
-          "lessons",
-          "work"
+          "general"
         ],
         "attribution": [
           "Wiktionary contributors (German and Russian editions), via Kaikki/Wiktextract per-word extracts; each fact names its source page. Facts marked ai were written by the named model."
@@ -30268,7 +30172,7 @@
         "schema_version": "1.0",
         "item_id": "tr-ukde-7298546ee7c4fee4a76c",
         "revision": 1,
-        "exercise_template_sha256": "52d070e0fe033a01f0826f2e18dd4af56e97f97857a90229a4552c26bbb37dbc",
+        "exercise_template_sha256": "09dd1464ff9b89eebfa9bbe233fddb067182f68551786eaa46c459f6df722ed3",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-ukde-7298546ee7c4fee4a76c:key",
@@ -30385,7 +30289,7 @@
             "item_revision": 1,
             "contract_sha256": "4dff62dc61bd1337883f2f0e8b217776e9391fca265285296944044cf97f89bb",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "52d070e0fe033a01f0826f2e18dd4af56e97f97857a90229a4552c26bbb37dbc",
+            "exercise_template_sha256": "09dd1464ff9b89eebfa9bbe233fddb067182f68551786eaa46c459f6df722ed3",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -30397,13 +30301,8 @@
         ],
         "target_skill": "translate_uk_de",
         "topics": [
-          "authorities",
-          "finance",
-          "health",
           "lessons",
-          "media",
-          "mobility",
-          "work"
+          "media"
         ],
         "source_sentence_cluster_id": "tr-ukde-7298546ee7c4fee4a76c",
         "generator_call_id": null,
@@ -30423,13 +30322,8 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
-          "authorities",
-          "finance",
-          "health",
           "lessons",
-          "media",
-          "mobility",
-          "work"
+          "media"
         ],
         "attribution": [
           "Wiktionary contributors (German and Russian editions), via Kaikki/Wiktextract per-word extracts; each fact names its source page. Facts marked ai were written by the named model."
@@ -30644,7 +30538,7 @@
         "schema_version": "1.0",
         "item_id": "tr-ukde-79ed900bd086cba39c9e",
         "revision": 1,
-        "exercise_template_sha256": "059e6a801b1620c895fa48114f09ef10888a65f7eec872f894f41572458ff20c",
+        "exercise_template_sha256": "3827a2a67de7bc14165ed7f9e0a27d52aa579b381a073363033a6a55fd614470",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-ukde-79ed900bd086cba39c9e:key",
@@ -30761,7 +30655,7 @@
             "item_revision": 1,
             "contract_sha256": "6a180dd9593d6faa3a8d0be378d0879822c26cb171594b74c2f460b301c5a5e9",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "059e6a801b1620c895fa48114f09ef10888a65f7eec872f894f41572458ff20c",
+            "exercise_template_sha256": "3827a2a67de7bc14165ed7f9e0a27d52aa579b381a073363033a6a55fd614470",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -30773,6 +30667,7 @@
         ],
         "target_skill": "translate_uk_de",
         "topics": [
+          "authorities",
           "work"
         ],
         "source_sentence_cluster_id": "tr-ukde-79ed900bd086cba39c9e",
@@ -30793,6 +30688,7 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
+          "authorities",
           "work"
         ],
         "attribution": [
@@ -30826,7 +30722,7 @@
         "schema_version": "1.0",
         "item_id": "tr-ukde-7be68f75918f43e71641",
         "revision": 1,
-        "exercise_template_sha256": "725b033b3d0052621f72c091c99e680be203e09f94ac9cee3c3e4dbb6ca3b582",
+        "exercise_template_sha256": "c4037fac9e984105cc92166b797f036b5d57a9c460f8344e61b9cda9c49249e7",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-ukde-7be68f75918f43e71641:key",
@@ -30943,7 +30839,7 @@
             "item_revision": 1,
             "contract_sha256": "5f6b0b0ca986846ed1663b84764b7cf85e65a050271322d8b8922941acd10287",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "725b033b3d0052621f72c091c99e680be203e09f94ac9cee3c3e4dbb6ca3b582",
+            "exercise_template_sha256": "c4037fac9e984105cc92166b797f036b5d57a9c460f8344e61b9cda9c49249e7",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -30957,8 +30853,7 @@
         "topics": [
           "children",
           "education",
-          "lessons",
-          "work"
+          "lessons"
         ],
         "source_sentence_cluster_id": "tr-ukde-7be68f75918f43e71641",
         "generator_call_id": null,
@@ -30980,8 +30875,7 @@
         "topics": [
           "children",
           "education",
-          "lessons",
-          "work"
+          "lessons"
         ],
         "attribution": [
           "Wiktionary contributors (German and Russian editions), via Kaikki/Wiktextract per-word extracts; each fact names its source page. Facts marked ai were written by the named model."
@@ -31014,7 +30908,7 @@
         "schema_version": "1.0",
         "item_id": "tr-ukde-7f82a446d8b821713f37",
         "revision": 1,
-        "exercise_template_sha256": "484f2e9038abaecc7fb2344c11adde3b0a7ae506707813ed773a49e6d119cf2c",
+        "exercise_template_sha256": "7ebd4e8042302556f6cadb4fc1d1f5adba4081b84c09cc0cb05e23cbda239070",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-ukde-7f82a446d8b821713f37:key",
@@ -31131,7 +31025,7 @@
             "item_revision": 1,
             "contract_sha256": "08123eba62aa1a84f42b014a2f13e1a91628be48f2a7dcd23352ef34a3d9733e",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "484f2e9038abaecc7fb2344c11adde3b0a7ae506707813ed773a49e6d119cf2c",
+            "exercise_template_sha256": "7ebd4e8042302556f6cadb4fc1d1f5adba4081b84c09cc0cb05e23cbda239070",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -31143,9 +31037,7 @@
         ],
         "target_skill": "translate_uk_de",
         "topics": [
-          "authorities",
-          "job_search",
-          "shopping"
+          "general"
         ],
         "source_sentence_cluster_id": "tr-ukde-7f82a446d8b821713f37",
         "generator_call_id": null,
@@ -31165,9 +31057,7 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
-          "authorities",
-          "job_search",
-          "shopping"
+          "general"
         ],
         "attribution": [
           "Wiktionary contributors (German and Russian editions), via Kaikki/Wiktextract per-word extracts; each fact names its source page. Facts marked ai were written by the named model."
@@ -31200,7 +31090,7 @@
         "schema_version": "1.0",
         "item_id": "tr-ukde-8168bf24d57732874cd5",
         "revision": 1,
-        "exercise_template_sha256": "49abd9c672a38dadd56b47798fc69aa8eb5ae109e2d514f7f151b295bc90bcdf",
+        "exercise_template_sha256": "203555a56d7b17cca2046f5a6642743bcffc6c73a81140d7ff7328d351e588f6",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-ukde-8168bf24d57732874cd5:key",
@@ -31317,7 +31207,7 @@
             "item_revision": 1,
             "contract_sha256": "4b96ad81b31f8ac7a408616818dd16c15a813fe6645c611bccc3c007c5d19776",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "49abd9c672a38dadd56b47798fc69aa8eb5ae109e2d514f7f151b295bc90bcdf",
+            "exercise_template_sha256": "203555a56d7b17cca2046f5a6642743bcffc6c73a81140d7ff7328d351e588f6",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -31329,14 +31219,7 @@
         ],
         "target_skill": "translate_uk_de",
         "topics": [
-          "authorities",
-          "children",
-          "education",
-          "finance",
-          "health",
-          "job_search",
-          "shopping",
-          "work"
+          "general"
         ],
         "source_sentence_cluster_id": "tr-ukde-8168bf24d57732874cd5",
         "generator_call_id": null,
@@ -31356,14 +31239,7 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
-          "authorities",
-          "children",
-          "education",
-          "finance",
-          "health",
-          "job_search",
-          "shopping",
-          "work"
+          "general"
         ],
         "attribution": [
           "Wiktionary contributors (German and Russian editions), via Kaikki/Wiktextract per-word extracts; each fact names its source page. Facts marked ai were written by the named model."
@@ -32852,7 +32728,7 @@
         "schema_version": "1.0",
         "item_id": "tr-ukde-a2d6985f8d105177d902",
         "revision": 1,
-        "exercise_template_sha256": "7da447ae9bd77dcec418825cf416d0e4098e7952e27cb47b589deba1cdaea98d",
+        "exercise_template_sha256": "f7a3c5c2cc2beb156e95ba90b4ef3965b43ef2549d38d927a1c815bdc4a72707",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-ukde-a2d6985f8d105177d902:key",
@@ -32969,7 +32845,7 @@
             "item_revision": 1,
             "contract_sha256": "1a42618c26fe492540a31e85db56fa5b038a85011a191c6bd69de220dd2a03da",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "7da447ae9bd77dcec418825cf416d0e4098e7952e27cb47b589deba1cdaea98d",
+            "exercise_template_sha256": "f7a3c5c2cc2beb156e95ba90b4ef3965b43ef2549d38d927a1c815bdc4a72707",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -32981,7 +32857,8 @@
         ],
         "target_skill": "translate_uk_de",
         "topics": [
-          "finance"
+          "finance",
+          "shopping"
         ],
         "source_sentence_cluster_id": "tr-ukde-a2d6985f8d105177d902",
         "generator_call_id": null,
@@ -33001,7 +32878,8 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
-          "finance"
+          "finance",
+          "shopping"
         ],
         "attribution": [
           "Wiktionary contributors (German and Russian editions), via Kaikki/Wiktextract per-word extracts; each fact names its source page. Facts marked ai were written by the named model."
@@ -33580,7 +33458,7 @@
         "schema_version": "1.0",
         "item_id": "tr-ukde-c01daccddf3c6eeb2469",
         "revision": 1,
-        "exercise_template_sha256": "5486120b85d5062e08dabaa535571442f843b8c2ba08672a0d133179117fd01c",
+        "exercise_template_sha256": "32096b0cc33532268b54defb99e7a19189eb5d4c6462c57bb6e288b9f88c6089",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-ukde-c01daccddf3c6eeb2469:key",
@@ -33697,7 +33575,7 @@
             "item_revision": 1,
             "contract_sha256": "a85bf06e914e9a1b6bfebe8a6eaddc13930c967b4be061375531ab13efcb9398",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "5486120b85d5062e08dabaa535571442f843b8c2ba08672a0d133179117fd01c",
+            "exercise_template_sha256": "32096b0cc33532268b54defb99e7a19189eb5d4c6462c57bb6e288b9f88c6089",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -33709,6 +33587,7 @@
         ],
         "target_skill": "translate_uk_de",
         "topics": [
+          "housing",
           "work"
         ],
         "source_sentence_cluster_id": "tr-ukde-c01daccddf3c6eeb2469",
@@ -33729,6 +33608,7 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
+          "housing",
           "work"
         ],
         "attribution": [
@@ -33944,7 +33824,7 @@
         "schema_version": "1.0",
         "item_id": "tr-ukde-c9e8ea8cb20c7d19d27f",
         "revision": 1,
-        "exercise_template_sha256": "dac9dec3791af0c514398bdf0a080c9d5f90033cb5f36c03a4037fc2d9192581",
+        "exercise_template_sha256": "bfb6d6b4bb263dcbdd07175fcedcb0dcdfce2cbe4a49ddf5fea9935af52565cb",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-ukde-c9e8ea8cb20c7d19d27f:key",
@@ -34061,7 +33941,7 @@
             "item_revision": 1,
             "contract_sha256": "b9b4f77e698dff09b4a71a3333edfdc68f4308ddec711d5878fa468ec6c86bfb",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "dac9dec3791af0c514398bdf0a080c9d5f90033cb5f36c03a4037fc2d9192581",
+            "exercise_template_sha256": "bfb6d6b4bb263dcbdd07175fcedcb0dcdfce2cbe4a49ddf5fea9935af52565cb",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -34073,7 +33953,9 @@
         ],
         "target_skill": "translate_uk_de",
         "topics": [
-          "children"
+          "children",
+          "education",
+          "lessons"
         ],
         "source_sentence_cluster_id": "tr-ukde-c9e8ea8cb20c7d19d27f",
         "generator_call_id": null,
@@ -34093,7 +33975,9 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
-          "children"
+          "children",
+          "education",
+          "lessons"
         ],
         "attribution": [
           "Wiktionary contributors (German and Russian editions), via Kaikki/Wiktextract per-word extracts; each fact names its source page. Facts marked ai were written by the named model."
@@ -34308,7 +34192,7 @@
         "schema_version": "1.0",
         "item_id": "tr-ukde-d06b3c1958081075715e",
         "revision": 1,
-        "exercise_template_sha256": "f8dd26933186f4888f21e34bbe29831f1b6ca156c7bbd51cc82f64381ea31d3f",
+        "exercise_template_sha256": "6d7e790dc0d92b12320e69f5739ba9a7474dd87beccb0d3cad7db9f1e6200485",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-ukde-d06b3c1958081075715e:key",
@@ -34425,7 +34309,7 @@
             "item_revision": 1,
             "contract_sha256": "7f04db1dcb6ac4207e2ff06f93b2026fc157ac4c92affcc401bf0784a64ac832",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "f8dd26933186f4888f21e34bbe29831f1b6ca156c7bbd51cc82f64381ea31d3f",
+            "exercise_template_sha256": "6d7e790dc0d92b12320e69f5739ba9a7474dd87beccb0d3cad7db9f1e6200485",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -34437,7 +34321,7 @@
         ],
         "target_skill": "translate_uk_de",
         "topics": [
-          "work"
+          "general"
         ],
         "source_sentence_cluster_id": "tr-ukde-d06b3c1958081075715e",
         "generator_call_id": null,
@@ -34457,7 +34341,7 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
-          "work"
+          "general"
         ],
         "attribution": [
           "Wiktionary contributors (German and Russian editions), via Kaikki/Wiktextract per-word extracts; each fact names its source page. Facts marked ai were written by the named model."
@@ -34490,7 +34374,7 @@
         "schema_version": "1.0",
         "item_id": "tr-ukde-d2ae55a29364b7444af5",
         "revision": 1,
-        "exercise_template_sha256": "01189db8b6723a05f7dd3b18e4e75ba3438bca56717fa73d629edc024b68b71a",
+        "exercise_template_sha256": "17a5a00c3e31c26c115019464439db62b5a7097adf3bd3206607010d9d7285cd",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-ukde-d2ae55a29364b7444af5:key",
@@ -34607,7 +34491,7 @@
             "item_revision": 1,
             "contract_sha256": "8ec416f0d2244c9d54f211efd5fc507a2f9d049efa763adf336ea11fc2462523",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "01189db8b6723a05f7dd3b18e4e75ba3438bca56717fa73d629edc024b68b71a",
+            "exercise_template_sha256": "17a5a00c3e31c26c115019464439db62b5a7097adf3bd3206607010d9d7285cd",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -34619,7 +34503,7 @@
         ],
         "target_skill": "translate_uk_de",
         "topics": [
-          "work"
+          "general"
         ],
         "source_sentence_cluster_id": "tr-ukde-d2ae55a29364b7444af5",
         "generator_call_id": null,
@@ -34639,7 +34523,7 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
-          "work"
+          "general"
         ],
         "attribution": [
           "Wiktionary contributors (German and Russian editions), via Kaikki/Wiktextract per-word extracts; each fact names its source page. Facts marked ai were written by the named model."
@@ -35036,7 +34920,7 @@
         "schema_version": "1.0",
         "item_id": "tr-ukde-daa18c7b78d6478cf076",
         "revision": 1,
-        "exercise_template_sha256": "3f4c3803752f0388fa1a8ba549e1f475c7d16e86314565ba89238ef9bd79c21d",
+        "exercise_template_sha256": "754eb6cbc9e96dabc67133d627b9430ba24f34fad70ef4ebedd53a634336655a",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-ukde-daa18c7b78d6478cf076:key",
@@ -35153,7 +35037,7 @@
             "item_revision": 1,
             "contract_sha256": "d0e7399c398ea5459807bc9ed5a8df3a592e109c637d6a1dad7c4dcd0b13e89f",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "3f4c3803752f0388fa1a8ba549e1f475c7d16e86314565ba89238ef9bd79c21d",
+            "exercise_template_sha256": "754eb6cbc9e96dabc67133d627b9430ba24f34fad70ef4ebedd53a634336655a",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -35165,9 +35049,8 @@
         ],
         "target_skill": "translate_uk_de",
         "topics": [
-          "authorities",
-          "housing",
-          "work"
+          "health",
+          "mobility"
         ],
         "source_sentence_cluster_id": "tr-ukde-daa18c7b78d6478cf076",
         "generator_call_id": null,
@@ -35187,9 +35070,8 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
-          "authorities",
-          "housing",
-          "work"
+          "health",
+          "mobility"
         ],
         "attribution": [
           "Wiktionary contributors (German and Russian editions), via Kaikki/Wiktextract per-word extracts; each fact names its source page. Facts marked ai were written by the named model."
@@ -36496,7 +36378,7 @@
         "schema_version": "1.0",
         "item_id": "tr-ukde-f570ecb2553bbad5e79c",
         "revision": 1,
-        "exercise_template_sha256": "c192d36607016b7aee111cdf8cbdba64caca09cd31d53ba0fb7bc57f043b5812",
+        "exercise_template_sha256": "514856f6edcfb1b6ca6b7906250682cc94909619008375bff6c7c1d7629bc28e",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-ukde-f570ecb2553bbad5e79c:key",
@@ -36613,7 +36495,7 @@
             "item_revision": 1,
             "contract_sha256": "503526f10c98b517560ef7ada4aa9c35f185a5c49308de629aeb2fc6bb5caf59",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "c192d36607016b7aee111cdf8cbdba64caca09cd31d53ba0fb7bc57f043b5812",
+            "exercise_template_sha256": "514856f6edcfb1b6ca6b7906250682cc94909619008375bff6c7c1d7629bc28e",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -36625,7 +36507,7 @@
         ],
         "target_skill": "translate_uk_de",
         "topics": [
-          "work"
+          "mobility"
         ],
         "source_sentence_cluster_id": "tr-ukde-f570ecb2553bbad5e79c",
         "generator_call_id": null,
@@ -36645,7 +36527,7 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
-          "work"
+          "mobility"
         ],
         "attribution": [
           "Wiktionary contributors (German and Russian editions), via Kaikki/Wiktextract per-word extracts; each fact names its source page. Facts marked ai were written by the named model."
@@ -37226,7 +37108,7 @@
         "schema_version": "1.0",
         "item_id": "tr-ukde-fd02c59d84f44db8194d",
         "revision": 1,
-        "exercise_template_sha256": "3a834c281f694714ebe399b74a5705986bf9345bbc42c6ba6fcacf2763a7ce12",
+        "exercise_template_sha256": "0f42060e31e01a93b924ce19701fafb47d5c6d0175ebb91ea80ae4ae58494672",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-ukde-fd02c59d84f44db8194d:key",
@@ -37343,7 +37225,7 @@
             "item_revision": 1,
             "contract_sha256": "326b5c004359fd39242ddeff5d51d40c1db4ebee01ad476afb93fe0af9499010",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "3a834c281f694714ebe399b74a5705986bf9345bbc42c6ba6fcacf2763a7ce12",
+            "exercise_template_sha256": "0f42060e31e01a93b924ce19701fafb47d5c6d0175ebb91ea80ae4ae58494672",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -37355,8 +37237,7 @@
         ],
         "target_skill": "translate_uk_de",
         "topics": [
-          "lessons",
-          "media"
+          "general"
         ],
         "source_sentence_cluster_id": "tr-ukde-fd02c59d84f44db8194d",
         "generator_call_id": null,
@@ -37376,8 +37257,7 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
-          "lessons",
-          "media"
+          "general"
         ],
         "attribution": [
           "Wiktionary contributors (German and Russian editions), via Kaikki/Wiktextract per-word extracts; each fact names its source page. Facts marked ai were written by the named model."
@@ -37410,7 +37290,7 @@
         "schema_version": "1.0",
         "item_id": "tr-ukde-fed89cbcfaa02ef2f1db",
         "revision": 1,
-        "exercise_template_sha256": "6c067b05b90aa4af98ab5ad87618703f0f58303f28e0f45855a660745bbabae5",
+        "exercise_template_sha256": "b1c541cf11229695439e5bc89ce5a6208128040b2fb4198a095efcc0c5ecc2ff",
         "answer_key": {
           "schema_version": "1.0",
           "key_id": "tr-ukde-fed89cbcfaa02ef2f1db:key",
@@ -37527,7 +37407,7 @@
             "item_revision": 1,
             "contract_sha256": "7c91e7e80a06c97ce9bc338253be42de5d933be3c453c69a8c16973a47a5771b",
             "resource_manifest_sha256": "c3dd8a502d36b2fa3c674c35de26d27c73de306af736b80c39f4c8d53f623010",
-            "exercise_template_sha256": "6c067b05b90aa4af98ab5ad87618703f0f58303f28e0f45855a660745bbabae5",
+            "exercise_template_sha256": "b1c541cf11229695439e5bc89ce5a6208128040b2fb4198a095efcc0c5ecc2ff",
             "stage": "contract",
             "revision": "translation_key_v1",
             "result": "pass",
@@ -37539,9 +37419,7 @@
         ],
         "target_skill": "translate_uk_de",
         "topics": [
-          "finance",
-          "media",
-          "work"
+          "general"
         ],
         "source_sentence_cluster_id": "tr-ukde-fed89cbcfaa02ef2f1db",
         "generator_call_id": null,
@@ -37561,9 +37439,7 @@
         "target_lemma": null,
         "choices": [],
         "topics": [
-          "finance",
-          "media",
-          "work"
+          "general"
         ],
         "attribution": [
           "Wiktionary contributors (German and Russian editions), via Kaikki/Wiktextract per-word extracts; each fact names its source page. Facts marked ai were written by the named model."
